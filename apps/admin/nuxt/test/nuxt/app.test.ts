@@ -7,6 +7,9 @@
 // with useApiClient() replaced by a stub (E8); the client is tested against a real server in
 // the core, and the real API is checked in this checkpoint's "see it yourself" step and by
 // 1.8's Playwright suite. The wording is tested in test/unit/health-view.test.ts.
+// Checkpoint 4 adds the error notice and the "Test error reporting" button; the notice's
+// wording is tested in test/unit/error-notice.test.ts and the plugin that reports the
+// button's errors in error-reporting.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
@@ -17,7 +20,7 @@ import type {
   ResponseMeta,
   VersionInfo,
 } from '@chapelcore/core';
-import { useRuntimeConfig } from '#imports';
+import { useNuxtApp, useRuntimeConfig } from '#imports';
 import versionFile from '../../../../../version.json';
 import allOk from '../../../../../libs/shared/contract/fixtures/valid/health-status/all-ok.json';
 import degraded from '../../../../../libs/shared/contract/fixtures/valid/health-status/degraded.json';
@@ -67,10 +70,13 @@ async function mountWith(result: Health) {
 
 beforeEach(() => {
   getHealth.mockReset();
+  useErrorNotice().value = null;
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('the admin status page', () => {
@@ -273,5 +279,65 @@ describe('the admin status page', () => {
     const config = useRuntimeConfig();
     expect(config.app.baseURL).toBe('/admin/');
     expect(config.public.apiBase).toBe('http://localhost:8000');
+  });
+});
+
+describe('the error notice and the test button', () => {
+  it('has an empty notice until an error happens', async () => {
+    const page = await mountWith(answer(allOk));
+    expect(page.get('[role="alert"]').text()).toBe('');
+  });
+
+  it("shows the error's outcome in the same notice each time", async () => {
+    const page = await mountWith(answer(allOk));
+    const notice = page.get('[role="alert"]').element;
+
+    useErrorNotice().value = { status: 'sent', requestId: '7F3K-92QD' };
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toBe('Something went wrong. Reference: 7F3K-92QD');
+
+    useErrorNotice().value = { status: 'limit' };
+    await flushPromises();
+    expect(page.get('[role="alert"]').text()).toBe(
+      'Something went wrong. (Not reported: too many errors on this page.)',
+    );
+    // never re-created, so a screen reader announces each new notice
+    expect(page.get('[role="alert"]').element).toBe(notice);
+  });
+
+  it('"Test error reporting" throws a new test error on each click', async () => {
+    // the errors go to the real plugin, which reports them: answer it without a network
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status: 202 }))),
+    );
+    // Vue logs each error it hands on; keep the test output readable (in development Vue
+    // also throws it again, so jsdom still prints it, and the reporter's page listener sees
+    // it once more and treats it as a repeat)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const thrown: unknown[] = [];
+    const stopListening = useNuxtApp().hook('vue:error', (error) => {
+      thrown.push(error);
+    });
+    try {
+      const page = await mountWith(answer(allOk));
+      const button = page.findAll('button').find((b) => b.text() === 'Test error reporting');
+      expect(button?.attributes('type')).toBe('button');
+
+      await button?.trigger('click');
+      await button?.trigger('click');
+      // wait for both reports, so their notice can't land in a later test
+      await vi.waitFor(() => {
+        expect(useErrorNotice().value).not.toBeNull();
+      });
+
+      expect(thrown.map((error) => (error as Error).message)).toEqual([
+        'Test error 1',
+        'Test error 2',
+      ]);
+      expect(thrown[0]).toBeInstanceOf(Error);
+    } finally {
+      stopListening();
+    }
   });
 });
