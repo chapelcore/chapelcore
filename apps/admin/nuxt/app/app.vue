@@ -4,7 +4,9 @@
   hidden from screen readers), the admin's and the API's versions, and the API address it
   uses. It asks once when it opens and again only when someone clicks "Check again".
   How it connects: the wording comes from healthView() (app/utils/health-view.ts), the call
-  from useApiClient(). Tested by test/nuxt/app.test.ts.
+  from useApiClient(). Below it, the error notice (noticeText() of useErrorNotice(), set by
+  the error-reporting plugin) and a button that throws a test error, to prove reporting
+  works end to end. Tested by test/nuxt/app.test.ts.
 -->
 <script setup lang="ts">
 import type { HealthView } from '~/utils/health-view';
@@ -29,6 +31,16 @@ async function check() {
 }
 
 onMounted(check);
+
+const notice = useErrorNotice();
+
+// Each click throws a new error ("Test error 1", "Test error 2", …), so each one is reported
+// until the page's limit; the same message twice would be a repeat and not sent again.
+let testErrors = 0;
+function throwTestError(): never {
+  testErrors += 1;
+  throw new Error(`Test error ${testErrors}`);
+}
 </script>
 
 <template>
@@ -65,5 +77,10 @@ onMounted(check);
 
     <p>API address: {{ address }}</p>
     <button type="button" @click="check">Check again</button>
+
+    <!-- Always on the page and never re-created, so a screen reader announces it whenever its
+         text changes (two errors with the same notice in a row are announced once). -->
+    <p role="alert">{{ noticeText(notice) }}</p>
+    <button type="button" @click="throwTestError">Test error reporting</button>
   </main>
 </template>
