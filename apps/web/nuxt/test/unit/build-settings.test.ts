@@ -81,6 +81,12 @@ describe('refuseNuxtOverrides()', () => {
       }, name).toThrow(new RegExp(name));
     }
   });
+
+  it('allows the marker nuxt dev sets for itself when it reloads the config', () => {
+    expect(() => {
+      refuseNuxtOverrides({ NUXT_APP_SECRET_GENERATED: '1' });
+    }).not.toThrow();
+  });
 });
 
 describe('appHead()', () => {

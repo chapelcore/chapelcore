@@ -51,13 +51,18 @@ export function siteNameFrom(env: Env): string {
   return name === '' ? DEFAULT_SITE_NAME : name;
 }
 
+/** Set by `nuxt dev` itself (its generated dev appSecret); it replaces none of our settings. */
+const NUXT_OWN = new Set(['NUXT_APP_SECRET_GENERATED']);
+
 /**
  * Stops the build when a NUXT_PUBLIC_* or NUXT_APP_* variable is set: Nuxt would let it
  * replace a setting from this file (the API address, the base path) without these checks.
+ * Nuxt's own marker is allowed, so `nuxt dev` can reload this config in the same process.
  */
 export function refuseNuxtOverrides(env: Env): void {
   const names = Object.keys(env).filter(
-    (name) => name.startsWith('NUXT_PUBLIC_') || name.startsWith('NUXT_APP_'),
+    (name) =>
+      (name.startsWith('NUXT_PUBLIC_') || name.startsWith('NUXT_APP_')) && !NUXT_OWN.has(name),
   );
   if (names.length > 0) {
     throw new Error(
