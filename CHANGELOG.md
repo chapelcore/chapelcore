@@ -179,6 +179,12 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- Laravel API dependencies: `symfony/http-kernel` 8.1.13, `symfony/routing` 8.1.12 and
+  `symfony/mailer` 8.1.12 (with `http-foundation` 8.1.13 and `mime` and `var-dumper` 8.1.12),
+  for CVE-2026-133743 (forwarded headers changing `asset()` and `absolute_url()` URLs),
+  CVE-2026-133746 and CVE-2026-133754 (`UrlGenerator` URLs to another host), and
+  CVE-2026-133751 and CVE-2026-133755 (STARTTLS bypass and injected replies in the mailer).
+  `composer.lock` only; Symfony stays on 8.1
 - Redaction fails closed: when PHP's regular-expression engine gives up on a long or
   crafted string, the whole string becomes `[unredactable]` instead of an empty string,
   which made the log entry throw and lost the original error
