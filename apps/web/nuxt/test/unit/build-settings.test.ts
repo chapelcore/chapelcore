@@ -90,11 +90,14 @@ describe('refuseNuxtOverrides()', () => {
 });
 
 describe('appHead()', () => {
-  it('sets the language, the title and noindex', () => {
+  it('sets the language, the title, noindex and both color schemes', () => {
     expect(appHead('ChapelCore')).toEqual({
       htmlAttrs: { lang: 'en' },
       title: 'ChapelCore',
-      meta: [{ name: 'robots', content: 'noindex' }],
+      meta: [
+        { name: 'robots', content: 'noindex' },
+        { name: 'color-scheme', content: 'light dark' },
+      ],
     });
   });
 });

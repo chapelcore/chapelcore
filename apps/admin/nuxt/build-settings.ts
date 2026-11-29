@@ -61,11 +61,17 @@ export function refuseNuxtOverrides(env: Env): void {
   }
 }
 
-/** The page head: English, the title, and never indexed. */
+/**
+ * The page head: English, the title, never indexed, and in the browser's own light or dark
+ * colors (`color-scheme`, E6), chosen before any CSS loads.
+ */
 export function appHead(title: string) {
   return {
     htmlAttrs: { lang: 'en' },
     title,
-    meta: [{ name: 'robots', content: 'noindex' }],
+    meta: [
+      { name: 'robots', content: 'noindex' },
+      { name: 'color-scheme', content: 'light dark' },
+    ],
   };
 }
