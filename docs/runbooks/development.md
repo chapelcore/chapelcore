@@ -452,9 +452,9 @@ Formatting (Pint, Laravel preset) and the audit are in
 ## 7. The TypeScript core (`libs/ts/native/core`)
 
 The npm package `@chapelcore/core`: plain TypeScript with no framework and no run-time
-dependencies. It holds the types generated from the contract, the API client, redaction
-and client error reports; the admin and the site (iteration 1.7) import it. `tsc` builds
-it to `dist/`.
+dependencies. It holds the types generated from the contract, the API client, redaction,
+client error reports and the error reporter; the admin and the site (§8) import it. `tsc`
+builds it to `dist/`.
 
 From your ChapelCore folder:
 
@@ -462,7 +462,7 @@ From your ChapelCore folder:
 pnpm --filter @chapelcore/core test
 ```
 
-It should end with 203 passing tests. The API client's tests start a small HTTP server of
+It should end with 235 passing tests. The API client's tests start a small HTTP server of
 their own, so neither the Laravel API nor MariaDB has to be running. ESLint and the type
 check must report no errors:
 
@@ -492,3 +492,119 @@ pnpm --filter @chapelcore/core generate
 
 Until you do, the core's tests fail: a drift test compares the files with what the script
 would write.
+
+## 8. The admin and the site (`apps/admin/nuxt`, `apps/web/nuxt`)
+
+Two Nuxt apps, both built to static files by `nuxt generate`. The admin
+(`@chapelcore/admin`) runs only in the browser, under `/admin/`, and for now shows the API's
+health. The site (`@chapelcore/web`) is prerendered HTML, for now a coming-soon page with
+the church's name and the version. Both report errors in the browser to the API, which
+logs them (§6.5).
+
+### 8.1 Build the core first
+
+The apps import the TypeScript core from its built `dist/`, not from its source. From the
+root, `pnpm build`, `pnpm lint`, `pnpm type-check` and `pnpm test` build it first by
+themselves; one app's own commands (`pnpm --filter @chapelcore/admin …`) don't. So once
+after cloning, and again after each change in `libs/ts/native/core`:
+
+```bash
+pnpm --filter @chapelcore/core build
+```
+
+Without it, the apps' tests fail where they import `@chapelcore/core`.
+
+### 8.2 Let the browser call the API (one time)
+
+The apps run on other ports than the API, so the browser treats them as other sites and
+the API must allow them (CORS). Open `apps/api/laravel/.env` in an editor and set:
+
+```
+CHAPELCORE_CORS_ORIGINS=http://localhost:3000,http://localhost:3001
+```
+
+A running `artisan serve` notices the change and restarts by itself ("Environment
+modified. Restarting server..."). Without this line the admin's status page says "Can't
+reach the API". The origins are exact, so open the apps as `localhost`, not `127.0.0.1`.
+
+### 8.3 `.env` (only if you need it)
+
+Each app reads its build settings from a `.env` in its own folder, which is never
+committed; `.env.example` explains each setting. Without a `.env`, both apps call the
+local API at `http://localhost:8000`. That is right unless your API's `.env` sets
+`CHAPELCORE_API_PREFIX=api` (§6.3); then the API answers under `/api`, so copy the
+example for each app:
+
+```bash
+cp apps/admin/nuxt/.env.example apps/admin/nuxt/.env
+```
+
+```bash
+cp apps/web/nuxt/.env.example apps/web/nuxt/.env
+```
+
+and in both files set `CHAPELCORE_API_BASE=http://localhost:8000/api`. The site's `.env`
+also takes the church's name, `CHAPELCORE_SITE_NAME` (ChapelCore when empty). The
+example's own value is the local API, so once an app has a `.env`, its static build
+(§8.6) uses whatever address that file holds.
+
+Don't set Nuxt's own `NUXT_PUBLIC_…` or `NUXT_APP_…` variables: they would replace these
+settings without their checks, so the apps stop with a message naming the variable.
+
+### 8.4 Run the apps
+
+With the API running (§6.5), start each app in a terminal of its own; each runs until you
+press Ctrl+C. The site, on `http://localhost:3000`:
+
+```bash
+pnpm --filter @chapelcore/web dev
+```
+
+The admin, on `http://localhost:3001/admin/`, which says "All systems OK" when the API's
+health is `ok`:
+
+```bash
+pnpm --filter @chapelcore/admin dev
+```
+
+A dev server reloads the page when you change the app's code, but not when you change its
+`.env` or `build-settings.ts`: stop it and start it again.
+
+### 8.5 Tests and checks
+
+From your ChapelCore folder, after §8.1. Neither app's tests need the API or MariaDB:
+
+```bash
+pnpm --filter @chapelcore/admin test
+```
+
+It should end with 106 passing tests.
+
+```bash
+pnpm --filter @chapelcore/web test
+```
+
+It should end with 39 passing tests. ESLint and the type check run for every package
+with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Until Phase 2 brings the
+theme and its contrast check, the apps may use only the allowed system colors; this must
+report no colors of their own:
+
+```bash
+pnpm check:colors
+```
+
+### 8.6 Build the static files
+
+`nuxt generate` needs the API address the browser will use and stops when neither the
+command line nor the app's `.env` gives one, so a build without settings can't quietly
+point at your machine. Without a `.env`, from your ChapelCore folder:
+
+```bash
+CHAPELCORE_API_BASE=http://localhost:8000 pnpm build
+```
+
+An address on the command line wins over the one in `.env`; if your apps have a `.env`
+(§8.3), run `pnpm build` without it.
+
+This builds the core, then both apps into `apps/admin/nuxt/.output/public/` and
+`apps/web/nuxt/.output/public/`.
