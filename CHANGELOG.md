@@ -12,6 +12,37 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Admin and site placeholders** (`apps/admin/nuxt`, `apps/web/nuxt`, iteration 1.7): two
+  Nuxt 4.6.4 apps (Vue 3.5.45), both built to static files by `nuxt generate`. The admin
+  (`@chapelcore/admin`, browser-only, under `/admin/`) shows the API's health and the
+  version: "All systems OK", each problem with its advice, or "Can't reach the API". The
+  site (`@chapelcore/web`) is a prerendered coming-soon page with the church's name and the
+  version, readable without JavaScript. Both report unexpected browser errors to the API
+  and have an error page with the reference code; the admin also shows a notice and has a
+  "Test error reporting" button. Build settings are environment variables
+  (`CHAPELCORE_API_BASE`, and the site's `CHAPELCORE_SITE_NAME`): `nuxt generate` stops
+  without an API address, and both apps stop when a Nuxt `NUXT_PUBLIC_*` or `NUXT_APP_*`
+  variable would replace a setting unchecked (`nuxt dev`'s own `NUXT_APP_SECRET_GENERATED`
+  is allowed, so its config reloads work). Both set `color-scheme: light dark`, so the
+  browser shows them in dark mode when the system is dark. 106 admin and 39 site tests
+  (Vitest with `@nuxt/test-utils` 4.4.0 and jsdom 31.0.1); ESLint with `@nuxt/eslint`
+  1.17.0
+- TypeScript core: `createErrorReporter()`, which both apps use: at most 5 reports per page
+  load, each error once, and an outcome for each (sent with its reference code, not sent,
+  or over the limit). 235 tests
+- `pnpm check:colors` (`scripts/check-colors.mjs`): fails when the apps use a color of
+  their own instead of the allowed system colors. CI's `contrast` job runs it until
+  Phase 2's contrast gate replaces it
+- CI: `test-js` also builds every package (`pnpm build`); `pnpm check:pins` also checks
+  pnpm's `allowBuilds` and `overrides`
+- pnpm settings: `allowBuilds` (esbuild's install script is denied) and three exact
+  `overrides` for advisories in build- and test-only packages (`minimatch` 11.0.9 for
+  `readdir-glob` and `editorconfig`, `glob` 14.0.6 for `js-beautify`)
+- Turborepo: `build` passes `CHAPELCORE_API_BASE` and `CHAPELCORE_SITE_NAME` through and
+  runs again when an app's `.env` or `version.json` changes; `lint`, `type-check`, `test` and
+  `dev` build the TypeScript core first
+- `docs/runbooks/development.md` §8: the apps (building the core first, the local CORS
+  origins, `.env`, the dev servers, tests and the static build)
 - **TypeScript core** (`libs/ts/native/core`, iteration 1.6): the npm package
   `@chapelcore/core`, plain TypeScript (strict, ESM) with no framework and no run-time
   dependencies, built to `dist/` by `tsc`. Read-only types generated from every contract
@@ -112,6 +143,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `apps/admin/.env.example` — previously missing
 
 ### Changed
+- Node 24.15 or a later 24.x is required (`engines` in `package.json`; jsdom 31 needs it)
 - Redaction of URL paths (DOMAIN-MODEL §5.8, Paths): rules 2a and 2b apply to the whole
   path, then all of rule 2 to each segment, so a long path such as
   `/admin/members/Profile-2026/edit-contact` is no longer taken for a token. The shared
