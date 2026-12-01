@@ -35,3 +35,7 @@ overrides:
   # GHSA-3g3m-2fjr-6pw4 in Vue Test Utils' HTML formatter; remove when js-beautify depends
   # on glob 14.0.2 or later
   js-beautify>glob: 14.0.6
+  # GHSA-25mm-r35j-6hgm in node-pre-gyp's tar (Nitro's file tracer only looks up where prebuilt
+  # binaries are and never unpacks an archive); remove when @mapbox/node-pre-gyp depends on
+  # tar 8.0.0 or later
+  '@mapbox/node-pre-gyp>tar': 8.0.4

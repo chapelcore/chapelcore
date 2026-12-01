@@ -213,8 +213,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ### Fixed
 - npm dependencies: `cross-spawn` 7.1.2 for GHSA-ghv9-86vm-4v8m (command injection on
   Windows when spawning batch files) and `node-forge` 1.4.4 for GHSA-w73w-hhm4-q25p (RSA
-  multi-prime keys read as two-prime keys). Both are build and dev-server tools only.
-  `pnpm-lock.yaml` only
+  multi-prime keys read as two-prime keys), updated in `pnpm-lock.yaml`; and `tar` 8.0.4
+  for GHSA-25mm-r35j-6hgm (a damaged archive hangs synchronous extraction), through a new
+  `overrides` entry for `@mapbox/node-pre-gyp`, since no release of it accepts tar 8 yet.
+  All are build and dev-server tools only
 - Laravel API dependencies: `symfony/http-kernel` 8.1.13, `symfony/routing` 8.1.12 and
   `symfony/mailer` 8.1.12 (with `http-foundation` 8.1.13 and `mime` and `var-dumper` 8.1.12),
   for CVE-2026-133743 (forwarded headers changing `asset()` and `absolute_url()` URLs),
