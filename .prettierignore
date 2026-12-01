@@ -3,4 +3,6 @@
 *.md
 pnpm-lock.yaml
 docs/proposals/
+# Generated brand files: a rebuild of a kit would undo any formatting (libs/shared/brand/README.md).
+libs/shared/brand/
 .claude/

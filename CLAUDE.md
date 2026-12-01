@@ -154,7 +154,7 @@ See [PLAN.md §2](PLAN.md#2-architecture-at-a-glance). Two rules:
 - **Apps:** `apps/<role>/<framework>`, e.g. `apps/web/nuxt`, `apps/admin/nuxt`, `apps/api/laravel`.
 - **Libraries:** `libs/<language>/<platform>/<name>`, where `native` means no framework,
   e.g. `libs/php/native/core`, `libs/ts/native/core`, `libs/ts/vue/ui`. Language-neutral
-  assets live in `libs/shared/` (`contract`, `theme`). The folder states what a library
+  assets live in `libs/shared/` (`contract`, `theme`, `brand`). The folder states what a library
   may depend on.
 
 ---
@@ -255,6 +255,15 @@ stained-glass gold (accent), teal-tinted charcoal (dark surfaces), warm river st
 (light surfaces). Fonts: Cinzel (display), Lora (body, scripture), DM Sans (UI).
 Components use **semantic** tokens, never raw palette values, so another church can
 rebrand by editing tokens only.
+
+**Project brand** (PLAN D21): ChapelCore's own logo, icons and colors, separate from church
+themes. The main kit is `graphite` (graphite arch, huckleberry keystone); `keystone` and
+`rose` are alternatives. Each lives in `libs/shared/brand/<kit>/`: `--chapelcore-*` color and
+font tokens, logos, icons, social images and a brand sheet. Fonts: Source Serif 4 (name,
+headings) and Atkinson Hyperlegible Next (interface). It is for ChapelCore's own screens
+(admin badge, installer, docs site), never a church's theme. The files are generated outside
+the repository and aren't edited by hand ([libs/shared/brand/README.md](libs/shared/brand/README.md)).
+The apps start using them in Phase 2.
 
 ---
 

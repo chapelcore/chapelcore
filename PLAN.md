@@ -43,7 +43,8 @@ chapelcore/
 ├── libs/                         libs/<language>/<platform>/<name>
 │   ├── shared/                   no language
 │   │   ├── contract/             JSON Schemas + openapi.json (enforces the domain model)
-│   │   └── theme/                Design tokens + component CSS (any frontend)
+│   │   ├── theme/                Design tokens + component CSS (any frontend)
+│   │   └── brand/                ChapelCore's own logos, icons, tokens; one folder per kit (plain files, not a package)
 │   ├── php/
 │   │   ├── native/core/          Plain PHP: domain objects, ports, services, adapters   chapelcore/core
 │   │   └── laravel/…             Only when Laravel code must be shared between apps
@@ -329,8 +330,22 @@ merge, and give both apps the shared look.
   review, not a surprise later.
 - `libs/ts/vue/ui`: Vue components (button, card, badge, form controls, scripture
   callout, container, section), each tested
-- Fonts: Cinzel / Lora / DM Sans. Self-hosted vs Google Fonts is a privacy and
-  performance decision to make at plan review.
+- Fonts: Cinzel / Lora / DM Sans for Libby's theme, plus the project brand's Source Serif 4
+  and Atkinson Hyperlegible Next (D21). Self-hosted vs Google Fonts is a privacy and
+  performance decision to make at plan review. Self-hosted files ship with their SIL Open
+  Font License text, and a subset Source Serif must not be named "Source" (Reserved Font Name).
+- **Project brand in the admin** (D21): the graphite favicons and app icons, and the brand
+  tokens for the version badge, from `libs/shared/brand/graphite/`. They wait for this phase
+  because 1.7's color check (E6) allows only system colors and also scans `.svg` files.
+- **Libby church logo** (final 2026-11-23; kept outside the repository in
+  `docs/proposals/branding/libby-church/` until this phase): into Libby's theme (suggested
+  `libs/shared/theme/libby/logo/`, decided at plan review). Includes a notice that the
+  official Church of the Nazarene logo in the seal is the denomination's registered
+  trademark, used under its style guide and excluded from the project license; favicons and
+  app icons from the plain seal; `alt="Libby Church of the Nazarene"` on every seal image
+  (empty `alt` when the name is right beside it); optionally, asking the General Secretary's
+  office to confirm the seal layout. It supersedes `docs/libby-logo-v3.svg` and
+  `docs/inkscape-logo-instructions.md`, which are removed then.
 - `/design` reference page (noindex); admin shell layout (sidebar, topbar, version badge)
 
 **Done when:** the contrast gate passes in light and dark mode; `/design` and the admin
@@ -636,3 +651,4 @@ All decisions approved by the owner (2026-10-08 to 2026-10-09). New decisions ar
 | D18 | Certificates | ✅ Let's Encrypt via `acme.sh` 3.1.6 from the account's cron, installed into cPanel with its `cpanel_uapi` hook; Namecheap's free certificates are one-time only (approved 2026-10-16) | Phase 1 |
 | D19 | Project name | ✅ **ChapelCore** (decided 2026-10-17; formerly ChurchOS). "ChurchOS" collided with a registered US trademark (CHURCHOS, a church-consulting firm) and an unrelated church app; ChurchCore and MinistryOS are used by other church products. Packages `@chapelcore/*` (npm) and `chapelcore/*` (Composer); repo `chapelcore/chapelcore` | Phase 1.1 |
 | D20 | PostgreSQL | ✅ Phase 1 tests MariaDB only; PostgreSQL gets its CI job and adapters in Phase 3 (0.3.0), before 1.0, since "supported" means tested (approved 2026-11-01) | Phase 3 |
+| D21 | Project brand | ✅ **graphite** (graphite arch, huckleberry keystone) is ChapelCore's own brand; **keystone** and **rose** are alternatives, all in `libs/shared/brand/<kit>/`, generated files only. Direction chosen 2026-10-21; graphite made the main kit and the files' home decided 2026-10-23; the owner had seen every kit's pages before that. Separate from church themes (`libs/shared/theme/`). Open: font files, a trademark and lookalike search for the symbol, the project license (name and logos reserved until then), and the "Powered by ChapelCore" footer link on church sites (own plan plus a DOMAIN-MODEL setting) (approved 2026-11-30) | Phase 2 |
