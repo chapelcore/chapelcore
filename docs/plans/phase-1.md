@@ -4,7 +4,7 @@
 > session's findings (see "Changes since approval" below). No application code yet.
 > The §12 adjustments are applied to PLAN.md, CLAUDE.md and DOMAIN-MODEL.md in the same PR.
 
-### Changes since approval (2026-10-09 → 2026-11-21)
+### Changes since approval (2026-10-09 → 2026-12-01)
 
 | Where | Change | Why |
 |---|---|---|
@@ -43,6 +43,7 @@
 | §6.4, §6.5, §7, §8.4, §9, §10, §11 | Iteration 1.7 detailed: decisions E1–E8, seven checkpoints (§8.4), `createErrorReporter()` in the TS core, `@nuxt/test-utils` and three audit overrides approved, Node 24.15 or later, risks R20–R25 | Owner, 2026-11-21 |
 | §10, CLAUDE.md step 8 | Until the Phase 2 theme, the apps use only allow-listed system colors, and the `contrast` job fails on any color of their own (1.7 E6) | Owner, 2026-11-21 |
 | §6.4, §6.5, §7 | 1.7 checkpoint 2: the reporter answers with an outcome (sent with the reference code or `null`, not sent, or over the limit); the callback hears about each new error once and about the limit once; a failed send counts toward the 5, and a repeat of it isn't sent again; the plugin is client-only | Owner, 2026-11-23: the admin's notice must tell "too many errors" from "not reported"; a failing notice can't loop |
+| §9 | Fourth audit override: `@mapbox/node-pre-gyp>tar` → 8.0.4 (GHSA-25mm-r35j-6hgm) | Owner, 2026-12-01 |
 
 ---
 
@@ -567,7 +568,9 @@ and used only at build or test time: `readdir-glob>minimatch` and `editorconfig>
 11.0.9, `js-beautify>glob` → 14.0.6. They replace versions with advisories GHSA-g3hv-75wg-m249
 and GHSA-3g3m-2fjr-6pw4 (Nitro's zip tool, which a static build doesn't run, and Vue Test
 Utils' HTML formatter). Both are a major version above what the parent asks for; each is
-removed when its parent ships a fixed version (licenses ISC and BlueOak-1.0.0).
+removed when its parent ships a fixed version (licenses ISC and BlueOak-1.0.0). A fourth,
+✅ approved 2026-12-01: `@mapbox/node-pre-gyp>tar` → 8.0.4 for GHSA-25mm-r35j-6hgm (Nitro's
+file tracer, which only looks up prebuilt binaries and never unpacks an archive; BlueOak-1.0.0).
 `allowBuilds: { esbuild: false }`: pnpm 12 requires a decision for every install script, and
 esbuild's only checks its binary, which comes from its platform package. Node **24.15 or
 later** (`engines`), which Nuxt 4.6.4 and jsdom 31 require; `.nvmrc` stays `24`.
