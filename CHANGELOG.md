@@ -12,6 +12,11 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **ChapelCore project brand** (`libs/shared/brand/`, PLAN D21): the graphite kit (main) and the
+  keystone and rose alternatives, each with logos, icons, social images, `--chapelcore-*` color
+  and font tokens, and a brand sheet. Reference files only; the apps use them from Phase 2.
+  Prettier skips them (generated files). A root `README.md` shows the logo, the tagline and the
+  project's status
 - **Admin and site placeholders** (`apps/admin/nuxt`, `apps/web/nuxt`, iteration 1.7): two
   Nuxt 4.6.4 apps (Vue 3.5.45), both built to static files by `nuxt generate`. The admin
   (`@chapelcore/admin`, browser-only, under `/admin/`) shows the API's health and the
