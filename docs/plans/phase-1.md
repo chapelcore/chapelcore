@@ -44,6 +44,7 @@
 | §10, CLAUDE.md step 8 | Until the Phase 2 theme, the apps use only allow-listed system colors, and the `contrast` job fails on any color of their own (1.7 E6) | Owner, 2026-11-21 |
 | §6.4, §6.5, §7 | 1.7 checkpoint 2: the reporter answers with an outcome (sent with the reference code or `null`, not sent, or over the limit); the callback hears about each new error once and about the limit once; a failed send counts toward the 5, and a repeat of it isn't sent again; the plugin is client-only | Owner, 2026-11-23: the admin's notice must tell "too many errors" from "not reported"; a failing notice can't loop |
 | §9 | Fourth audit override: `@mapbox/node-pre-gyp>tar` → 8.0.4 (GHSA-25mm-r35j-6hgm) | Owner, 2026-12-01 |
+| §6.6, §7, §8.5, §9, §11 | Iteration 1.8 detailed: decisions E1–E8, seven checkpoints (§8.5), the contract suite in `libs/shared/contract/suite/`, Playwright 1.65.1 and `actions/upload-artifact` v7.0.2, risks R26–R32; R19 updated. §7's "DB stopped" case becomes "database port closed": a second API whose database port is closed (1.8 E3) | Owner, 2026-12-01 |
 
 ---
 
@@ -413,6 +414,182 @@ error reporter are in `@chapelcore/core` (CLAUDE.md step 6).
   checkpoints 3 and 4 and by 1.8's Playwright suite, which also checks the web page without
   JavaScript.
 
+### 6.6 `e2e/` and the contract suite (iteration 1.8)
+Tests and plumbing only: no new application code and nothing for the owner to type. The
+decisions are E1–E8 below; the risks are R26–R32 (§11).
+
+**How the test stack runs**
+
+```
+ Playwright (Chromium, Firefox)                        contract suite (Vitest + fetch + ajv)
+   │                                                     │
+   ├─► http://127.0.0.1:3101/admin/  admin built for 8100 │
+   ├─► http://127.0.0.1:3102/admin/  admin built for 8101 │
+   ├─► http://127.0.0.1:3100/        web, built for 8100  │
+   │        (php -S, static files from e2e/.sites/)       │
+   ▼                                                      ▼
+ API  :8100  no prefix, database OK ◄────────────────────┤
+ API  :8101  no prefix, database port closed (→ down) ◄──┤  (the "down" API for both layouts)
+ API  :8102  prefix "api", no CORS, database OK ◄─────────┘  (contract suite only)
+   (php -S in apps/api/laravel/public with Laravel's server.php; every setting explicit)
+   ▼
+ MariaDB 11.4, database chapelcore_test  ·  storage, logs, access logs in e2e/.stack/
+```
+
+- **One settings module**, `e2e/stack/settings.mjs`, holds the ports and every setting the API
+  reads. The Playwright config, `prepare-api.mjs` and `run-contract.mjs` import it, so the
+  stack starts the same way in CI and locally. It never uses the developer's servers (8000,
+  3000, 3001) or the values in a `.env`.
+- **The API runs as** `php -d variables_order=EGPCS -S 127.0.0.1:<port> <laravel>/vendor/…/server.php`,
+  started **in** `apps/api/laravel/public`: Laravel's `server.php` takes the folder it was
+  started in as the public folder (`getcwd()`), as `artisan serve` does, and Ubuntu's PHP
+  leaves environment variables out of `$_ENV` and `$_SERVER` under `php -S`, where Laravel
+  reads `LARAVEL_STORAGE_PATH` (R26). `php -S` is used instead of `artisan serve` because it
+  is one process with nothing in between, so Playwright can stop it cleanly. Each API's
+  output, `server.php`'s one line per request, goes to `e2e/.stack/api-<port>.log`: the
+  access log the R19 test reads.
+- **`127.0.0.1`, not `localhost`** (R27).
+- **Fresh builds and a clean database on every run.** `pnpm e2e` runs, in order,
+  `build-sites.mjs` (R32), `prepare-api.mjs` (before Playwright starts any server, R28) and
+  `playwright test`.
+
+**`e2e/`, the `@chapelcore/e2e` workspace package** (`pnpm-workspace.yaml` already lists `e2e`)
+
+- **`package.json`:** dev dependencies `@playwright/test` 1.65.1, `@types/node`, `typescript`
+  and `eslint`, all exact. Scripts: `build:sites`, `prepare:api`, `e2e` (the three steps
+  above), `contract` (`run-contract.mjs`), `lint`, `type-check`. There is deliberately **no
+  `test` script**, so `pnpm test` and the `test-js` job, which have no PHP or MariaDB, never
+  run it. The root `package.json` gets `e2e` and `contract:suite`. Checkpoint 1 checks whether
+  Playwright brings an install script; if it does, pnpm 12 needs an `allowBuilds` decision
+  for it (R20).
+- **`stack/settings.mjs`:** `APP_ENV=production` and `APP_DEBUG=false`, like the host; a fresh
+  `APP_KEY` per run, never written to a file; `DB_DATABASE=chapelcore_test` with `DB_URL`
+  empty, and `CACHE_STORE=database`; `LOG_CHANNEL=chapelcore`, `LOG_LEVEL=debug`;
+  `CHAPELCORE_API_PREFIX`, `CHAPELCORE_CORS_ORIGINS` (the three test origins on 8100 and
+  8101, empty on 8102 as in D16), `CHAPELCORE_ENV=test`, and empty trusted proxies and TLS
+  hosts; `LARAVEL_STORAGE_PATH` (the absolute path of `e2e/.stack/storage`) and `PHP_CLI_SERVER_WORKERS=4`. The down
+  API gets `DB_PORT` set to a port nothing listens on.
+- **`stack/prepare-api.mjs`:** creates `e2e/.stack/` and Laravel's storage folders inside it,
+  so `storage` is `ok`; **refuses to go on** unless the connection's database is
+  `chapelcore_test`, checked with `artisan db:show --json` (R29); then runs
+  `migrate:fresh --force`, which also empties the rate limiter's counts, and
+  `chapelcore:heartbeat`.
+- **`stack/build-sites.mjs`:** builds the TS core; builds the admin with
+  `CHAPELCORE_API_BASE=http://127.0.0.1:8100` into `.sites/admin-ok/admin/`, and again with
+  `http://127.0.0.1:8101` into `.sites/admin-db-down/admin/`; builds the web with
+  `CHAPELCORE_API_BASE=http://127.0.0.1:8100` (its build requires one, and it sends its error
+  reports there) and `CHAPELCORE_SITE_NAME="E2E Test Church"` into `.sites/web/`. The apps'
+  own `.output/` is replaced by the last build (the runbook says so).
+- **`playwright.config.ts`:** projects `chromium` and `firefox` (E5). `webServer` runs
+  `php -S` **directly**, with no Node wrapper, so stopping it leaves no orphaned PHP process
+  holding a port; it starts the APIs on 8100 and 8101 and the three static servers.
+  Readiness is checked by port, not URL, because 8101 answers `/health` with 503, which
+  Playwright doesn't count as ready (R28). `reuseExistingServer: false`; traces and the HTML
+  report are kept on failure; `fullyParallel: false` and two workers at most (R31).
+- **`stack/run-contract.mjs`** (used by CI and by `pnpm contract:suite`): runs `prepare-api`;
+  starts APIs 8100, 8101 and 8102 and waits for each port; runs the suite against
+  `http://127.0.0.1:8100` with the down base `http://127.0.0.1:8101`; runs `prepare-api` again
+  to clear the limiter's counts; runs the suite against `http://127.0.0.1:8102/api` with the
+  same down base (the down case is about the database, not the layout); stops all three APIs,
+  even after a failure.
+- **`tests/`:** `admin.spec.ts`, `admin-db-down.spec.ts`, `error-reporting.spec.ts`,
+  `web.spec.ts`, and `support/` (finding a reference code in any `chapelcore-*.log`, since a
+  run can cross UTC midnight; reading an access log; reading `version.json`).
+- **Repository files:** `tsconfig.json`; the root ESLint config's `globalIgnores` gains
+  `**/.sites/`, `**/.stack/` and `**/playwright-report/`; `.gitignore` and `.prettierignore`
+  gain `e2e/.sites/` and `e2e/.stack/` (`playwright-report/` and `test-results/` are already
+  ignored).
+
+**What the Playwright tests check**
+
+| Test | Checks |
+|---|---|
+| Stack smoke (checkpoint 1) | The admin page loads and has its title; `GET 127.0.0.1:8100/health` is 200 with no prefix (a prefix leaked from a `.env` fails it); the API's log file is under `e2e/.stack/storage/logs/`, not in `apps/api/laravel/storage` |
+| `admin.spec.ts` | "All systems OK"; the checks `database`, `scheduler` and `storage` in the API's order, each OK; the admin's version and the API's both equal `version.json`, with no "different versions" note; the API address shown is `http://127.0.0.1:8100`; "Check again" sends a second `GET /health` |
+| `admin-db-down.spec.ts` | "The API reports a problem"; `database` is down; the summary is in the `role="status"` region |
+| `error-reporting.spec.ts` | Clicking "Test error reporting" shows "Something went wrong. Reference: XXXX-XXXX". The `POST` went from origin `127.0.0.1:3101` to `127.0.0.1:8100` with `Content-Type: application/json`. The API's access log has an `OPTIONS` before that `POST` to `/diagnostics/client-errors` (Playwright doesn't show CORS checks as requests, so the server's own log is the evidence). The API's log file has the reference code with `app: admin` and "Test error 1". Runs in both browsers (R19) |
+| `web.spec.ts` | With JavaScript **off**: "E2E Test Church — new website coming soon" and the version; with it on: the same, and no report sent |
+
+Not repeated here: the page's limit of 5 reports and the other notice texts. The component
+tests (§7) already cover them, and each extra report uses up the API's 10 a minute (R31).
+
+**The contract suite, in `libs/shared/contract/suite/`**
+
+It belongs to the contract, not to Laravel, and takes only API addresses, so any backend that
+claims the contract runs the same suite: PostgreSQL in Phase 3, a second backend in Phase 12
+(E4).
+
+- **`suite/check-response.ts`:** when the method and path match an operation in
+  `openapi.json`, the status must be declared there, or covered by `default` with an
+  `ErrorEnvelope` body; each declared header must be present (`X-Request-Id` must match
+  `ref-code` and equal `meta.requestId` when there is a body); the body must validate against
+  the referenced schema with ajv; a 202 must have no body. When nothing matches (an unknown
+  path, or a method the path doesn't have), the reply must be an `ErrorEnvelope` with
+  `X-Request-Id`.
+- **`suite/api.suite.test.ts`:** one file, in this fixed order (Vitest gives each file its own
+  memory and promises no order between files):
+
+  | Request | Expected |
+  |---|---|
+  | `GET /health` | 200 |
+  | `GET /health` on the down API | 503, `down` |
+  | `GET /nope` | 404 `NOT_FOUND` |
+  | `GET /diagnostics/client-errors` | 405 `METHOD_NOT_ALLOWED` |
+  | `POST` a valid fixture report | 202 |
+  | `POST` an invalid fixture report | 422 with field messages |
+  | `POST` a body over 8 KB | 413 |
+  | `POST` again and again until a 429 arrives (at most 11, since 413 and 422 count too) | 429 with `Retry-After` |
+
+  `Retry-After` isn't declared in `openapi.json`; it is checked as an extra here, as the
+  Laravel tests already do. The **coverage check** runs in `afterAll`: every status declared
+  for each operation (200 and 503 for `getHealth`, 202 for `reportClientError`) must have
+  been seen, plus at least one `default` error for `reportClientError`. `getHealth` has no
+  error it can be made to give on request.
+- **Settings:** `CHAPELCORE_CONTRACT_API_BASE` and `CHAPELCORE_CONTRACT_API_BASE_DOWN`. The
+  suite **fails** when either is unset; it never skips quietly. `pnpm contract:suite` sets
+  both.
+- **Config:** the contract package has no Vitest config today. It gets
+  `vitest.config.ts`, which includes only `tests/ts/**`, so `pnpm test` stays offline, and
+  `vitest.suite.config.ts`, which includes `suite/**`, with a `test:suite` script.
+  `tsconfig.json`'s `include` gains `suite/`.
+
+**CI (`ci.yml`)** keeps the job names, so the rulesets don't change.
+
+- **`contract`:** keeps the self-tests, adds the MariaDB service (the same pinned image) and
+  PHP 8.5, and runs `pnpm contract:suite`.
+- **`e2e`:** MariaDB service, PHP 8.5, Node with the workspace install;
+  `pnpm --filter @chapelcore/e2e exec playwright install --with-deps chromium firefox` (the
+  browser versions come with the pinned Playwright, so they're pinned too); `pnpm e2e`. On
+  failure, `actions/upload-artifact` v7.0.2 (pinned to commit `cf430e030ddbb5b0abf93d22962f4752f3646cd9`)
+  uploads `e2e/playwright-report/`, `e2e/test-results/` and `e2e/.stack/` (the APIs' logs and
+  access logs), kept 14 days. Timeout: 20 minutes.
+- Both jobs run on PHP 8.5 only (E8); 8.4 is covered by `test-php (8.4)`. The `ci.yml`
+  header comment and the comment in the `contract` job are updated.
+
+**Decisions** (owner, 2026-12-01, all as recommended)
+
+- **E1** The test stack uses its own ports and explicit settings: APIs on 8100–8102, sites on
+  3100–3102, `127.0.0.1` throughout. It never uses the developer's servers or `.env`.
+- **E2** The database: reuse `chapelcore_test`. `migrate:fresh` runs at the start of each run,
+  behind the check that refuses any other database. The cost: the Laravel tests and the
+  end-to-end tests must not run at the same time, because both empty that database.
+  (Alternative not taken: a third database, `chapelcore_e2e`, created once with `sudo`, and a
+  third CI database.)
+- **E3** The database-down case runs a second API whose database port is closed, plus a
+  second admin build pointing at it. The browser, the admin, the API and the failure are all
+  real. (Alternative not taken: stopping MariaDB during the test, which needs `sudo` locally
+  and Docker commands in CI, and breaks any test running at the same time.)
+- **E4** The contract suite lives in `libs/shared/contract`, not in `e2e/`: it is
+  backend-neutral, driven by `openapi.json`, with a coverage check. `e2e/stack/` only starts
+  the Laravel servers for it.
+- **E5** Browsers: Chromium and Firefox. WebKit, the engine in Safari, comes with Phase 2's
+  public pages (about a minute more in CI).
+- **E6** The sites are built fresh on every `pnpm e2e` run; the apps' own `.output/` is
+  replaced by these builds.
+- **E7** No browser cache in CI: caching would need another action (`actions/cache`), and
+  installing the browsers takes about a minute.
+- **E8** The `contract` and `e2e` jobs run on PHP 8.5 only.
+
 ---
 
 ## 7. Tests (written first, in each iteration)
@@ -426,8 +603,8 @@ error reporter are in `@chapelcore/core` (CLAUDE.md step 6).
 | **TS unit, the reporter** | Vitest | `createErrorReporter()`: a thrown error and an unhandled rejection from the given target are reported; `report()` from outside; a sixth report on one page isn't sent; the same error twice is sent once, even when both arrive before the first send finishes, and the repeat gets the first outcome; more than 5 at once still sends 5; a failed send isn't reported and nothing throws, even from the callback or a promise it returns; an `error` event without an error object uses its message; the callback gets each new error's outcome and the limit once, never a repeat; `stop()` removes the listeners; every report sent is valid against the schema |
 | **Component** | Vitest + `@nuxt/test-utils` + Vue Test Utils, in jsdom | `healthView()`: ok, degraded, down, an unknown overall status, an unknown check status, network, timeout, an `api` error with and without a reference code, an invalid response, data that isn't a `HealthStatus`; the admin page: checking, then each state, the checks in the API's order, both versions, a `null` codename, the "different versions" note, the API address, "Check again" calls the API again, the error notice (sent, not sent, over the limit, a repeat), the test button counts its clicks, `error.vue` with and without a reference code; the web page: the site name (default and set) and the version from `version.json`; `wrapper.html()` used at least once (it runs the overridden `js-beautify`) |
 | **Repository scripts** | `node --test` | `check-pins` also requires exact versions in `pnpm-workspace.yaml` `overrides` and a decision for every `allowBuilds` entry; `check-colors` finds hex, `rgb()`, `hsl()`, `oklch()` and named colors in styles, allows the listed system colors, and ignores words in page text |
-| **Contract suite** | against the **running** API | every real response validates against its schema |
-| **End-to-end** | Playwright, real admin build + real Laravel + real MariaDB | admin shows version and "All systems OK"; with the DB stopped it shows the database problem; a forced error shows a reference code that appears in the log file; the report's `keepalive` request with its CORS preflight works in Chromium and Firefox (R19); the web page's text shows with JavaScript off |
+| **Contract suite** | Vitest against the **running** API, in `libs/shared/contract/suite/`, on both route layouts | every real response validates against `openapi.json` and its schema (status, headers, body); a reply the contract doesn't describe is an `ErrorEnvelope` with `X-Request-Id`; the suite fails when a status declared in `openapi.json` was never seen; `Retry-After` on a 429 |
+| **End-to-end** | Playwright (Chromium and Firefox), real admin build + real Laravel + real MariaDB | admin shows version and "All systems OK"; with the database port closed it shows the database problem; a forced error shows a reference code that appears in the log file; the report's `keepalive` request with its CORS preflight works in Chromium and Firefox (R19), the preflight shown by the API's access log; the web page's text shows with JavaScript off |
 | **Deploy smoke** | after each deploy | `/health` returns 200 and the expected version, or the deploy rolls back |
 
 ---
@@ -454,7 +631,7 @@ sermons iteration ship.
 | 1.5 | **Laravel API** | Everything in §6.3, in seven checkpoints (§8.2). *Built 2026-11-13: Laravel 13.42.0, trimmed; `/health`, client-error intake, the heartbeat and the doctor; 109 tests (123 after the 2026-11-20 fixes) against MariaDB 11.4 on PHP 8.4 and 8.5, PHPStan at max level with Larastan* | Typing the logic code; review |
 | 1.6 | **TS core** | Everything in §6.4, in six checkpoints (§8.3). *Built 2026-11-21: `@chapelcore/core` with types generated from the contract, `ApiClient`, redaction and client error reports; 203 tests on Node 24, the API client's against a real local HTTP server; ESLint (typescript-eslint, strict and type-aware) on the core and the contract's TypeScript tests* | Typing the logic code; review |
 | 1.7 | **Admin + web placeholders** | Everything in §6.5, in seven checkpoints (§8.4). *Built 2026-11-29: the admin's status page and the web's coming-soon page on Nuxt 4.6.4, both built static by `nuxt generate`; browser errors reported through `createErrorReporter()` in the TS core (235 tests); 106 admin and 39 web tests; the `contrast` job runs the color check* | Typing the logic code; review |
-| 1.8 | **Contract suite + e2e in CI** | Playwright against the real stack | Review |
+| 1.8 | **Contract suite + e2e in CI** | Everything in §6.6, in seven checkpoints (§8.5): the contract suite against the running API on both layouts, and Playwright against the real stack in Chromium and Firefox | Review; installing the browsers' system libraries (`sudo`, checkpoint 1) |
 | 1.9 | **Deploy pipeline** | `deploy.yml`; GitHub environments `test` / `production` with Approve gate (P1); rollback demonstrated on test; the setup help articles from §13 | Approving the first production deploy |
 | 1.10 | **Release 0.1.0** | `dev` → `staging` (verify on test) → `main` (Approve) → tag `v0.1.0` | UI check on test, then Approve |
 
@@ -526,6 +703,33 @@ For the next iterations: 1.8 serves the admin's `.output/public/` under `/admin/
 1.9 deploys `.output/public/` only (`nuxt generate` also leaves a `dist` link, which stays out
 of the archive) and sends `X-Robots-Tag: noindex` on test.
 
+### 8.5 Iteration 1.8 checkpoints
+
+Each checkpoint is one commit: its tests are written and seen failing first, then the
+plumbing is written. You type nothing new this iteration (§6.6).
+
+| # | Checkpoint | See it yourself |
+|---|---|---|
+| 0 | Docs PR: this plan | Read the PR |
+| 1 | `e2e/` skeleton: `package.json`, tsconfig, `playwright.config.ts`, `stack/settings.mjs`, `prepare-api.mjs`, `build-sites.mjs`, ignore files, root `e2e` script, the real `e2e` CI job, the smoke test | One-time install (below); `pnpm e2e` → the smoke test passes in both browsers; `pnpm --filter @chapelcore/e2e exec playwright test --ui` to watch it |
+| 2 | Contract suite: `check-response.ts`, the suite file, both Vitest configs, `run-contract.mjs`, the `contract` CI job | `pnpm contract:suite` passes for both layouts; change one schema field locally and watch it fail |
+| 3 | Admin status page end to end, including the database-down admin | `pnpm e2e`; open the HTML report and step through a trace |
+| 4 | Error reporting end to end (R19 closed) | `pnpm e2e`; find the test's reference code in `e2e/.stack/storage/logs/` and its `OPTIONS` line in `e2e/.stack/api-8100.log` |
+| 5 | The site end to end, with JavaScript off | `pnpm e2e` |
+| 6 | Docs: development runbook §9 (one-time browser install, `pnpm e2e`, `pnpm contract:suite`, the ports, reports and traces, "don't run the Laravel tests at the same time"), the contract README (the suite and its two settings), CLAUDE.md state and commands, CHANGELOG, the 1.8 row, R19 marked done, header comments; PR ready | Full CI-equivalent run |
+
+**One-time install (checkpoint 1).** `sudo` with fnm loses `node`, so this is done in two
+steps. Your `~/.cache/ms-playwright` already holds Chromium, Firefox and WebKit builds from an
+earlier Playwright, so arm64 browsers have run on your machine before (R30).
+
+```bash
+pnpm --filter @chapelcore/e2e exec playwright install chromium firefox
+```
+
+```bash
+sudo "$(which node)" e2e/node_modules/@playwright/test/cli.js install-deps chromium firefox
+```
+
 ---
 
 ## 9. Dependencies for approval
@@ -558,7 +762,7 @@ pinned exactly. **Nothing is added until you approve it.**
 | `eslint`, `@nuxt/eslint`, `typescript-eslint`, `eslint-plugin-vue` *(dev)* | 10.12 / 1.17 / 8.71 / 10.11 (1.6 installs `eslint` 10.15.0 and `typescript-eslint` 8.73.0, the latest stable) | linting per the coding standards | — | MIT |
 | `@eslint/js` *(dev)*, ✅ approved 2026-11-17 | 10.0.1 | ESLint's own recommended rules | since ESLint 10 the core package no longer includes them; typescript-eslint's rules don't cover general JavaScript mistakes | MIT |
 | `prettier` *(dev)* | 3.9 | formatting | — | MIT |
-| `@playwright/test` *(dev)* | 1.64 | end-to-end tests in a real browser | ✅ D6 | Apache-2.0 |
+| `@playwright/test` *(dev)*, ✅ approved 2026-12-01 | 1.64 (1.8 installs **1.65.1**: 1.65.2 was less than a day old, which pnpm 12 refuses, R25; Dependabot brings it in its own PR) | end-to-end tests in a real browser | ✅ D6 | Apache-2.0 |
 | `ajv` + `ajv-formats` *(dev)* | 8.20 / 3.0 | validate JSON against the contract in TS tests | JS has no JSON Schema validator | MIT |
 | `json-schema-to-typescript` *(dev)* | 16.0 | generate TS types from the schemas | keeps types and contract identical | MIT |
 | `@types/node` *(dev)* — ✅ approved 2026-10-21 | 24.19 (matches Node 24) | type descriptions for Node's built-in modules (`node:fs`, `node:path`) used by the tests; no runnable code | TypeScript doesn't know Node's built-ins without it | MIT |
@@ -577,14 +781,14 @@ later** (`engines`), which Nuxt 4.6.4 and jsdom 31 require; `.nvmrc` stays `24`.
 
 ### GitHub Actions (pinned to exact commit SHAs, with the version in a comment) — ✅ approved 2026-10-09
 `actions/checkout`, `actions/setup-node`, `pnpm/action-setup`, `actions/upload-artifact`
-(Playwright reports) — official GitHub/pnpm actions. `shivammathur/setup-php` (MIT) —
+(Playwright reports and the API's logs; 1.8 uses v7.0.2) — official GitHub/pnpm actions. `shivammathur/setup-php` (MIT) —
 the standard way to install PHP 8.5/8.4 + extensions in CI. **No third-party deploy action:**
 deploys use the runner's own `ssh`, `scp` and `tar`.
 
 ### CI service image — ✅ approved by owner 2026-11-01 (1.5 E7)
 | Image | Version | Used for | Why | License |
 |---|---|---|---|---|
-| `mariadb` (Docker Official Image) | 11.4 patch matching the host, pinned by exact tag and digest | the real database for `test-php` | Ubuntu's packages are 10.11; MariaDB's own apt repository is slower and harder to pin | GPL-2.0 |
+| `mariadb` (Docker Official Image) | 11.4 patch matching the host, pinned by exact tag and digest | the real database for `test-php`, `contract` and `e2e` (1.8) | Ubuntu's packages are 10.11; MariaDB's own apt repository is slower and harder to pin | GPL-2.0 |
 
 ### Things deliberately *not* added
 Docker/Sail · Redis · a static-file server (CI serves the built admin with PHP's
@@ -656,13 +860,20 @@ port, user, key and known-hosts entry.
 | R16 | `json-schema-to-typescript` may name or merge types differently across the schemas' cross-file references, and it formats with its own copy of Prettier | Checked first in 1.6 checkpoint 2; fallback: generate with `format: false`, then format with our pinned Prettier |
 | R17 | The PHP and TypeScript redactors drift apart | The shared cases decide. Any difference found gets fixed in both languages and added as a case in the same PR (DOMAIN-MODEL §5.8) |
 | R18 | Client and server count the 8 KB differently | Both measure UTF-8 JSON bytes; a test sends exactly 8192 bytes, and 8193 is trimmed |
-| R19 | A browser may refuse a `keepalive` request that needs a CORS preflight (`Content-Type: application/json` to the `api.` subdomain) | Checked by hand in 1.7 checkpoint 4 in Chrome and Firefox (the admin on `localhost:3001` and the API on `localhost:8000` are different origins, so the preflight happens), then automated in 1.8's Playwright suite; fallback: send it as `text/plain`, which needs no preflight (the server reads the raw body) |
+| R19 | A browser may refuse a `keepalive` request that needs a CORS preflight (`Content-Type: application/json` to the `api.` subdomain) | Checked by hand in 1.7 checkpoint 4 in Chrome and Firefox (the admin on `localhost:3001` and the API on `localhost:8000` are different origins, so the preflight happens), then automated in 1.8's Playwright suite. Playwright can't see a CORS preflight (`OPTIONS`) as a request, so the API's own access log is the evidence that it happened; fallback: send it as `text/plain`, which needs no preflight (the server reads the raw body) |
 | R20 | pnpm 12 refuses to install when a package's install script has been neither allowed nor denied | Found in the 1.7 spike: `allowBuilds` decides each one (esbuild: denied) |
 | R21 | Nuxt's large build-time dependency tree brings `pnpm audit` findings that upgrading can't fix | Exact `overrides`, each limited to one parent, with its reason and when to remove it (§9); fallback `auditConfig.ignoreGhsas` with the reason, as for picomatch |
 | R22 | A static build bakes in the API address, so a wrong one ships an admin that talks to the wrong API | `CHAPELCORE_API_BASE` is required by `nuxt generate`; the admin shows the address it uses; 1.9's smoke test opens the deployed admin |
 | R23 | `vue-tsc` or `@nuxt/eslint` don't work with TypeScript 6.0.3 and typescript-eslint 8.73 | Spike passed inside the workspace: the type check is clean, and with the rules-only config the type-aware rules report errors in `.vue` files |
 | R24 | The public "Test error reporting" button could be used to fill the logs | The API's limit (10 a minute per client IP) and the reporter's 5 per page load; reports are redacted on both sides |
 | R25 | pnpm 12 refuses packages published less than a day ago | Install the previous patch; Dependabot's 7-day cooldown brings the new one in its own PR |
+| R26 | Under `php -S`, Ubuntu's PHP leaves environment variables out of `$_ENV` and `$_SERVER`, where Laravel looks for `LARAVEL_STORAGE_PATH` | `-d variables_order=EGPCS` on every API; the smoke test checks where the log file is |
+| R27 | `localhost` may resolve to IPv6 (`::1`) while `php -S` listens on one address, and CORS compares origins exactly | `127.0.0.1` everywhere (1.8 E1); the smoke test runs in both browsers |
+| R28 | Playwright starts its servers before `globalSetup`, and counts only a 2xx, 3xx or 400–403 reply as "ready" (the down API answers 503) | Setup runs before `playwright test`; readiness by port |
+| R29 | A developer's `.env` fills any setting the test stack leaves out (a `CHAPELCORE_API_PREFIX`, or a `DB_URL` that would point `migrate:fresh` at the dev database) | Every setting the API reads is set explicitly, `DB_URL` empty included; `prepare-api` refuses any database but `chapelcore_test`; the smoke test calls `/health` without a prefix |
+| R30 | Playwright's browsers or their system libraries may not run on the owner's WSL arm64 machine | Ubuntu 24.04 arm64 is supported and earlier builds have run there; checked in 1.8 checkpoint 1. If one fails locally, CI (x86-64) still runs it |
+| R31 | The API allows 10 client-error reports a minute per IP, rejected ones included, and every test runs from 127.0.0.1 | The browser tests send 2 reports per run; `prepare-api` clears the counts before each run and between the two contract layouts; the 429 test posts until a 429 arrives, as the last test |
+| R32 | A test passes against a stale build | `build-sites.mjs` runs on every `pnpm e2e` and in CI (1.8 E6) |
 
 ---
 
