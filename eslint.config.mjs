@@ -12,7 +12,16 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/node_modules/', '**/vendor/', '**/src/generated/', '**/.turbo/']),
+  globalIgnores([
+    '**/dist/',
+    '**/node_modules/',
+    '**/vendor/',
+    '**/src/generated/',
+    '**/.turbo/',
+    '**/.sites/',
+    '**/.stack/',
+    '**/playwright-report/',
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

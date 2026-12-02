@@ -1,0 +1,19 @@
+{
+  "name": "@chapelcore/e2e",
+  "private": true,
+  "description": "ChapelCore end-to-end tests: Playwright drives real browsers against the built admin and site, a real Laravel API and a real MariaDB (phase-1.md §6.6). No `test` script on purpose: `pnpm test` runs without PHP or MariaDB; run these with `pnpm e2e`.",
+  "type": "module",
+  "scripts": {
+    "build:sites": "node stack/build-sites.mjs",
+    "prepare:api": "node stack/prepare-api.mjs",
+    "e2e": "pnpm build:sites && pnpm prepare:api && playwright test",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3"
+  }
+}
