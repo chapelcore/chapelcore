@@ -4,8 +4,9 @@
 // Chromium and Firefox, sends the report across origins and the real API logs it.
 // How it connects: the admin on 127.0.0.1:3101 posts to the API on 127.0.0.1:8100, a
 // different origin, so the browser sends an OPTIONS preflight first. The API's log under
-// e2e/.stack/storage/logs/ must hold the reference code the page showed. Each run sends
-// two reports (R31: the API allows 10 a minute).
+// e2e/.stack/storage/logs/ must hold the reference code the page showed. Each run sends four
+// reports here (two tests, two browsers) and the smoke test sends two more: 6 of the 10 a
+// minute the API allows (R31).
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { APIS, ORIGINS, STACK_DIR } from '../stack/settings.mjs';

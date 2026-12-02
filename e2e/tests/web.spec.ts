@@ -1,6 +1,6 @@
 // web.spec.ts — the public site's placeholder page, with JavaScript off and on.
 // Why: the site is prerendered to static HTML so its text must show with no JavaScript at
-// all, and the site must not send anything to the API (it has no error reporting yet).
+// all, and the site must not send anything to the API (the site reports only unexpected errors, and the placeholder has none).
 // How it connects: runs in Chromium and Firefox against the site built for the API on
 // 127.0.0.1:8100 and served at 127.0.0.1:3100 (stack/build-sites.mjs sets the name
 // "E2E Test Church"). The version comes from version.json (support/version.ts).

@@ -491,12 +491,13 @@ decisions are E1–E8 below; the risks are R26–R32 (§11).
   heartbeat at the start and every 30 seconds, because `/health` says `degraded` when the last
   one is over 5 minutes old, and a run started later (`--ui`, `--watch`) would otherwise find
   `prepare-api`'s heartbeat stale. Found in the checkpoint 1 see-it step.
-- **`stack/run-contract.mjs`** (used by CI and by `pnpm contract:suite`): runs `prepare-api`;
-  starts APIs 8100, 8101 and 8102 and waits for each port; runs the suite against
-  `http://127.0.0.1:8100` with the down base `http://127.0.0.1:8101`; runs `prepare-api` again
-  to clear the limiter's counts; runs the suite against `http://127.0.0.1:8102/api` with the
-  same down base (the down case is about the database, not the layout); stops all three APIs,
-  even after a failure.
+- **`stack/run-contract.mjs`** (used by CI and by `pnpm contract:suite`): for each of the two
+  layouts in turn it runs `prepare-api` (which also clears the limiter's counts), starts that
+  layout's API (8100, or 8102 with the prefix `api`) and the "down" API on 8101, waits for each
+  port, runs the suite against the layout's address with the down base `http://127.0.0.1:8101`
+  (the down case is about the database, not the layout), and stops both APIs, even after a
+  failure. A second `prepare-api` while APIs were running would wipe their storage and logs,
+  so nothing is prepared between the layouts while an API is up.
 - **`tests/`:** `admin.spec.ts`, `admin-db-down.spec.ts`, `error-reporting.spec.ts`,
   `web.spec.ts`, and `support/` (finding a reference code in any `chapelcore-*.log`, since a
   run can cross UTC midnight; reading an access log; reading `version.json`).
@@ -877,7 +878,7 @@ port, user, key and known-hosts entry.
 | R28 | Playwright starts its servers before `globalSetup`, and counts only a 2xx, 3xx or 400–403 reply as "ready" (the down API answers 503) | Setup runs before `playwright test`; readiness by port |
 | R29 | A developer's `.env` fills any setting the test stack leaves out (a `CHAPELCORE_API_PREFIX`, or a `DB_URL` that would point `migrate:fresh` at the dev database) | Every setting the API reads is set explicitly, `DB_URL` empty included; `prepare-api` refuses any database but `chapelcore_test`; the smoke test calls `/health` without a prefix |
 | R30 | Playwright's browsers or their system libraries may not run on the owner's WSL arm64 machine | Ubuntu 24.04 arm64 is supported and earlier builds have run there; checked in 1.8 checkpoint 1. If one fails locally, CI (x86-64) still runs it |
-| R31 | The API allows 10 client-error reports a minute per IP, rejected ones included, and every test runs from 127.0.0.1 | The browser tests send 2 reports per run; `prepare-api` clears the counts before each run and between the two contract layouts; the 429 test posts until a 429 arrives, as the last test |
+| R31 | The API allows 10 client-error reports a minute per IP, rejected ones included, and every test runs from 127.0.0.1 | The browser tests send 6 reports per run (the two error-reporting tests in each browser, and the smoke test's two); `prepare-api` clears the counts before each run and between the two contract layouts; the 429 test posts until a 429 arrives, as the last test |
 | R32 | A test passes against a stale build | `build-sites.mjs` runs on every `pnpm e2e` and in CI (1.8 E6) |
 
 ---
