@@ -6,6 +6,7 @@
   "scripts": {
     "build:sites": "node stack/build-sites.mjs",
     "prepare:api": "node stack/prepare-api.mjs",
+    "contract": "node stack/run-contract.mjs",
     "e2e": "pnpm build:sites && pnpm prepare:api && playwright test",
     "lint": "eslint .",
     "type-check": "tsc --noEmit"

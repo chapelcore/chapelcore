@@ -4,7 +4,8 @@
 # (docs/runbooks/github-repository.md, P2): renaming a job means updating the
 # rulesets in the same PR.
 # How it connects: placeholder jobs print a warning and are replaced by the iteration
-# that brings their real tests (docs/plans/phase-1.md §8); `e2e` runs the Playwright tests
+# that brings their real tests (docs/plans/phase-1.md §8); `contract` also runs the contract
+# suite against the real API on both route layouts, and `e2e` runs the Playwright tests
 # against the real stack (§6.6). Until the Phase 2 contrast
 # gate, `contrast` runs the color check (phase-1.md §6.5 E6).
 name: CI
@@ -116,6 +117,19 @@ jobs:
     name: contract
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      # The same pinned database as test-php; chapelcore_test is emptied at the start of each run.
+      mariadb:
+        image: mariadb:11.4.13@sha256:d1891ede5a559f1086f55053bb8cc1569b0298338c4d72d71725a7f74f6ba620
+        env:
+          MARIADB_DATABASE: chapelcore_test
+          MARIADB_USER: chapelcore_test
+          MARIADB_PASSWORD: chapelcore_test
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-js
@@ -124,7 +138,8 @@ jobs:
         run: pnpm --filter @chapelcore/contract test
       - name: Contract self-tests in PHP (opis)
         run: composer --working-dir=libs/shared/contract test
-      # From iteration 1.8, this job also validates the running API's responses.
+      - name: Contract suite against the running Laravel API, on both route layouts
+        run: pnpm contract:suite
 
   e2e:
     name: e2e

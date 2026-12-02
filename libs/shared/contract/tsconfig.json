@@ -1,7 +1,7 @@
 // tsconfig.json — TypeScript settings for the contract's self-tests.
 // Why: CLAUDE.md requires a `strict` tsconfig and ESM for plain TypeScript, and
 // `pnpm type-check` (CI job static-analysis) runs `tsc --noEmit` with these settings.
-// How it connects: covers only tests/ts/; the schemas and fixtures are plain JSON read
+// How it connects: covers tests/ts/, the contract suite (suite/) and the Vitest configs; the schemas and fixtures are plain JSON read
 // at test time. The TS core (libs/ts/native/core, iteration 1.6) gets its own tsconfig.
 {
   "compilerOptions": {
@@ -16,5 +16,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["tests/**/*.ts"]
+  "include": ["tests/**/*.ts", "suite/**/*.ts", "vitest*.ts"]
 }
