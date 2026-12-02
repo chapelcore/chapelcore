@@ -486,6 +486,10 @@ decisions are E1–E8 below; the risks are R26–R32 (§11).
   Readiness is checked by port, not URL, because 8101 answers `/health` with 503, which
   Playwright doesn't count as ready (R28). `reuseExistingServer: false`; traces and the HTML
   report are kept on failure; `fullyParallel: false` and two workers at most (R31).
+- **`stack/global-setup.ts`:** stands in for cron while Playwright runs: it records a scheduler
+  heartbeat at the start and every 30 seconds, because `/health` says `degraded` when the last
+  one is over 5 minutes old, and a run started later (`--ui`, `--watch`) would otherwise find
+  `prepare-api`'s heartbeat stale. Found in the checkpoint 1 see-it step.
 - **`stack/run-contract.mjs`** (used by CI and by `pnpm contract:suite`): runs `prepare-api`;
   starts APIs 8100, 8101 and 8102 and waits for each port; runs the suite against
   `http://127.0.0.1:8100` with the down base `http://127.0.0.1:8101`; runs `prepare-api` again
