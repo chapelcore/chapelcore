@@ -4,7 +4,7 @@
 > session's findings (see "Changes since approval" below). No application code yet.
 > The §12 adjustments are applied to PLAN.md, CLAUDE.md and DOMAIN-MODEL.md in the same PR.
 
-### Changes since approval (2026-10-09 → 2026-12-01)
+### Changes since approval (2026-10-09 → 2026-12-02)
 
 | Where | Change | Why |
 |---|---|---|
@@ -45,6 +45,7 @@
 | §6.4, §6.5, §7 | 1.7 checkpoint 2: the reporter answers with an outcome (sent with the reference code or `null`, not sent, or over the limit); the callback hears about each new error once and about the limit once; a failed send counts toward the 5, and a repeat of it isn't sent again; the plugin is client-only | Owner, 2026-11-23: the admin's notice must tell "too many errors" from "not reported"; a failing notice can't loop |
 | §9 | Fourth audit override: `@mapbox/node-pre-gyp>tar` → 8.0.4 (GHSA-25mm-r35j-6hgm) | Owner, 2026-12-01 |
 | §6.6, §7, §8.5, §9, §11 | Iteration 1.8 detailed: decisions E1–E8, seven checkpoints (§8.5), the contract suite in `libs/shared/contract/suite/`, Playwright 1.65.1 and `actions/upload-artifact` v7.0.2, risks R26–R32; R19 updated. §7's "DB stopped" case becomes "database port closed": a second API whose database port is closed (1.8 E3) | Owner, 2026-12-01 |
+| §6.6, §8, §11 | 1.8 checkpoint 6: the docs; the site's test row matches the page (name and "New website coming soon." are separate elements); R19 marked done | Owner, pending |
 
 ---
 
@@ -512,7 +513,7 @@ decisions are E1–E8 below; the risks are R26–R32 (§11).
 | `admin.spec.ts` | "All systems OK"; the checks `database`, `scheduler` and `storage` in the API's order, each OK; the admin's version and the API's both equal `version.json`, with no "different versions" note; the API address shown is `http://127.0.0.1:8100`; "Check again" sends a second `GET /health` |
 | `admin-db-down.spec.ts` | "The API reports a problem"; `database` is down; the summary is in the `role="status"` region |
 | `error-reporting.spec.ts` | Clicking "Test error reporting" shows "Something went wrong. Reference: XXXX-XXXX". The `POST` went from origin `127.0.0.1:3101` to `127.0.0.1:8100` with `Content-Type: application/json`. The API's access log has an `OPTIONS` before that `POST` to `/diagnostics/client-errors` (Playwright doesn't show CORS checks as requests, so the server's own log is the evidence). The API's log file has the reference code with `app: admin` and "Test error 1". Runs in both browsers (R19) |
-| `web.spec.ts` | With JavaScript **off**: "E2E Test Church — new website coming soon" and the version; with it on: the same, and no report sent |
+| `web.spec.ts` | With JavaScript **off**: the title and heading "E2E Test Church", "New website coming soon." (the page renders them as separate elements) and the version; with it on: the same, and nothing sent to the API |
 
 Not repeated here: the page's limit of 5 reports and the other notice texts. The component
 tests (§7) already cover them, and each extra report uses up the API's 10 a minute (R31).
@@ -635,7 +636,7 @@ sermons iteration ship.
 | 1.5 | **Laravel API** | Everything in §6.3, in seven checkpoints (§8.2). *Built 2026-11-13: Laravel 13.42.0, trimmed; `/health`, client-error intake, the heartbeat and the doctor; 109 tests (123 after the 2026-11-20 fixes) against MariaDB 11.4 on PHP 8.4 and 8.5, PHPStan at max level with Larastan* | Typing the logic code; review |
 | 1.6 | **TS core** | Everything in §6.4, in six checkpoints (§8.3). *Built 2026-11-21: `@chapelcore/core` with types generated from the contract, `ApiClient`, redaction and client error reports; 203 tests on Node 24, the API client's against a real local HTTP server; ESLint (typescript-eslint, strict and type-aware) on the core and the contract's TypeScript tests* | Typing the logic code; review |
 | 1.7 | **Admin + web placeholders** | Everything in §6.5, in seven checkpoints (§8.4). *Built 2026-11-29: the admin's status page and the web's coming-soon page on Nuxt 4.6.4, both built static by `nuxt generate`; browser errors reported through `createErrorReporter()` in the TS core (235 tests); 106 admin and 39 web tests; the `contrast` job runs the color check* | Typing the logic code; review |
-| 1.8 | **Contract suite + e2e in CI** | Everything in §6.6, in seven checkpoints (§8.5): the contract suite against the running API on both layouts, and Playwright against the real stack in Chromium and Firefox | Review; installing the browsers' system libraries (`sudo`, checkpoint 1) |
+| 1.8 | **Contract suite + e2e in CI** | Everything in §6.6, in seven checkpoints (§8.5): the contract suite against the running API on both layouts, and Playwright against the real stack in Chromium and Firefox. *Built 2026-12-02: `e2e/` with 24 Playwright tests (12 in each browser), the contract suite (8 checks on each of two layouts), both in CI; contract self-tests 288 TypeScript, 276 PHP* | Review; installing the browsers' system libraries (`sudo`, checkpoint 1) |
 | 1.9 | **Deploy pipeline** | `deploy.yml`; GitHub environments `test` / `production` with Approve gate (P1); rollback demonstrated on test; the setup help articles from §13 | Approving the first production deploy |
 | 1.10 | **Release 0.1.0** | `dev` → `staging` (verify on test) → `main` (Approve) → tag `v0.1.0` | UI check on test, then Approve |
 
@@ -864,7 +865,7 @@ port, user, key and known-hosts entry.
 | R16 | `json-schema-to-typescript` may name or merge types differently across the schemas' cross-file references, and it formats with its own copy of Prettier | Checked first in 1.6 checkpoint 2; fallback: generate with `format: false`, then format with our pinned Prettier |
 | R17 | The PHP and TypeScript redactors drift apart | The shared cases decide. Any difference found gets fixed in both languages and added as a case in the same PR (DOMAIN-MODEL §5.8) |
 | R18 | Client and server count the 8 KB differently | Both measure UTF-8 JSON bytes; a test sends exactly 8192 bytes, and 8193 is trimmed |
-| R19 | A browser may refuse a `keepalive` request that needs a CORS preflight (`Content-Type: application/json` to the `api.` subdomain) | Checked by hand in 1.7 checkpoint 4 in Chrome and Firefox (the admin on `localhost:3001` and the API on `localhost:8000` are different origins, so the preflight happens), then automated in 1.8's Playwright suite. Playwright can't see a CORS preflight (`OPTIONS`) as a request, so the API's own access log is the evidence that it happened; fallback: send it as `text/plain`, which needs no preflight (the server reads the raw body) |
+| R19 | A browser may refuse a `keepalive` request that needs a CORS preflight (`Content-Type: application/json` to the `api.` subdomain) | Checked by hand in 1.7 checkpoint 4 in Chrome and Firefox (the admin on `localhost:3001` and the API on `localhost:8000` are different origins, so the preflight happens), then automated in 1.8's Playwright suite. Playwright can't see a CORS preflight (`OPTIONS`) as a request, so the API's own access log is the evidence that it happened; fallback: send it as `text/plain`, which needs no preflight (the server reads the raw body). **Done in 1.8 checkpoint 4:** the Playwright test sends the report in Chromium and Firefox, and the API's access log shows `OPTIONS` before `POST` |
 | R20 | pnpm 12 refuses to install when a package's install script has been neither allowed nor denied | Found in the 1.7 spike: `allowBuilds` decides each one (esbuild: denied) |
 | R21 | Nuxt's large build-time dependency tree brings `pnpm audit` findings that upgrading can't fix | Exact `overrides`, each limited to one parent, with its reason and when to remove it (§9); fallback `auditConfig.ignoreGhsas` with the reason, as for picomatch |
 | R22 | A static build bakes in the API address, so a wrong one ships an admin that talks to the wrong API | `CHAPELCORE_API_BASE` is required by `nuxt generate`; the admin shows the address it uses; 1.9's smoke test opens the deployed admin |
