@@ -6,3 +6,6 @@ docs/proposals/
 # Generated brand files: a rebuild of a kit would undo any formatting (libs/shared/brand/README.md).
 libs/shared/brand/
 .claude/
+# Built sites and logs of the end-to-end stack
+e2e/.sites/
+e2e/.stack/
