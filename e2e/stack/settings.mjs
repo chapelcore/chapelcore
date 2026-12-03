@@ -48,7 +48,9 @@ export const ORIGINS = {
 /** The Laravel app: where artisan runs, and the public folder `php -S` must be started in. */
 export const LARAVEL_DIR = fileURLToPath(new URL('../../apps/api/laravel/', import.meta.url));
 export const LARAVEL_PUBLIC_DIR = `${LARAVEL_DIR}public`;
-const VERSION_FILE = fileURLToPath(new URL('../../version.json', import.meta.url));
+
+/** version.json, the only place the version is written; the API reads it from here too. */
+export const VERSION_FILE = fileURLToPath(new URL('../../version.json', import.meta.url));
 
 /** The database every test API uses. `prepare-api.mjs` refuses to touch any other (R29). */
 export const TEST_DATABASE = 'chapelcore_test';

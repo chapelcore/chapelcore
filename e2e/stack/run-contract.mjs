@@ -34,10 +34,19 @@ function isListening(port) {
   });
 }
 
-/** @param {number} port @param {number} timeoutMs */
-async function waitForPort(port, timeoutMs = 30_000) {
+/**
+ * @param {number} port
+ * @param {() => string | undefined} problem what is wrong with the server that should listen, if
+ *   anything: waiting stops at once instead of running out the clock
+ * @param {number} timeoutMs
+ */
+async function waitForPort(port, problem, timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    const broken = problem();
+    if (broken !== undefined) {
+      throw new Error(`The server for port ${String(port)} ${broken} before it listened.`);
+    }
     if (await isListening(port)) {
       return;
     }
@@ -46,9 +55,21 @@ async function waitForPort(port, timeoutMs = 30_000) {
   throw new Error(`Nothing is listening on port ${String(port)} after ${String(timeoutMs)} ms.`);
 }
 
+/** @param {import('node:child_process').ChildProcess} child */
+function exitProblem(child) {
+  if (child.exitCode !== null) {
+    return `exited with code ${String(child.exitCode)}`;
+  }
+  if (child.signalCode !== null) {
+    return `was stopped by ${child.signalCode}`;
+  }
+  return undefined;
+}
+
 /**
  * Starts one API (see apiCommand in settings.mjs: `exec` makes the child PHP itself, so
- * killing it frees the port) and waits until it listens.
+ * killing it frees the port) and waits until it listens. A server that never gets there is
+ * stopped before the error goes on, so no half-started PHP is left holding the port.
  *
  * @param {typeof APIS.ok} api
  * @returns {Promise<import('node:child_process').ChildProcess>}
@@ -62,8 +83,20 @@ async function startApi(api) {
     env: { ...process.env, ...api.env },
     stdio: 'ignore',
   });
-  await waitForPort(api.port);
-  return child;
+  /** @type {Error | undefined} */
+  let spawnError;
+  child.on('error', (error) => {
+    spawnError = error;
+  });
+  try {
+    await waitForPort(api.port, () =>
+      spawnError === undefined ? exitProblem(child) : `could not start (${spawnError.message})`,
+    );
+    return child;
+  } catch (error) {
+    await stop(child);
+    throw error;
+  }
 }
 
 /** @param {import('node:child_process').ChildProcess} child */
@@ -74,7 +107,9 @@ function stop(child) {
       return;
     }
     child.once('exit', () => resolve(undefined));
-    child.kill('SIGTERM');
+    if (!child.kill('SIGTERM')) {
+      resolve(undefined); // it never started, so no 'exit' will come
+    }
   });
 }
 
@@ -89,7 +124,9 @@ for (const { name, api, base } of LAYOUTS) {
   /** @type {import('node:child_process').ChildProcess[]} */
   const servers = [];
   try {
-    servers.push(await startApi(api), await startApi(APIS.dbDown));
+    // One push per server, as soon as it is ready: if the second fails, the first is stopped below.
+    servers.push(await startApi(api));
+    servers.push(await startApi(APIS.dbDown));
     const suite = spawnSync('pnpm', ['--filter', '@chapelcore/contract', 'test:suite'], {
       stdio: 'inherit',
       env: {

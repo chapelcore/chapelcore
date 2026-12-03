@@ -230,6 +230,13 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- End-to-end and contract tests (retro review of 1.8): `pnpm contract:suite` stops a server
+  that never starts listening and no longer leaves PHP holding a port when the second API
+  fails to start; the CORS preflight test moved to `preflight.spec.ts` and runs alone after
+  the other tests, since it reads an access log both browsers write; the contract checker
+  judges a literal `null` body instead of skipping it and counting it as seen; a failing
+  scheduler heartbeat is printed; the `contract` CI job keeps the APIs' logs when it fails
+  (`contract-results`); two header comments corrected
 - Laravel API: `laravel/framework` 13.43.0 for CVE-2026-142611 (GHSA-cq3g-fj94-c8p3, an empty
   array key bypasses validation), updated in `composer.json` and `composer.lock`; no other
   package changed, and Symfony stays on 8.1

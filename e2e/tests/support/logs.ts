@@ -2,7 +2,7 @@
 // Why: the tests prove an error reached the API's own log by looking for its reference code
 // (phase-1.md §6.6). The log file is named after the date, and a run can cross UTC midnight,
 // so every chapelcore-*.log in the folder is searched.
-// How it connects: used by smoke.spec.ts and, from checkpoint 4, error-reporting.spec.ts.
+// How it connects: used by smoke.spec.ts and error-reporting.spec.ts.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 

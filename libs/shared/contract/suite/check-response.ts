@@ -80,7 +80,8 @@ export function checkResponse(observed: Observed): Checked {
     problems.push(`status ${String(status)} is not declared`);
   }
 
-  let json: unknown = null;
+  let json: unknown;
+  let parsed = false;
   if (body === '') {
     if (bodyAllowed) {
       problems.push('the body is empty, but the contract describes one');
@@ -94,10 +95,11 @@ export function checkResponse(observed: Observed): Checked {
     }
     try {
       json = JSON.parse(body);
+      parsed = true;
     } catch {
       problems.push('the body is not JSON');
     }
-    if (json !== null && !validates(bodySchema, json)) {
+    if (parsed && !validates(bodySchema, json)) {
       const name = bodySchema.split('/').pop() ?? bodySchema;
       problems.push(`the body does not match ${name}: ${ajv.errorsText(ajv.errors)}`);
     }
@@ -109,8 +111,8 @@ export function checkResponse(observed: Observed): Checked {
     problems.push('X-Request-Id is missing');
   } else if (!validates(schemaId('ref-code'), requestId)) {
     problems.push(`X-Request-Id "${requestId}" is not a reference code`);
-  } else if (json !== null) {
-    const metaId = (json as { meta?: { requestId?: unknown } }).meta?.requestId;
+  } else if (parsed) {
+    const metaId = (json as { meta?: { requestId?: unknown } } | null)?.meta?.requestId;
     if (metaId !== requestId) {
       problems.push(`X-Request-Id "${requestId}" differs from meta.requestId`);
     }

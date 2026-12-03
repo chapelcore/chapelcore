@@ -679,6 +679,15 @@ To watch tests run, run `pnpm e2e` once first (it builds the sites and prepares 
 pnpm --filter @chapelcore/e2e exec playwright test --ui
 ```
 
+The CORS preflight test (`preflight.spec.ts`) reads an access log that every test writes, so
+its two projects, `chromium-preflight` and `firefox-preflight`, run alone after the others.
+Two consequences: if any other test fails, the preflight projects are skipped, and `--no-deps`
+must not be combined with the full set of projects. To run only that test:
+
+```bash
+pnpm --filter @chapelcore/e2e exec playwright test --project chromium-preflight --no-deps
+```
+
 **Don't run the Laravel tests at the same time.** Both use `chapelcore_test`, and each
 empties it. Run them one after the other. If MariaDB listens on another port, set
 `CHAPELCORE_E2E_DB_PORT` for the command.
@@ -701,4 +710,5 @@ suite: see [the contract README](../../libs/shared/contract/README.md#running-th
 
 The `e2e` job runs `pnpm e2e`; when a test fails it uploads the Playwright report, the traces
 and the API's logs as an artifact named `e2e-results` (kept 14 days; open it from the run's
-summary page). The `contract` job runs `pnpm contract:suite`.
+summary page). The `contract` job runs `pnpm contract:suite` and, when it fails, uploads the
+APIs' logs as `contract-results`.
