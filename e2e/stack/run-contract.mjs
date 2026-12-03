@@ -85,7 +85,7 @@ async function startApi(api) {
   });
   /** @type {Error | undefined} */
   let spawnError;
-  child.once('error', (error) => {
+  child.on('error', (error) => {
     spawnError = error;
   });
   try {

@@ -679,6 +679,15 @@ To watch tests run, run `pnpm e2e` once first (it builds the sites and prepares 
 pnpm --filter @chapelcore/e2e exec playwright test --ui
 ```
 
+The CORS preflight test (`preflight.spec.ts`) reads an access log that every test writes, so
+its two projects, `chromium-preflight` and `firefox-preflight`, run alone after the others.
+Two consequences: if any other test fails, the preflight projects are skipped, and `--no-deps`
+must not be combined with the full set of projects. To run only that test:
+
+```bash
+pnpm --filter @chapelcore/e2e exec playwright test --project chromium-preflight --no-deps
+```
+
 **Don't run the Laravel tests at the same time.** Both use `chapelcore_test`, and each
 empties it. Run them one after the other. If MariaDB listens on another port, set
 `CHAPELCORE_E2E_DB_PORT` for the command.
