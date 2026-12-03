@@ -24,6 +24,9 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+# The end-to-end stack's builds and everything it writes (phase-1.md §6.6)
+e2e/.sites/
+e2e/.stack/
 
 # Environment and secrets (examples are tracked)
 .env

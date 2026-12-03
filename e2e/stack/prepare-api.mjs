@@ -1,0 +1,48 @@
+// prepare-api.mjs — give the test APIs an empty database and a fresh storage folder.
+// Why: every end-to-end run starts from the same state: no old log lines, no rate-limit counts
+// from an earlier run, no tables left over (phase-1.md §6.6, R31). It runs before Playwright
+// starts any server, because Playwright starts its servers before its own globalSetup (R28).
+// How it connects: `pnpm e2e` and `pnpm contract:suite` call it; it uses the same settings as
+// the servers (settings.mjs), so artisan sees exactly the database the API will.
+import { execFileSync } from 'node:child_process';
+import console from 'node:console';
+import { mkdirSync, rmSync } from 'node:fs';
+import process from 'node:process';
+import { APIS, LARAVEL_DIR, STACK_DIR, TEST_DATABASE } from './settings.mjs';
+
+/**
+ * Run artisan against the test database, with the test settings and nothing from .env.
+ *
+ * @param {string[]} args
+ * @returns {string}
+ */
+function artisan(args) {
+  return execFileSync('php', [`${LARAVEL_DIR}artisan`, ...args], {
+    cwd: LARAVEL_DIR,
+    env: { ...process.env, ...APIS.ok.env },
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+}
+
+// Everything the stack writes is in one folder, so a run starts clean and CI uploads it whole.
+rmSync(STACK_DIR, { recursive: true, force: true });
+for (const folder of ['app', 'framework/cache', 'framework/sessions', 'framework/views', 'logs']) {
+  mkdirSync(`${STACK_DIR}storage/${folder}`, { recursive: true });
+}
+
+// The one safety check: migrate:fresh drops every table, so never run it on another database
+// (for example a developer's own chapelcore_dev, reached through a stray DB_URL) (R29).
+/** @type {{ platform: { config: { database?: string } } }} */
+const shown = JSON.parse(artisan(['db:show', '--json']));
+const database = shown.platform.config.database;
+if (database !== TEST_DATABASE) {
+  console.error(
+    `Refusing to go on: the API's database is "${String(database)}", not "${TEST_DATABASE}".`,
+  );
+  process.exit(1);
+}
+
+artisan(['migrate:fresh', '--force']);
+artisan(['chapelcore:heartbeat']);
+console.log(`Test database "${TEST_DATABASE}" is empty and migrated; storage is in ${STACK_DIR}.`);

@@ -12,6 +12,20 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **End-to-end tests** (`e2e/`, `@chapelcore/e2e`, iteration 1.8): Playwright 1.65.1 drives
+  Chromium and Firefox against the built admin and site, a real Laravel API and a real MariaDB
+  (`chapelcore_test`): the admin's status page (healthy, and with the database port closed),
+  error reporting with its CORS preflight (closes R19), and the site with JavaScript off and
+  on. `pnpm e2e` builds, prepares and runs everything on ports 8100–8101 and 3100–3102 (the contract suite adds 8102);
+  nothing touches your own dev servers or `apps/api/laravel/storage`. 24 tests; CI's `e2e`
+  job runs them and keeps the report and logs when one fails
+- **Contract suite** (`libs/shared/contract/suite/`): sends real requests to a running API and
+  checks each reply against `openapi.json` and the schemas, including that every declared
+  status was seen. Any backend that claims the contract can run it
+  (`CHAPELCORE_CONTRACT_API_BASE`, `CHAPELCORE_CONTRACT_API_BASE_DOWN`). `pnpm contract:suite`
+  runs it on both route layouts (no prefix, prefix `api`); CI's `contract` job runs it.
+  Contract self-tests: 288 TypeScript, 276 PHP
+- Development runbook §9: installing the browsers, running the tests, reports and traces
 - **ChapelCore project brand** (`libs/shared/brand/`, PLAN D21): the graphite kit (main) and the
   keystone and rose alternatives, each with logos, icons, social images, `--chapelcore-*` color
   and font tokens, and a brand sheet. Reference files only; the apps use them from Phase 2.

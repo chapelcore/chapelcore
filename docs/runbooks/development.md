@@ -3,7 +3,7 @@
 > What you need on your machine to build and test ChapelCore, and how to set it up.
 > Verified by a fresh install on Ubuntu 24.04, under WSL (Windows Subsystem for Linux) or
 > on its own. macOS and other Linux systems aren't written up yet.
-> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5).
+> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8).
 
 Only commands that have been run successfully are listed here. The everyday commands
 (tests, formatting, checks) are in [CLAUDE.md → Commands](../../CLAUDE.md#commands).
@@ -244,6 +244,7 @@ sudo service mariadb start
 ```
 
 Then run any of the checks in [CLAUDE.md → Commands](../../CLAUDE.md#commands).
+The end-to-end tests also need the browsers installed once (§9.1); the contract suite doesn't.
 
 ## 4. The contract (`libs/shared/contract`)
 
@@ -262,8 +263,10 @@ pnpm --filter @chapelcore/contract test
 composer --working-dir=libs/shared/contract test
 ```
 
-The TypeScript suite should end with 268 passing tests and the PHP suite with 276 (the
-PHP suite also tests `ContractValidator`). The counts grow as the model does.
+The TypeScript suite should end with 288 passing tests and the PHP suite with 276 (the
+PHP suite also tests `ContractValidator`; the TypeScript one also tests the contract suite's
+response checker). The counts grow as the model does. A separate suite runs the contract
+against a running API: §9.3.
 
 ## 5. The PHP core (`libs/php/native/core`)
 
@@ -608,3 +611,94 @@ An address on the command line wins over the one in `.env`; if your apps have a 
 
 This builds the core, then both apps into `apps/admin/nuxt/.output/public/` and
 `apps/web/nuxt/.output/public/`.
+
+---
+
+## 9. End-to-end tests and the contract suite (`e2e/`)
+
+These run the real thing: real browsers drive the built admin and site, which call a real
+Laravel API on a real MariaDB. They need PHP, MariaDB (§6.1) and the databases from §6.2,
+so `pnpm test` does not run them.
+
+### 9.1 Install the browsers (one time)
+
+From your ChapelCore folder, after `pnpm install`. The first command downloads Chromium and
+Firefox into `~/.cache/ms-playwright`; the second installs the system libraries they need
+and asks for your password. `sudo` with fnm loses `node`, so it is given the full path:
+
+```bash
+pnpm --filter @chapelcore/e2e exec playwright install chromium firefox
+```
+
+```bash
+sudo "$(which node)" e2e/node_modules/@playwright/test/cli.js install-deps chromium firefox
+```
+
+If `install-deps` stops at `apt` about a "(deprecated)" PHP repository label, run
+`sudo apt-get update --allow-releaseinfo-change` and try again.
+
+### 9.2 Run the end-to-end tests
+
+MariaDB must be running and `chapelcore_test` must exist (§6.2).
+
+```bash
+pnpm e2e
+```
+
+It builds the core and both apps for the test stack, empties and migrates `chapelcore_test`
+(it refuses to touch any other database), starts everything, runs every test in Chromium and
+Firefox, and stops everything. It should end with 24 passed.
+
+**What the two commands start** (all on `127.0.0.1`, never your own servers on 8000, 3000 or 3001):
+
+| Port | What |
+|---|---|
+| 8100 | API, no prefix, database working |
+| 8101 | API whose database port is closed (health says `down`) |
+| 8102 | API with the prefix `api` and no CORS (started only by `pnpm contract:suite`) |
+| 3100 | The site, built for 8100 |
+| 3101 | The admin, built for 8100 |
+| 3102 | The admin, built for 8101 |
+
+If a port is "already used", an earlier run or a `--ui` window is still open: close it.
+
+**Where things go.** Nothing is written into `apps/api/laravel/storage`. The API's logs and
+storage, and one access-log line per request (`api-8100.log`), are in `e2e/.stack/`; the
+built apps are in `e2e/.sites/`. The apps' own `.output/` folders are replaced by the last
+build. All of these are ignored by git and rebuilt on every run.
+
+**Reports and traces.** A failing test keeps a trace. Open the report:
+
+```bash
+pnpm --filter @chapelcore/e2e exec playwright show-report
+```
+
+To watch tests run, run `pnpm e2e` once first (it builds the sites and prepares the database), stop other runs, then:
+
+```bash
+pnpm --filter @chapelcore/e2e exec playwright test --ui
+```
+
+**Don't run the Laravel tests at the same time.** Both use `chapelcore_test`, and each
+empties it. Run them one after the other. If MariaDB listens on another port, set
+`CHAPELCORE_E2E_DB_PORT` for the command.
+
+### 9.3 Run the contract suite
+
+The contract suite sends real requests to a running API and checks every reply against
+`openapi.json` and the schemas. It starts the APIs it needs itself (8100 or 8102, plus 8101) and runs once for each route
+layout (no prefix, and prefix `api`):
+
+```bash
+pnpm contract:suite
+```
+
+It should report 8 passing tests twice. Like `pnpm e2e` it uses `chapelcore_test`, so the
+same "one at a time" rule applies. Any backend that claims the contract can run the same
+suite: see [the contract README](../../libs/shared/contract/README.md#running-the-contract-suite).
+
+### 9.4 In CI
+
+The `e2e` job runs `pnpm e2e`; when a test fails it uploads the Playwright report, the traces
+and the API's logs as an artifact named `e2e-results` (kept 14 days; open it from the run's
+summary page). The `contract` job runs `pnpm contract:suite`.

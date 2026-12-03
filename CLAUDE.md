@@ -19,12 +19,13 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (2026-11-29):** Phase 1 in progress; iterations 1.1 (repo reset and
+**State of the repo (2026-12-02):** Phase 1 in progress; iterations 1.1 (repo reset and
 toolchain), 1.3 (contract: schemas, fixtures, `openapi.json` and self-tests in
 `libs/shared/contract`), 1.4 (PHP core in `libs/php/native/core`), 1.5 (Laravel API in
 `apps/api/laravel`), 1.6 (TypeScript core in `libs/ts/native/core`) and 1.7 (admin and web
-placeholders in `apps/admin/nuxt` and `apps/web/nuxt`) done; 1.8 (contract suite and
-end-to-end tests in CI) next. Its detailed plan is
+placeholders in `apps/admin/nuxt` and `apps/web/nuxt`) and 1.8 (contract suite in
+`libs/shared/contract/suite` and end-to-end tests in `e2e/`, both in CI) done; 1.9 (deploy
+pipeline) next. Its detailed plan is
 [docs/plans/phase-1.md](docs/plans/phase-1.md); hosting is set up (see
 [docs/runbooks/hosting.md](docs/runbooks/hosting.md)); nothing is deployed yet (1.9).
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project is restarting as
@@ -279,7 +280,7 @@ is `snake_case`; in-code names follow the language or framework standard above.
 ## Commands
 
 From the repo root, with Node 24 active (`fnm use`). Setup:
-[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-11-29.
+[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02.
 Do not document a command until it has been run successfully.
 
 | Command | What it does |
@@ -289,7 +290,9 @@ Do not document a command until it has been run successfully.
 | `pnpm check:colors` | Fail if the apps use any color of their own instead of the allowed system colors (until Phase 2's contrast gate) |
 | `pnpm format` · `pnpm format:check` | Format code files with Prettier · check only (Markdown is not formatted) |
 | `pnpm test:scripts` | Unit tests for `scripts/` (Node's built-in test runner) |
-| `pnpm lint` · `pnpm type-check` · `pnpm test` · `pnpm build` | Run that task in every workspace package through Turborepo (the contract, the TypeScript core and both apps define `lint`, `type-check` and `test`; the core and the apps also `build`; every one of these builds the core first, and the apps' `build` needs `CHAPELCORE_API_BASE`) |
+| `pnpm lint` · `pnpm type-check` · `pnpm test` · `pnpm build` | Run that task in every workspace package through Turborepo (the contract, the TypeScript core and both apps define `lint`, `type-check` and `test`; the core and the apps also `build`; every one of these builds the core first, and the apps' `build` needs `CHAPELCORE_API_BASE`; the `e2e` package defines `lint` and `type-check` only, so `pnpm test` never needs PHP or MariaDB) |
+| `pnpm e2e` | Build the apps for the test stack, then run the end-to-end tests (Playwright, Chromium and Firefox) against a real API and the `chapelcore_test` database; needs MariaDB and the one-time browser install ([runbook §9](docs/runbooks/development.md)) |
+| `pnpm contract:suite` | Run the contract suite against the API on both route layouts (starts the APIs itself; uses `chapelcore_test`, so not at the same time as `pnpm e2e` or the Laravel tests) |
 | `pnpm audit` | Known vulnerabilities in npm dependencies |
 | `pnpm --filter @chapelcore/contract test` | Contract self-tests in TypeScript (ajv) only |
 | `pnpm --filter @chapelcore/core test` | TypeScript core tests only (Vitest; the API client's against a real local HTTP server) |

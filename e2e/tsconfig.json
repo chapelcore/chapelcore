@@ -1,0 +1,23 @@
+// tsconfig.json — TypeScript settings for the end-to-end tests and stack scripts (type-check only).
+// Why: CLAUDE.md requires a `strict` tsconfig and ESM for plain TypeScript; the .mjs stack
+// files are checked too, through their JSDoc types.
+// How it connects: `tsc --noEmit` (pnpm type-check, CI static-analysis) and the ESLint
+// project service read it; Playwright compiles the tests itself.
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2024"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["*.ts", "stack/**/*", "tests/**/*.ts"]
+}

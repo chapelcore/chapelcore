@@ -1,0 +1,110 @@
+// run-contract.mjs — start the test APIs and run the contract suite against them, once per
+// route layout.
+// Why: the suite (libs/shared/contract/suite) only takes API addresses, so something has to
+// start Laravel the way the host will run it. Doing it here, from the same settings the
+// end-to-end tests use, keeps CI and a developer's machine identical (phase-1.md §6.6, E4).
+// How it connects: `pnpm contract:suite` and the `contract` CI job run it. Each layout gets a
+// clean database and storage (prepare-api.mjs), so the rate limiter starts at zero; the "down"
+// API (database port closed) is shared by both layouts, since that case is about the database.
+import { spawn, spawnSync } from 'node:child_process';
+import console from 'node:console';
+import { connect } from 'node:net';
+import process from 'node:process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { URL, fileURLToPath } from 'node:url';
+import { APIS, LARAVEL_PUBLIC_DIR, ORIGINS, apiCommand } from './settings.mjs';
+
+const PREPARE = fileURLToPath(new URL('./prepare-api.mjs', import.meta.url));
+
+/** The two layouts: no prefix (its own API subdomain) and "api" (the shared domain). */
+const LAYOUTS = [
+  { name: 'no prefix', api: APIS.ok, base: ORIGINS.api },
+  { name: 'prefix "api"', api: APIS.prefixed, base: `${ORIGINS.apiPrefixed}/api` },
+];
+
+/** @param {number} port @returns {Promise<boolean>} whether something accepts connections there */
+function isListening(port) {
+  return new Promise((resolve) => {
+    const socket = connect({ port, host: '127.0.0.1' });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
+}
+
+/** @param {number} port @param {number} timeoutMs */
+async function waitForPort(port, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await isListening(port)) {
+      return;
+    }
+    await sleep(200);
+  }
+  throw new Error(`Nothing is listening on port ${String(port)} after ${String(timeoutMs)} ms.`);
+}
+
+/**
+ * Starts one API (see apiCommand in settings.mjs: `exec` makes the child PHP itself, so
+ * killing it frees the port) and waits until it listens.
+ *
+ * @param {typeof APIS.ok} api
+ * @returns {Promise<import('node:child_process').ChildProcess>}
+ */
+async function startApi(api) {
+  if (await isListening(api.port)) {
+    throw new Error(`Port ${String(api.port)} is already in use: stop the other server first.`);
+  }
+  const child = spawn('sh', ['-c', apiCommand(api)], {
+    cwd: LARAVEL_PUBLIC_DIR,
+    env: { ...process.env, ...api.env },
+    stdio: 'ignore',
+  });
+  await waitForPort(api.port);
+  return child;
+}
+
+/** @param {import('node:child_process').ChildProcess} child */
+function stop(child) {
+  return new Promise((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      resolve(undefined);
+      return;
+    }
+    child.once('exit', () => resolve(undefined));
+    child.kill('SIGTERM');
+  });
+}
+
+let failed = false;
+
+for (const { name, api, base } of LAYOUTS) {
+  console.log(`\nContract suite, layout: ${name} (${base})`);
+  const prepared = spawnSync('node', [PREPARE], { stdio: 'inherit' });
+  if (prepared.status !== 0) {
+    process.exit(1);
+  }
+  /** @type {import('node:child_process').ChildProcess[]} */
+  const servers = [];
+  try {
+    servers.push(await startApi(api), await startApi(APIS.dbDown));
+    const suite = spawnSync('pnpm', ['--filter', '@chapelcore/contract', 'test:suite'], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        CHAPELCORE_CONTRACT_API_BASE: base,
+        CHAPELCORE_CONTRACT_API_BASE_DOWN: ORIGINS.apiDbDown,
+      },
+    });
+    failed ||= suite.status !== 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    failed = true;
+  } finally {
+    await Promise.all(servers.map(stop));
+  }
+}
+
+process.exit(failed ? 1 : 0);
