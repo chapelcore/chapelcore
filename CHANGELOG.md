@@ -216,6 +216,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- Laravel API: `laravel/framework` 13.43.0 for CVE-2026-142611 (GHSA-cq3g-fj94-c8p3, an empty
+  array key bypasses validation), updated in `composer.json` and `composer.lock`; no other
+  package changed, and Symfony stays on 8.1
 - npm dependencies: `cross-spawn` 7.1.2 for GHSA-ghv9-86vm-4v8m (command injection on
   Windows when spawning batch files) and `node-forge` 1.4.4 for GHSA-w73w-hhm4-q25p (RSA
   multi-prime keys read as two-prime keys), updated in `pnpm-lock.yaml`; and `tar` 8.0.4
