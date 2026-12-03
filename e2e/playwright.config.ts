@@ -7,6 +7,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { APIS, PORTS, SITES_DIR, LARAVEL_PUBLIC_DIR, apiCommand } from './stack/settings.mjs';
 
+/** The test that reads the shared access log: it runs alone (see the last two projects). */
+const PREFLIGHT = /preflight\.spec\.ts$/;
+
 /** A static server for one built site: PHP's built-in server, which serves index.html. */
 function staticServer(port: number, folder: string) {
   return {
@@ -48,7 +51,21 @@ export default defineConfig({
     staticServer(PORTS.web, 'web'),
   ],
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'chromium', testIgnore: PREFLIGHT, use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', testIgnore: PREFLIGHT, use: { ...devices['Desktop Firefox'] } },
+    // Alone, after everything else and one browser at a time, so the access log that every test
+    // shares holds only the requests of the test that reads it.
+    {
+      name: 'chromium-preflight',
+      testMatch: PREFLIGHT,
+      dependencies: ['chromium', 'firefox'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox-preflight',
+      testMatch: PREFLIGHT,
+      dependencies: ['chromium-preflight'],
+      use: { ...devices['Desktop Firefox'] },
+    },
   ],
 });

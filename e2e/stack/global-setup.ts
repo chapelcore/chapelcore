@@ -17,7 +17,11 @@ export default function globalSetup(): () => void {
       'php',
       [`${LARAVEL_DIR}artisan`, 'chapelcore:heartbeat'],
       { cwd: LARAVEL_DIR, env: { ...process.env, ...APIS.ok.env } },
-      () => undefined,
+      (error, _stdout, stderr) => {
+        if (error !== null) {
+          console.error(`Scheduler heartbeat failed: ${stderr.trim() || error.message}`);
+        }
+      },
     );
   };
   beat();

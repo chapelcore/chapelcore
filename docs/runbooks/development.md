@@ -701,4 +701,5 @@ suite: see [the contract README](../../libs/shared/contract/README.md#running-th
 
 The `e2e` job runs `pnpm e2e`; when a test fails it uploads the Playwright report, the traces
 and the API's logs as an artifact named `e2e-results` (kept 14 days; open it from the run's
-summary page). The `contract` job runs `pnpm contract:suite`.
+summary page). The `contract` job runs `pnpm contract:suite` and, when it fails, uploads the
+APIs' logs as `contract-results`.

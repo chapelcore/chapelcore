@@ -140,6 +140,13 @@ jobs:
         run: composer --working-dir=libs/shared/contract test
       - name: Contract suite against the running Laravel API, on both route layouts
         run: pnpm contract:suite
+      - name: Keep the APIs' logs when the contract suite fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contract-results
+          path: e2e/.stack/
+          retention-days: 14
 
   e2e:
     name: e2e

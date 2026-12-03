@@ -4,13 +4,12 @@
 // Chromium and Firefox, sends the report across origins and the real API logs it.
 // How it connects: the admin on 127.0.0.1:3101 posts to the API on 127.0.0.1:8100, a
 // different origin, so the browser sends an OPTIONS preflight first. The API's log under
-// e2e/.stack/storage/logs/ must hold the reference code the page showed. Each run sends four
-// reports here (two tests, two browsers) and the smoke test sends two more: 6 of the 10 a
-// minute the API allows (R31).
+// e2e/.stack/storage/logs/ must hold the reference code the page showed. The preflight itself
+// is proved in preflight.spec.ts. Each run sends two reports here (one per browser), preflight.spec.ts
+// sends two more and the smoke test two more: 6 of the 10 a minute the API allows (R31).
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { APIS, ORIGINS, STACK_DIR } from '../stack/settings.mjs';
-import { requestsInAccessLog } from './support/access-log.js';
+import { ORIGINS, STACK_DIR } from '../stack/settings.mjs';
 import { logLinesWith } from './support/logs.js';
 
 const REPORT_PATH = '/diagnostics/client-errors';
@@ -51,24 +50,4 @@ test('"Test error reporting" shows a reference code that is in the API log', asy
   expect(entry.requestId).toBe(reference);
   expect(entry.message).toBe('Error: Test error 1');
   expect(entry.context.app).toBe('admin');
-});
-
-test('the browser sent a preflight (OPTIONS) before the report (POST), as R19 feared', async ({
-  page,
-}) => {
-  const before = (await requestsInAccessLog(APIS.ok.log)).length;
-
-  await page.goto(`${ORIGINS.adminOk}/admin/`);
-  await expect(page.getByRole('status')).toContainText('All systems OK');
-  await page.getByRole('button', { name: 'Test error reporting' }).click();
-  await expect(page.getByRole('alert')).toContainText('Reference:');
-
-  // Only this test's requests, in order: the admin also asks GET /health, which is a simple
-  // request with no preflight.
-  const ours = (await requestsInAccessLog(APIS.ok.log)).slice(before);
-  const preflight = ours.indexOf(`OPTIONS ${REPORT_PATH}`);
-  // lastIndexOf: smoke.spec.ts may post its own report from the other worker before our OPTIONS.
-  const report = ours.lastIndexOf(`POST ${REPORT_PATH}`);
-  expect(preflight).toBeGreaterThanOrEqual(0);
-  expect(report).toBeGreaterThan(preflight);
 });

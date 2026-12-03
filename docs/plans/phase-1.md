@@ -499,7 +499,7 @@ decisions are E1–E8 below; the risks are R26–R32 (§11).
   failure. A second `prepare-api` while APIs were running would wipe their storage and logs,
   so nothing is prepared between the layouts while an API is up.
 - **`tests/`:** `admin.spec.ts`, `admin-db-down.spec.ts`, `error-reporting.spec.ts`,
-  `web.spec.ts`, and `support/` (finding a reference code in any `chapelcore-*.log`, since a
+  `preflight.spec.ts`, `web.spec.ts`, and `support/` (finding a reference code in any `chapelcore-*.log`, since a
   run can cross UTC midnight; reading an access log; reading `version.json`).
 - **Repository files:** `tsconfig.json`; the root ESLint config's `globalIgnores` gains
   `**/.sites/`, `**/.stack/` and `**/playwright-report/`; `.gitignore` and `.prettierignore`
@@ -513,7 +513,8 @@ decisions are E1–E8 below; the risks are R26–R32 (§11).
 | Stack smoke (checkpoint 1) | The admin page loads and has its title; `GET 127.0.0.1:8100/health` is 200 with no prefix (a prefix leaked from a `.env` fails it); the API's log file is under `e2e/.stack/storage/logs/`, not in `apps/api/laravel/storage` |
 | `admin.spec.ts` | "All systems OK"; the checks `database`, `scheduler` and `storage` in the API's order, each OK; the admin's version and the API's both equal `version.json`, with no "different versions" note; the API address shown is `http://127.0.0.1:8100`; "Check again" sends a second `GET /health` |
 | `admin-db-down.spec.ts` | "The API reports a problem"; `database` is down; the summary is in the `role="status"` region |
-| `error-reporting.spec.ts` | Clicking "Test error reporting" shows "Something went wrong. Reference: XXXX-XXXX". The `POST` went from origin `127.0.0.1:3101` to `127.0.0.1:8100` with `Content-Type: application/json`. The API's access log has an `OPTIONS` before that `POST` to `/diagnostics/client-errors` (Playwright doesn't show CORS checks as requests, so the server's own log is the evidence). The API's log file has the reference code with `app: admin` and "Test error 1". Runs in both browsers (R19) |
+| `error-reporting.spec.ts` | Clicking "Test error reporting" shows "Something went wrong. Reference: XXXX-XXXX". The `POST` went from origin `127.0.0.1:3101` to `127.0.0.1:8100` with `Content-Type: application/json`. The API's log file has the reference code with `app: admin` and "Test error 1". Runs in both browsers (R19) |
+| `preflight.spec.ts` | The API's access log has an `OPTIONS` before the `POST` to `/diagnostics/client-errors` (Playwright doesn't show CORS checks as requests, so the server's own log is the evidence). Its two projects run alone after all the others, one browser at a time, because both browsers write that log (R19) |
 | `web.spec.ts` | With JavaScript **off**: the title and heading "E2E Test Church", "New website coming soon." (the page renders them as separate elements) and the version; with it on: the same, and nothing sent to the API |
 
 Not repeated here: the page's limit of 5 reports and the other notice texts. The component
