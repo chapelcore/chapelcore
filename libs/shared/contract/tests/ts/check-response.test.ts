@@ -138,6 +138,16 @@ describe('replies the contract does not allow', () => {
     expect(checkResponse(reply({ body: '<html>oops</html>' })).problems).not.toEqual([]);
   });
 
+  test('a body that is the JSON literal null is judged, not skipped', () => {
+    expect(checkResponse(reply({ body: 'null' })).problems).not.toEqual([]);
+  });
+
+  test('a null body does not count as coverage', () => {
+    const coverage = createCoverage();
+    coverage.record(checkResponse(reply({ body: 'null' })));
+    expect(coverage.missing()).toContain('getHealth 200');
+  });
+
   test('a JSON body sent with another content type', () => {
     const headers = withHeaders({ 'content-type': 'text/html', 'x-request-id': REF });
     expect(checkResponse(reply({ headers })).problems).not.toEqual([]);
