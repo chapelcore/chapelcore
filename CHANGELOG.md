@@ -230,7 +230,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
-- End-to-end and contract tests (retro review of 1.8): `pnpm contract:suite` stops a server
+- Laravel API: `laravel/framework` 13.44.1 for CVE-2026-142610 (GHSA-c25c-x5r7-2v5m, numeric
+  validation can exhaust resources with an extreme exponent), updated in `composer.json` and
+  `composer.lock`; no other package changed, and Symfony stays on 8.1
+- End-to-end and contract tests: `pnpm contract:suite` stops a server
   that never starts listening and no longer leaves PHP holding a port when the second API
   fails to start; the CORS preflight test moved to `preflight.spec.ts` and runs alone after
   the other tests, since it reads an access log both browsers write; the contract checker
