@@ -4,7 +4,7 @@
 > session's findings (see "Changes since approval" below). No application code yet.
 > The §12 adjustments are applied to PLAN.md, CLAUDE.md and DOMAIN-MODEL.md in the same PR.
 
-### Changes since approval (2026-10-09 → 2026-12-02)
+### Changes since approval (2026-10-09 → 2026-12-04)
 
 | Where | Change | Why |
 |---|---|---|
@@ -46,6 +46,8 @@
 | §9 | Fourth audit override: `@mapbox/node-pre-gyp>tar` → 8.0.4 (GHSA-25mm-r35j-6hgm) | Owner, 2026-12-01 |
 | §6.6, §7, §8.5, §9, §11 | Iteration 1.8 detailed: decisions E1–E8, seven checkpoints (§8.5), the contract suite in `libs/shared/contract/suite/`, Playwright 1.65.1 and `actions/upload-artifact` v7.0.2, risks R26–R32; R19 updated. §7's "DB stopped" case becomes "database port closed": a second API whose database port is closed (1.8 E3) | Owner, 2026-12-01 |
 | §6.6, §8, §11 | 1.8 checkpoint 6: the docs; the site's test row matches the page (name and "New website coming soon." are separate elements); R19 marked done | Owner, pending |
+| §6.3, §6.7, §7, §8, §8.6, §9, §10, §11, §13, DOMAIN-MODEL 0.5, PLAN.md, hosting.md, github-repository.md | Iteration 1.9 detailed: decisions E1–E9, eight checkpoints (§8.6), `actions/download-artifact`, risks R33–R47. **§10's deploy design is replaced:** a deploy polls `/health` for a **release id**, not a version (the new `release` field, DOMAIN-MODEL 0.5), because every deploy before 0.1.0 reports 0.1.0 and the host's PHP keeps serving the old release for up to two minutes; a release keeps the repository's `apps/api/laravel` shape with an `api` link, so the API finds `version.json`; release folders are named `<UTC time>-<commit>`; build and deploy are two jobs, so the SSH key never shares a job with npm or Composer code; the first test deploy is done by hand. R1 and R14 corrected (R14: `COMPOSER_MIRROR_PATH_REPOS` doesn't override the API's `"symlink": true` path packages, so the build copies them). The new `release` field is in this PR as text only: its schemas, fixtures and code come in checkpoint 1, because a schema that requires it before the cores send it would fail the contract and Laravel tests (an exception to DOMAIN-MODEL §10 step 2, recorded in its changelog) | Owner, 2026-12-03 |
+| §6.7, §10, §11, §13, hosting.md | Server spike (2026-12-04): `CHAPELCORE_TRUSTED_PROXIES` stays empty (R35); production's CORS list needs both `libbynaz.org` and `www.libbynaz.org` (R36); R7 and R46 clear; R42 unchanged; R45's OPcache settings read (the lag itself is measured in checkpoint 5); the scheduler's cron line names `/usr/local/bin/php` (R47); cPanel drops `restrict` when a key is authorized again (R38); one `.htaccess` in `web/` covers `/admin` through its link; the ChapelCore certificates expire 2027-01-14. `releases/placeholder` is on production, not test, and stays until the first production deploy | Findings, 2026-12-04 |
 
 ---
 
@@ -201,8 +203,9 @@ Laravel is wiring only: every rule lives in the PHP core (CLAUDE.md step 6).
   sessions migrations. Fewer dependencies, nothing Phase 1 needs.
 - **Our packages:** requires `chapelcore/core` and, for tests, `chapelcore/contract` as
   Composer path packages, pinned through the path repository's `versions` option as the
-  core pins the contract. Locally they are symlinks; the deploy build (1.9) copies them
-  with `COMPOSER_MIRROR_PATH_REPOS=1` (R14).
+  core pins the contract. Locally they are symlinks (the API's `composer.json` sets
+  `"symlink": true`, which overrides `COMPOSER_MIRROR_PATH_REPOS`); the deploy build (1.9)
+  replaces them with copies of their runtime files (§6.7, R14).
 - **Routes:** `GET /health`, `POST /diagnostics/client-errors`. The prefix comes from
   `CHAPELCORE_API_PREFIX`: empty gives `api.libbynaz.org/health`, `api` gives
   `example.org/api/health`, so the **same build** works in both layouts (D16). No sessions
@@ -598,6 +601,255 @@ claims the contract runs the same suite: PostgreSQL in Phase 3, a second backend
   installing the browsers takes about a minute.
 - **E8** The `contract` and `e2e` jobs run on PHP 8.5 only.
 
+### 6.7 The deploy pipeline (iteration 1.9)
+GitHub Actions builds a release, uploads it over SSH, switches `current` in one rename, and
+waits until the API answers **from the new release**. A release that doesn't answer is
+switched back out. The server layout and document roots are in §10; the decisions are E1–E9
+below; the risks are R33–R47 (§11). You type the PHP core's `ReleaseReader`, the `HealthStatus`
+change and the provider wiring (§8); everything else is plumbing, scripts and tests.
+
+**How a deploy runs**
+
+```
+ job 1: build  (no environment, no secrets)
+   checkout → pnpm install → build the TS core, then the admin (+ the site on test) with that
+   environment's public settings → API in a staging copy: composer install --no-dev, path
+   packages replaced by copies of their runtime files → write RELEASE and the frontends'
+   RELEASE files → tar (755/644) → SHA-256 → upload-artifact (archive, server.sh, checksums)
+
+ job 2: deploy (<env>)  (environment: secrets; production waits for Approve)
+   download-artifact → check SHA-256 → setup-node, checkout of scripts/deploy only;
+   nothing from npm or Composer runs here
+   1. upload    archive + server.sh + checksums to ~/chapelcore/<env>/incoming/<id>/ (scp)
+   2. prepare   ssh: sha256sum -c, then sh incoming/<id>/server.sh prepare <env> <id>
+                → lock · unpack · link shared/ · doctor · migrate --force (current untouched)
+   3. switch    ssh: server.sh switch → prints the old target (a step output)
+   4. poll      check-deploy poll: GET {apiBase}/health until `release` == <id> with 200 (3 min)
+   5. verify    check-deploy verify: frontends' RELEASE, admin's apiBase, CORS, no cookies,
+                .well-known, noindex on test, old site untouched on production
+   6. rollback  only if 3 succeeded and 4/5 failed or the job was canceled: inline
+                ln -sfn + mv -T back to the old target, then poll until the new id is gone
+   7. finish    always: server.sh finish (prune to 5, remove incoming/<id>, release the lock);
+                delete the key file
+```
+
+A release id is `<UTC time>-<12-character commit>`, matching `^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$`
+(`20261210T181500Z-a32ece2f1c3b`). It is the folder name under `releases/`, the content of the
+release's `RELEASE` file, and what `/health` reports as `release`.
+
+**`release` in `/health`** (contract change, DOMAIN-MODEL 0.5; E1)
+
+- **The field.** `HealthStatus` gains **`release`**: the new named type `ReleaseId`
+  (`^[0-9A-Za-z._-]{1,64}$`), or `null` when the API runs from a working copy (development, CI).
+  It holds the contents of the `RELEASE` file the build writes, and it is public, like the
+  version: the id is a time plus a commit of a public repository.
+- **Minor, 0.4 → 0.5,** although `release` is required and always present. Consumers ignore
+  unknown fields (the TypeScript client already does) and no outside client exists yet, as when
+  0.3 tightened 0.2. DOMAIN-MODEL's changelog records the reasoning.
+- **What moves to 0.5 in checkpoint 1:** `ModelVersion::CURRENT`; `openapi.json`'s
+  `info.version` and its health response; the 16 fixtures that carry `modelVersion`; the path
+  packages' `versions` and `require` entries `0.4.0` → `0.5.0` in `apps/api/laravel/composer.json`
+  and `libs/php/native/core/composer.json`, and both `composer.lock` files.
+- **PHP core.** `ReleaseReader` reads the file and trims it. It returns `null` when the file is
+  missing or empty, and an error when the content doesn't match `ReleaseId`. `HealthStatus`
+  carries the result. **You type** these and the provider wiring.
+- **Laravel.** The release path is always `RELEASE` next to `version.json`
+  (`dirname(version_path)`), so a moved `version.json` takes it along. No new `.env` setting.
+  The Laravel test points it at a temporary file. `/RELEASE` goes into `.gitignore`.
+- **TS core.** The types are regenerated. The admin doesn't show `release`.
+
+**`scripts/deploy/build-release.mjs`** (CI's build job; also run locally)
+
+Run as `pnpm deploy:build --env test|production`. It reads the environment's public settings
+from environment variables: `CHAPELCORE_API_BASE`, `CHAPELCORE_SITE_NAME`,
+`CHAPELCORE_DEPLOY_WEB` and `RELEASE_ID`. It writes `dist/deploy/<id>.tar.gz` and
+`checksums.sha256`.
+
+1. **Only tracked files.** It copies the files `git ls-files` lists for `apps/api/laravel`,
+   `libs/php/native/core` and `libs/shared/contract` into `dist/deploy/stage/`, at the
+   repository's own depth. The path packages' `../../../` URLs keep working, and nothing ignored
+   (a local `.env`, `bootstrap/cache/*.php`) can slip in.
+2. **The API's dependencies.** It runs `composer install --no-dev --optimize-autoloader` in the
+   staged app.
+3. **The path packages become copies** (R14). It replaces each link under `vendor/chapelcore/`
+   with a copy of only the package's runtime files: `composer.json` and `src/` for the core;
+   `composer.json` and `schemas/` for the contract, plus whatever else its runtime
+   `ContractValidator` reads (confirmed in checkpoint 2). Then it regenerates the autoloader.
+4. **The frontends.** It builds the TS core first, then the admin (and the site on test), as
+   `e2e/stack/build-sites.mjs` does. Only `.output/public/` goes in, never Nuxt's `dist` link.
+5. **Release ids.** It writes `RELEASE` at the release root, and `admin/RELEASE` and
+   `web/RELEASE`, so `verify` can tell a new frontend from an old one.
+6. **Search engines.** `admin/.htaccess` sends `X-Robots-Tag: noindex` in every environment. On
+   test, `web/.htaccess` does too, and a `robots.txt` with `Disallow: /` goes into `web/` and
+   `api/public/`. On test `web/.htaccess` will reach the admin through the `web/admin`
+   link, as a test file's headers did on the host in the spike (2026-12-04); the admin's own
+   file is for production, which has no `web/`. Checkpoint 5 checks the headers on the host with the real files, including a path that
+   falls back to the page's `index.html` and a `.htaccess` inside the link's target (neither
+   was tested in the spike).
+7. **The archive.** `tar --sort=name --owner=0 --group=0 --mode=u=rwX,go=rX`. Folders come out
+   755, and files 644, or 755 where git marks them executable (`artisan`, `vendor/bin`). There's
+   no `--mtime`, so OPcache sees new timestamps (R45). The archive holds no symlinks; the server
+   makes them.
+
+The archive is assembled by a pure function over a staging folder, which `node --test` checks
+with small fixture folders. The full build (Composer, Nuxt) runs in CI on every PR (below).
+
+**`scripts/deploy/server.sh`** (on the host; POSIX `sh` and coreutils)
+
+The host has no Node and no Composer. The workflow uploads the script next to the archive and
+checks both checksums before running it, so it always matches the release it deploys. It uses
+`set -eu`, no `eval`, quotes every path, refuses any path outside `~/chapelcore/<env>/`, and
+refuses any id that doesn't match the release-id pattern above.
+
+| Subcommand | Does |
+|---|---|
+| `prepare <env> <id>` | 1. Takes the lock (`mkdir .deploy.lock`, the run id inside; a lock older than 30 minutes is reported, never broken silently). 2. Unpacks into `releases/<id>.partial` and renames it to `releases/<id>`. 3. Creates Laravel's full `shared/storage` tree if missing (`app/private`, `app/public`, `framework/cache/data`, `framework/sessions`, `framework/views`, `logs`). 4. Makes the links (§10). 5. Runs `php api/artisan chapelcore:doctor` (exit 1 stops it), then `php api/artisan migrate --force`, from the new release. On any failure it removes `releases/<id>` and exits non-zero. `current` is never touched |
+| `switch <env> <id>` | Prints the old target, then runs `ln -sfn releases/<id> current.next && mv -T current.next current` |
+| `finish <env> <id>` | Keeps the newest 5 folders whose names match the id pattern, and never removes `current`'s target or the one before it. Leaves other folders (`placeholder`, `spike-*`) alone. Removes `*.partial` and `incoming/<id>`, then releases the lock |
+
+**Rollback is not in the script.** It is two inline commands in the workflow, the same two the
+release runbook gives for a manual rollback, so a broken new script can't break the rollback.
+When the old target isn't a release (production's `placeholder` before its first deploy), the
+poll can't wait for an id, because the placeholder has none: it waits until the failed id no
+longer answers, whatever the status.
+
+**`scripts/deploy/check-deploy.mjs`** (deploy job; Node built-ins only)
+
+- **`poll <id>`** waits until `release == <id>` with HTTP 200, checking every 5 s for up to 3
+  minutes.
+- **`poll-gone <id>`** waits until `<id>` no longer answers.
+- **`verify <id>`** checks:
+  - `{site}/admin/RELEASE` (and `{site}/RELEASE` on test) is `<id>`. The page `{site}/admin/` is
+    200, and its inline Nuxt config holds this environment's `apiBase` (R22).
+  - A CORS preflight from the site's origin is allowed, with exactly that origin. One from
+    `https://example.com` gets no `Access-Control-Allow-Origin`.
+  - No API response sets a cookie. Sessions arrive in Phase 3, and the host-only cookie test
+    comes with them.
+  - `/.well-known/chapelcore-check.txt` answers 200 through each document root (R34).
+  - On test: `X-Robots-Tag: noindex` on the site and the admin.
+  - On production: `https://libbynaz.org/` is 200 and isn't a ChapelCore page (R7).
+
+**`.github/workflows/deploy.yml`**
+
+- **Triggers.** `push` to `staging` deploys `test`; `push` to `main` deploys `production`.
+  `workflow_dispatch` redeploys a branch's head; started from any other branch, it fails at once
+  with a message. During checkpoints 5–6 only, a `push` to `feature/phase-1-9-deploy` also
+  deploys `test` (E6). Checkpoint 7 removes it.
+- **Two jobs.**
+  - **`build`** has no environment and no secrets. The per-environment settings it needs (API
+    address, site name, whether to build the site) are public, so they're written in the
+    workflow.
+  - **`deploy (<env>)`** has the environment, so production's Approve gate and its secrets apply
+    here only. It downloads the artifact and checks its SHA-256 against the build job's output.
+    It sets up Node, checks out only `scripts/deploy/` (sparse) and runs nothing installed from
+    npm or Composer.
+- **Hardening.** `permissions: contents: read`; checkout with `persist-credentials: false`;
+  `if: github.repository == 'chapelcore/chapelcore'`; refs and ids reach `run:` steps through
+  `env:`, never as `${{ }}` inside a script.
+- **One at a time.** `concurrency: deploy-<env>` with `cancel-in-progress: false`.
+  `timeout-minutes`: build 15, deploy 15 (upload, prepare, the 3-minute poll and the 3-minute
+  rollback poll). The rollback step runs on `failure() || cancelled()`, and only when the switch
+  step succeeded (R44).
+- **SSH.** The key from the environment secret is written to `$RUNNER_TEMP` with mode 600 and
+  deleted in an `if: always()` step. `known_hosts` comes from a secret holding the pinned line
+  (`[host]:21098 ssh-ed25519 …`), passed with `-o UserKnownHostsFile=`. Options:
+  `-o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes`. No `set -x`. Only the
+  runner's own `ssh`, `scp` and `tar`.
+- **Environment secrets:** `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_USER`,
+  `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`. **Environment variables:** `CHAPELCORE_SITE_URL`
+  and `DEPLOY_DIR` (`chapelcore/test` or `chapelcore/prod`).
+- **Not a required check,** because it runs after a merge, not on a PR. `check-pins` already
+  covers its actions.
+
+**CI (`ci.yml`)** keeps the job names. The `contract` job, which already sets up PHP and Node,
+gains a step: `pnpm deploy:build --env test`. It then checks the archive: it holds no symlinks
+and no `phpunit` anywhere; `vendor/chapelcore/core/src` exists; and, unpacked in a temporary
+folder, `php apps/api/laravel/artisan --version` runs, which proves the autoloader works
+without the repository. A broken archive fails on the PR, before any deploy. It adds about 2
+minutes and no new required check.
+
+**What you do once** (first-time operations)
+
+| Where | What | When |
+|---|---|---|
+| GitHub | Environment `test`: deployment branches `staging` (+ the feature branch during cp5–6); its secrets and variables | cp5 |
+| GitHub | Environment `production`: branch `main` only; **required reviewer `pj1227`**, self-review allowed; its secrets and variables | cp5 |
+| Your machine | Generate `chapelcore-deploy-prod` (ED25519, no passphrase). The private half goes straight into the `production` secret, the public half into cPanel → Import → Authorize | cp5 |
+| cPanel | `restrict` in front of both deploy keys in `~/.ssh/authorized_keys`, and again after any later Authorize ([hosting.md §2](../runbooks/hosting.md)) | cp5 |
+| Server | `shared/.env` for test and production, mode 600, from the runbook's template: `APP_ENV=production`, `APP_DEBUG=false`, a new `APP_KEY`, `APP_URL`, the database settings, `CHAPELCORE_ENV`, `CHAPELCORE_CORS_ORIGINS` (production: both `https://libbynaz.org` and `https://www.libbynaz.org`), `CHAPELCORE_TLS_HOSTS`, and `CHAPELCORE_TRUSTED_PROXIES` left empty. Also `shared/.well-known/chapelcore-check.txt` | cp5 |
+| Server | **The first test deploy, by hand** (E8): upload a `pnpm deploy:build --env test` archive with `server.sh`, run `prepare` (the first migration) and read its output, then `switch` and `finish` | cp5 |
+| cPanel | Test's heartbeat cron line, with `/usr/local/bin/php` ([hosting.md §8](../runbooks/hosting.md)) | cp5, after that first deploy |
+| Server | Remove test's `releases/spike-1` and `spike-2`. Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` | cp6 |
+
+**What the server spike showed** (2026-12-04, over SSH, read-only checks plus temporary files
+that were removed afterwards; details in [hosting.md](../runbooks/hosting.md))
+
+| Item | Result | Effect |
+|---|---|---|
+| Client IP | `REMOTE_ADDR` is the real caller; the proxy replaces a forged `X-Forwarded-For` | `CHAPELCORE_TRUSTED_PROXIES` stays empty (R35) |
+| `www.libbynaz.org` | Answers 200, no redirect | Production's CORS list has both origins (R36) |
+| `public_html/.htaccess` | Only cPanel's HTTPS block; no `/admin` rule | R7 clear |
+| Cron's PHP | Under cron `php` is the `cgi-fcgi` build | The cron line uses `/usr/local/bin/php` (R47) |
+| `restrict` | cPanel removes it when a key is authorized again | The runbook re-adds and checks it (R38) |
+| Headers through `web/admin` | One `.htaccess` in `web/` covers `/admin` | Build item 6 |
+| TLS from the host | PHP verifies the host's own names | R46 clear |
+| OPcache | Revalidates every 2 s; the realpath cache is 120 s | R45 |
+| Current state | `test/current → spike-1`, `prod/current → placeholder`; no `shared/`; plenty of quota | R42 unchanged; keep 5 releases |
+
+**Decisions** (owner, 2026-12-03, all as recommended)
+
+- **E1 — `/health` reports a `release` id,** and the deploy polls for that id. Alternatives not
+  taken: a response header (also a contract change, and less visible), or polling the version
+  only (unsafe on test: every deploy before 0.1.0 reports 0.1.0, so a broken release would look
+  healthy while the host still serves the old one).
+- **E2 — A release keeps the repository's shape for the API:** `apps/api/laravel/`, with `api`
+  as a link to it. PHP resolves links in `__DIR__`, so the API finds `version.json` and `RELEASE`
+  three folders up with no setting, and the cPanel document roots don't change. (Alternative not
+  taken: paths in the shared `.env`, which would have to name `current`, and the host may
+  resolve `current` to the previous release for two minutes.)
+- **E3 — Release ids are `<UTC time>-<12-character commit>`.** They sort for pruning and stay
+  unique when a commit is deployed again.
+- **E4 — Server work in a shell script, runner checks in Node.** Both are tested with
+  `node --test`, like `check-pins`. Rollback is inline, outside the script.
+- **E5 — No config or route caching yet.** With `config:cache`, an edit to `shared/.env` does
+  nothing until the next deploy, and the doctor demo needs a workaround. Revisit at the Phase 4
+  cutover. (Alternative not taken: cache from the start and document the step.)
+- **E6 — Prove the deploy from the feature branch, before the PR merges.** `deploy.yml` can't
+  run on `staging` until it's merged there, so for checkpoints 5–6 it also deploys
+  `feature/phase-1-9-deploy` to test, which the `test` environment temporarily allows. The
+  rollback demo is a throwaway commit that leaves `api/public/index.php` out of the build. It
+  deploys, fails its poll and rolls back, and the next commit reverts it; the squash merge hides
+  both. Checkpoint 7 removes the trigger and the allowance, and you check both are gone.
+  (Alternative not taken: an early `dev` → `staging` PR, with the demo as a broken PR that would
+  stay in its history.)
+- **E7 — One cPanel account can't separate test from production.** A leaked test key, or a
+  compromised test site, reaches production ([hosting.md §2](../runbooks/hosting.md)). We still
+  use separate keys, a key that exists only in the deploy job, `restrict` on both keys,
+  production only from `main` behind your Approve, and the runbook says it plainly. A forced
+  `command=` on the key wouldn't help: a leaked key could upload its own script. Accepted for
+  now; revisit before the directory data (Phase 9). (Alternative not taken: a second hosting
+  account for test, at extra cost.)
+- **E8 — You run the first deploy on each server by hand,** following your rule for first-time
+  operations. In checkpoint 5 you build the archive locally, upload it with `server.sh`, run
+  `prepare` (the first migration) and read its output, then `switch` and `finish`. The
+  workflow's first run is the second deploy: it needs no special mode, and it tests the
+  runbook's manual steps. 1.10 does the same for production, or lets the workflow do it if you
+  prefer.
+- **E9 — Production deploys in 1.10, not 1.9.** 1.9 prepares it: the environment, the key and
+  `.env`. 1.10 adds the `public_html/admin` link and the cron line, and its `main` merge is the
+  first production deploy, which you Approve (R37).
+
+**Done when (1.9)**
+
+- [ ] Your hand deploy, then a push to the feature branch, deploy test, with the release id in `/health` (cp5)
+- [ ] The broken commit rolls back by itself, and so does a canceled deploy (cp6)
+- [ ] `chapelcore:doctor` passes on test and reports a broken setting with its fix (cp6)
+- [ ] A forced error on test shows a reference code that finds the log entry, with no secrets in it (cp6)
+- [ ] `production` environment, key and `.env` ready; nothing deployed there yet (E9)
+- [ ] The release runbook, the hosting runbook and the nine setup articles let someone repeat the setup
+- [ ] The feature-branch trigger and allowance removed
+- [ ] CI green with every job required; CHANGELOG, CLAUDE.md, PLAN.md and phase-1.md updated in the PR
+
 ---
 
 ## 7. Tests (written first, in each iteration)
@@ -613,7 +865,10 @@ claims the contract runs the same suite: PostgreSQL in Phase 3, a second backend
 | **Repository scripts** | `node --test` | `check-pins` also requires exact versions in `pnpm-workspace.yaml` `overrides` and a decision for every `allowBuilds` entry; `check-colors` finds hex, `rgb()`, `hsl()`, `oklch()` and named colors in styles, allows the listed system colors, and ignores words in page text |
 | **Contract suite** | Vitest against the **running** API, in `libs/shared/contract/suite/`, on both route layouts | every real response validates against `openapi.json` and its schema (status, headers, body); a reply the contract doesn't describe is an `ErrorEnvelope` with `X-Request-Id`; the suite fails when a status declared in `openapi.json` was never seen; `Retry-After` on a 429 |
 | **End-to-end** | Playwright (Chromium and Firefox), real admin build + real Laravel + real MariaDB | admin shows version and "All systems OK"; with the database port closed it shows the database problem; a forced error shows a reference code that appears in the log file; the report's `keepalive` request with its CORS preflight works in Chromium and Firefox (R19), the preflight shown by the API's access log; the web page's text shows with JavaScript off |
-| **Deploy smoke** | after each deploy | `/health` returns 200 and the expected version, or the deploy rolls back |
+| **Release id** | PHPUnit (core, Laravel), contract self-tests in both languages | `ReleaseReader` reads an id and trims the trailing newline; a missing or empty file gives `null`; 65 characters, or a `/`, is an error; `HealthStatus` always serializes `release`. Laravel `/health` carries the `RELEASE` file's id (a temporary path) or `"release": null`, valid against the schema either way, with model version 0.5. Contract: a release id and `null` are valid; missing, empty, 65 characters and a `/` are invalid |
+| **Deploy scripts** | `node --test`; fixture folders, real `sh`, a temporary home, a stub `php` on `PATH`, a local HTTP server | **`build-release`:** the archive holds `version.json`, `RELEASE`, `admin/RELEASE` and the API's files, and no `.env`, `tests/`, `phpunit.xml`, `storage/`, `node_modules`, `dist` link or symlink; folders 755 and files 644 (755 where git marks them executable); `web/` only when asked; the noindex and robots files only on test; `checksums.sha256` matches; an untracked file in the source isn't copied. **`server.sh`:** `prepare` makes the layout, links and full storage tree and runs doctor then migrate, in that order, from the new release; a doctor or migrate failure removes the release and leaves `current` alone; an id with `/` or `..`, or off the pattern, is refused; `switch` swaps the link and prints the old target; `finish` keeps 5 releases, never removes `current` or the one before it, ignores `placeholder` and `spike-*`, removes `incoming/<id>` and frees the lock; a second `prepare` while the lock is held fails and names the holder. **Rollback:** the two inline commands (kept in one file the tests read, and the workflow and runbook use) move `current` back, including to `placeholder`. **`check-deploy`:** `poll` succeeds when the id appears and keeps polling through the old id and through 5xx, then fails after its limit; `poll-gone` succeeds on a 503 without an id; `verify` fails on an old `RELEASE`, a wrong `apiBase`, CORS allowing `https://example.com`, a missing allow for the site, a `Set-Cookie`, a missing noindex on test, and an old site that looks like ChapelCore |
+| **Archive check** | CI's `contract` job | The real build: no symlinks, no `phpunit`, and `artisan --version` runs from the unpacked archive |
+| **Deploy smoke** | after each deploy | `check-deploy` polls `/health` until it reports the new release id, then verifies the frontends, CORS, cookies and certificate-validation files; if the id never appears, or verification fails, the deploy rolls back. Shown for real on test: your hand deploy, a green workflow deploy, the broken commit rolling back, and a canceled deploy after the switch rolling back |
 
 ---
 
@@ -640,7 +895,7 @@ sermons iteration ship.
 | 1.6 | **TS core** | Everything in §6.4, in six checkpoints (§8.3). *Built 2026-11-21: `@chapelcore/core` with types generated from the contract, `ApiClient`, redaction and client error reports; 203 tests on Node 24, the API client's against a real local HTTP server; ESLint (typescript-eslint, strict and type-aware) on the core and the contract's TypeScript tests* | Typing the logic code; review |
 | 1.7 | **Admin + web placeholders** | Everything in §6.5, in seven checkpoints (§8.4). *Built 2026-11-29: the admin's status page and the web's coming-soon page on Nuxt 4.6.4, both built static by `nuxt generate`; browser errors reported through `createErrorReporter()` in the TS core (235 tests); 106 admin and 39 web tests; the `contrast` job runs the color check* | Typing the logic code; review |
 | 1.8 | **Contract suite + e2e in CI** | Everything in §6.6, in seven checkpoints (§8.5): the contract suite against the running API on both layouts, and Playwright against the real stack in Chromium and Firefox. *Built 2026-12-02: `e2e/` with 24 Playwright tests (12 in each browser), the contract suite (8 checks on each of two layouts), both in CI; contract self-tests 288 TypeScript, 276 PHP* | Review; installing the browsers' system libraries (`sudo`, checkpoint 1) |
-| 1.9 | **Deploy pipeline** | `deploy.yml`; GitHub environments `test` / `production` with Approve gate (P1); rollback demonstrated on test; the setup help articles from §13 | Approving the first production deploy |
+| 1.9 | **Deploy pipeline** | Everything in §6.7, in eight checkpoints (§8.6): `release` in `/health`, the build, the server script, the deploy checks and `deploy.yml`; GitHub environments `test` / `production` with Approve gate (P1); rollback demonstrated on test; the release runbook and the setup help articles from §13. Production is prepared, not deployed (E9) | Typing `ReleaseReader`, the `HealthStatus` change and the provider wiring; the GitHub and cPanel setup and the first test deploy, by hand (§6.7) |
 | 1.10 | **Release 0.1.0** | `dev` → `staging` (verify on test) → `main` (Approve) → tag `v0.1.0` | UI check on test, then Approve |
 
 
@@ -738,6 +993,23 @@ pnpm --filter @chapelcore/e2e exec playwright install chromium firefox
 sudo "$(which node)" e2e/node_modules/@playwright/test/cli.js install-deps chromium firefox
 ```
 
+### 8.6 Iteration 1.9 checkpoints
+
+Each checkpoint is one commit: its tests are written and seen failing first, then the code. You
+type the logic in checkpoint 1 only (§6.7); the rest is plumbing, scripts and tests.
+
+| # | Checkpoint | You type | See it yourself |
+|---|---|---|---|
+| S | Server spike (done 2026-12-04, with you over SSH): the nine checks in §6.7 | — | The findings in this PR |
+| 0 | Docs PR: this plan (the changes table, §6.3, §6.7, §7, §8, §8.6, §9, §10, §11, §13), DOMAIN-MODEL 0.5 text (`ReleaseId`, `release`), PLAN.md's deploy wording, hosting.md §1–§5 and §7–§9, github-repository.md (P1 and the hosting row), the CHANGELOG wording fix | — | Read the PR |
+| 1 | `release` in `/health`: schemas, fixtures, `openapi.json`, the 0.5 bump, PHP core, Laravel, TS types, `.gitignore`, the header comments of `config/chapelcore.php` and `AppServiceProvider` | `ReleaseReader`, the `HealthStatus` change, the provider wiring | `echo local-1 > RELEASE`, `artisan serve`, `curl localhost:8000/health` shows it; delete the file → `null` |
+| 2 | `build-release.mjs`, the root `deploy:build` script, the archive check in `ci.yml`, their tests | — | `pnpm deploy:build --env test`; `tar -tvzf` the archive (modes, no links, no `.env`, no tests); unpack it and run `artisan --version` |
+| 3 | `server.sh`, the rollback commands, their tests | — | Run `prepare`, `switch`, the rollback and `finish` against a scratch folder; `ls -l` the links |
+| 4 | `check-deploy.mjs` and its tests | — | `poll` and `verify` against `artisan serve` and a local static server |
+| 5 | `deploy.yml`; your GitHub and server setup (§6.7); **your hand deploy to test**; then the first workflow deploy | — | Your `prepare` output; then the job log; `https://api.test.libbynaz.org/health` shows the release id; `https://test.libbynaz.org/admin` shows "All systems OK"; add the cron line, and the scheduler check turns ok within 2 minutes |
+| 6 | On test: the rollback demo (E6) and a canceled deploy after the switch. The doctor passes, and fails with its fix for `APP_URL=http://…`. "Test error reporting" gives a reference code you find with `grep` in `shared/storage/logs/`. Spike releases removed | — | The red job with the rollback in its log, and `/health` still answering the release before |
+| 7 | Docs: `docs/runbooks/release.md` (new: the manual deploy, rollback and lock, the `.env` template, what to do when the doctor or a migration fails); hosting.md §5, §8, §9; github-repository.md P1 ☑; the nine setup articles in `docs/help/setup/`; CLAUDE.md state and commands (`deploy:build`, once run); PLAN.md Phase 1 boxes; CHANGELOG; the 1.9 row. The feature-branch trigger and allowance are removed, and you check the environment's branch list. PR ready | — | Full CI-equivalent run; read the articles on GitHub |
+
 ---
 
 ## 9. Dependencies for approval
@@ -789,7 +1061,12 @@ later** (`engines`), which Nuxt 4.6.4 and jsdom 31 require; `.nvmrc` stays `24`.
 
 ### GitHub Actions (pinned to exact commit SHAs, with the version in a comment) — ✅ approved 2026-10-09
 `actions/checkout`, `actions/setup-node`, `pnpm/action-setup`, `actions/upload-artifact`
-(Playwright reports and the API's logs; 1.8 uses v7.0.2) — official GitHub/pnpm actions. `shivammathur/setup-php` (MIT) —
+(Playwright reports and the API's logs; 1.8 uses v7.0.2; 1.9 also carries the release archive
+from the build job to the deploy job) — official GitHub/pnpm actions. **`actions/download-artifact`,
+✅ approved 2026-12-03 (1.9):** GitHub's own action, the partner of `upload-artifact`; it moves
+the built archive into the deploy job, which holds the SSH key and so can't build anything
+itself (§6.7). Pinned by commit SHA at its latest stable release when checkpoint 5 adds it; MIT.
+`shivammathur/setup-php` (MIT) —
 the standard way to install PHP 8.5/8.4 + extensions in CI. **No third-party deploy action:**
 deploys use the runner's own `ssh`, `scp` and `tar`.
 
@@ -813,36 +1090,50 @@ Tailwind and UI libraries (Phase 2) · any deploy service.
 CI runs on **PHP 8.5** + MariaDB 11.4 to mirror the host, plus `test-php` on **PHP 8.4** (minimum supported). `audit` runs `composer audit` and
 `pnpm audit`; findings fail the build (CLAUDE.md security rule).
 
-**Server layout (same for test and prod):**
+**Server layout (same for test and prod, except that production has no `web/`):**
 ```
-~/chapelcore/prod/
-├── releases/<commit>/     api/ (Laravel + vendor) · admin/ (static) · web/ (static)
-├── shared/.env            created once by hand (runbook); never in git
-├── shared/storage/        logs, cache — linked into each release
-├── shared/.well-known/    certificate-validation files — linked into every release's docroots
-│                          (web/.well-known, api/public/.well-known) so renewals survive deploys
-└── current → releases/<commit>
+~/chapelcore/<env>/                  <env> = test | prod
+├── releases/<id>/                   <id> = 20261210T181500Z-a32ece2f1c3b (UTC time + 12-character commit)
+│   ├── version.json · RELEASE
+│   ├── apps/api/laravel/            Laravel + vendor (no dev packages, no tests; the archive holds no links)
+│   │   ├── .env → ../../../../../shared/.env
+│   │   ├── storage → ../../../../../shared/storage
+│   │   └── public/.well-known → ../../../../../../shared/.well-known
+│   ├── api → apps/api/laravel       so the document root stays current/api/public
+│   ├── admin/                       the admin's .output/public + RELEASE
+│   └── web/  (test only)            the site's .output/public + RELEASE, with web/admin → ../admin
+│       └── .well-known → ../../../shared/.well-known
+├── incoming/<id>/                   the upload, removed when the deploy finishes
+├── shared/.env (mode 600) · shared/storage/ (Laravel's full tree) · shared/.well-known/
+├── .deploy.lock/                    one deploy at a time (holds the run id)
+└── current → releases/<id>
+
 api.libbynaz.org      document root → ~/chapelcore/prod/current/api/public
-libbynaz.org/admin    → ~/chapelcore/prod/current/admin      (the rest of public_html untouched)
-test.libbynaz.org     document root → ~/chapelcore/test/current/web  (+ /admin)
+libbynaz.org/admin    public_html/admin → ~/chapelcore/prod/current/admin   (one link, made once in 1.10;
+                      the rest of public_html untouched)
+test.libbynaz.org     document root → ~/chapelcore/test/current/web  (+ /admin through web/admin)
 api.test.libbynaz.org document root → ~/chapelcore/test/current/api/public
-cron (each env):  * * * * *  php …/current/api/artisan chapelcore:heartbeat (schedule:run later)
+cron (each env):  * * * * *  /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1
+                  (schedule:run later; under cron `php` is the cgi-fcgi build, so the full path is needed)
 ```
 
-**Deploy steps** (`deploy.yml`): build in CI (Composer without dev packages, Nuxt
-static builds with that environment's API URL) → upload one archive over SSH →
-unpack into `releases/<commit>` → link `shared/` → `chapelcore:doctor` → `migrate --force`
-→ switch `current` (atomic rename) → **poll** `/health` for up to 3 minutes until it
-reports the new version (PHP on the host caches the old symlink target for up to
-2 minutes) → if it never does, switch `current` back, poll until the old version answers,
-and fail the job. Keep the last 5 releases. Files are written with `755`/`644` permissions.
+**Deploy steps** (`deploy.yml`, §6.7): a build job makes one archive in CI (Composer without
+dev packages, Nuxt static builds with that environment's API URL, the path packages copied in);
+a deploy job uploads it over SSH → unpacks into `releases/<id>` → links `shared/` →
+`chapelcore:doctor` → `migrate --force` → switches `current` (atomic rename) → **polls**
+`/health` for up to 3 minutes until it reports the new **release id** (PHP on the host caches
+the old symlink target for up to 2 minutes, and every deploy before 0.1.0 reports the same
+version) → verifies the frontends → if the id never appears, or verification fails, or the job
+is canceled after the switch, switches `current` back, polls until the new id is gone, and fails
+the job. It keeps the last 5 releases. Files are written with `755`/`644` permissions.
 
 **Migrations must be backward compatible** with the previous release
 (add first, remove later), so switching code back after a failed deploy is always safe.
 
 **GitHub environments** (P1): `test` (deploys from `staging` only) and `production`
 (deploys from `main` only, **waits for your Approve**). Each holds its own SSH host,
-port, user, key and known-hosts entry.
+port, user, key and known-hosts entry. Both keys log in as the same cPanel user, so this keeps
+the keys apart, not the environments (E7, [hosting.md §2](../runbooks/hosting.md)).
 
 ---
 
@@ -850,20 +1141,20 @@ port, user, key and known-hosts entry.
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | cPanel may not allow a subdomain's document root to be a **symlink** (needed for atomic `current` switching) | ✅ **Spike passed 2026-10-11.** Finding: after a switch, PHP keeps serving the old release for up to ~2 min (realpath cache, not configurable on shared hosting) → deploy and rollback poll `/health` for the expected version; migrations stay backward compatible |
+| R1 | cPanel may not allow a subdomain's document root to be a **symlink** (needed for atomic `current` switching) | ✅ **Spike passed 2026-10-11.** Finding: after a switch, PHP keeps serving the old release for up to ~2 min (realpath cache, not configurable on shared hosting) → a deploy polls `/health` for the new **release id**, and a rollback until the failed id is gone (R33); migrations stay backward compatible |
 | R2 | The **command-line PHP** on the server may not be the 8.5 chosen in the PHP selector | ✅ **Spike passed 2026-10-11:** after setting PHP Tweaks → Account settings → 8.5, both command-line and web PHP are 8.5.11, with all 19 extensions and Argon2id |
 | R3 | Server is **LiteSpeed**, not Apache | ✅ **Spike passed 2026-10-11:** Laravel-style `.htaccess` rewrites work; `/admin` through a symlink works |
 | R4 | SSH from GitHub Actions blocked or on an unusual port | ✅ **Spike passed 2026-10-16:** a GitHub-hosted runner verified the server's pinned ED25519 fingerprint, logged in with the test deploy key on port **21098** (shell enabled in cPanel → Manage Shell), read PHP 8.5.11 and wrote a file. Spike branch, secrets and file removed afterwards |
 | R5 | Argon2id missing from the host's PHP build | Doctor check; Phase 3 falls back to bcrypt as already planned |
 | R6 | **TypeScript 7** (latest, a rewrite) may not yet work with `vue-tsc`/Nuxt | ✅ **Resolved 2026-10-18.** TS 7.0.2 breaks `vue-tsc` 3.3.13 (`'./lib/tsc' is not defined by "exports"`), and `typescript-eslint` 8.71 accepts only TS `<6.1`. Pinned **6.0.3**, which type-checks `.vue` files correctly; installed in 1.6. Revisit when both support 7 |
-| R7 | Putting `/admin` inside the old site's `public_html` | Only a new `admin` folder is added; a deploy test checks the old home page still returns 200 |
+| R7 | Putting `/admin` inside the old site's `public_html` | Only one new entry, `admin` (a link to the production release's admin), is added; the deploy's `verify` checks the old home page still returns 200 and isn't a ChapelCore page. ✅ **Spike passed 2026-12-04:** `public_html/.htaccess` holds only cPanel's HTTPS-forcing block, with no rewrite or fallback and no rule for `/admin`, and there is no `admin` entry yet, so a real folder or link named `admin` is served directly |
 | R8 | Shared-hosting limits (process count, memory) during deploy | Builds happen in CI, never on the server; the server only unpacks and switches |
 | R9 | A deploy runs while a cron tick runs | Heartbeat is read-only on code; `current` switch is a single atomic rename |
-| R10 | **Certificates don't renew.** Namecheap's free StandardSSL is a one-time, one-year promo per domain (support, 2026-10-12). `libbynaz.org` expires **2026-12-21**; `api.*` in Apr 2027; `test.libbynaz.org` has none | **Let's Encrypt, renewed automatically by cron** (Namecheap support confirms it's supported). Namecheap has no built-in tool and won't troubleshoot third-party certificates, so: **`acme.sh` 3.1.6** (✅ D18, approved 2026-10-16; GPL-3.0, runs from `~/.acme.sh`, installs into cPanel via its `cpanel_uapi` hook, renews daily from its own cron line). ✅ **Done 2026-10-16:** all five hostnames on Let's Encrypt (to 2027-01-14), auto-renewing ~mid-December. Doctor check warns 30 days before any certificate expires |
+| R10 | **Certificates don't renew.** Namecheap's free StandardSSL is a one-time, one-year promo per domain (support, 2026-10-12). `libbynaz.org` expires **2026-12-21**; `api.*` in Apr 2027; `test.libbynaz.org` has none | **Let's Encrypt, renewed automatically by cron** (Namecheap support confirms it's supported). Namecheap has no built-in tool and won't troubleshoot third-party certificates, so: **`acme.sh` 3.1.6** (✅ D18, approved 2026-10-16; GPL-3.0, runs from `~/.acme.sh`, installs into cPanel via its `cpanel_uapi` hook, renews daily from its own cron line). ✅ **Done 2026-10-16:** all five hostnames on Let's Encrypt (to 2027-01-14), auto-renewing ~mid-December. Doctor check warns 30 days before any certificate expires. On 2026-12-04 the host presented a Sectigo certificate (to 2027-06-06) for `libbynaz.org`, not the Let's Encrypt one ([hosting.md §7](../runbooks/hosting.md)) |
 | R11 | The host's SSL tools write validation files into each docroot's `.well-known/`, which would vanish on the next deploy | `shared/.well-known/` linked into every release (§10) |
 | R12 | Laravel's log manager may expect a Monolog logger, not the core's PSR-3 `JsonLogger` | Tested first in 1.5 checkpoint 2; fallback: a small Monolog handler that passes each record to `JsonLogger` |
 | R13 | Laravel renders some errors as HTML before our handler runs (early boot, maintenance mode) | JSON forced for every request; a test for every error code |
-| R14 | Composer links path packages instead of copying them, so the links would break in the deploy archive | The 1.9 deploy build sets `COMPOSER_MIRROR_PATH_REPOS=1` |
+| R14 | Composer links path packages instead of copying them, so the links would break in the deploy archive. `COMPOSER_MIRROR_PATH_REPOS=1` doesn't help: the API's `composer.json` sets `"symlink": true` on its path packages, which overrides it in Composer 2.10.3. Even copied, the packages would bring their tests and their own dev `vendor/` | The build replaces each path package with a copy of only its runtime files; the archive check refuses symlinks and runs `artisan` from the unpacked archive (§6.7) |
 | R15 | The Laravel tests need MariaDB running on the development machine | The development runbook covers starting it and creating the test database and user (owner runs the `sudo` steps) |
 | R16 | `json-schema-to-typescript` may name or merge types differently across the schemas' cross-file references, and it formats with its own copy of Prettier | Checked first in 1.6 checkpoint 2; fallback: generate with `format: false`, then format with our pinned Prettier |
 | R17 | The PHP and TypeScript redactors drift apart | The shared cases decide. Any difference found gets fixed in both languages and added as a case in the same PR (DOMAIN-MODEL §5.8) |
@@ -882,6 +1173,21 @@ port, user, key and known-hosts entry.
 | R30 | Playwright's browsers or their system libraries may not run on the owner's WSL arm64 machine | Ubuntu 24.04 arm64 is supported and earlier builds have run there; checked in 1.8 checkpoint 1. If one fails locally, CI (x86-64) still runs it |
 | R31 | The API allows 10 client-error reports a minute per IP, rejected ones included, and every test runs from 127.0.0.1 | The browser tests send 6 reports per run (`error-reporting.spec.ts` and `preflight.spec.ts` once per browser, and the smoke test's two); `prepare-api` clears the counts before each run and between the two contract layouts; the 429 test posts until a 429 arrives, as the last test |
 | R32 | A test passes against a stale build | `build-sites.mjs` runs on every `pnpm e2e` and in CI (1.8 E6) |
+| R33 | Every test deploy reports version 0.1.0, so a version poll can't tell new from old, and the host's PHP can serve the old release for up to two minutes after the switch | The `release` id (E1): `poll` waits for the exact id; `verify` reads the frontends' `RELEASE` files |
+| R34 | The three ChapelCore certificates (test, api.test, api) expire 2027-01-14 and renew around 2026-12-15/16, during this iteration; a release without the `.well-known` links would break renewal | `prepare` makes the links (tested); `verify` fetches a check file through each document root; after mid-December, `acme.sh --list` shows the new dates ([hosting.md §7](../runbooks/hosting.md)) |
+| R35 | `REMOTE_ADDR` might be the proxy's (everyone sharing one rate-limit count), or a forged header might be believed (the limit could be bypassed) | ✅ **Spike passed 2026-12-04**, with a forged `X-Forwarded-For`: `REMOTE_ADDR` is the real caller and the proxy replaces the header, so `CHAPELCORE_TRUSTED_PROXIES` stays empty (not tested: forged `X-Real-IP` or `Forwarded`, which Laravel ignores while no proxy is trusted) |
+| R36 | An admin opened on `www.libbynaz.org` is another CORS origin | **Spike 2026-12-04:** `www` answers 200 with no redirect, so production's `CHAPELCORE_CORS_ORIGINS` lists both `https://libbynaz.org` and `https://www.libbynaz.org` (or 1.10 adds a redirect first) |
+| R37 | The production path (admin only, the old-site check, Approve) first runs at the 0.1.0 release | Its differences are covered by the script tests; the first production deploy is watched, and rolls back like test |
+| R38 | cPanel may rewrite `authorized_keys` and drop `restrict` | **Spike 2026-12-04: it does.** Deauthorizing and authorizing a key again rewrote its line without `restrict` (opening the SSH Keys page didn't). The runbook has a step that re-adds and checks it after every Authorize ([hosting.md §2](../runbooks/hosting.md)); nothing in the pipeline can enforce it, so it is defense in depth |
+| R39 | A migration fails halfway | `prepare` stops before the switch, so the old release keeps serving; migrations stay backward compatible (§10); the runbook covers the fix |
+| R40 | Two deploys of one environment, or a deploy and a manual rollback, at once | `concurrency` per environment; the server lock is held from `prepare` to `finish`, and the runbook's manual steps check it |
+| R41 | A failed upload or unpack leaves a half release | SHA-256 checked before running anything; a `.partial` folder is renamed only when complete; `finish` removes leftovers |
+| R42 | Five releases of `vendor/` fill the disk quota | ✅ **Measured 2026-12-04:** a release is at most about 150 MB and 9,000 files, five on each of two environments is about 1.5 GB against a 51,200 MB quota, and the file count is far under 600,000. No change: keep 5 |
+| R43 | The deploy key leaks through a job log, or build-time code steals it | The key exists only in the deploy job, which runs no installed packages; it is a file in `$RUNNER_TEMP`, never echoed; no `set -x` |
+| R44 | A deploy canceled or timed out between `switch` and `poll` leaves a broken release live | The rollback step runs on failure **or** cancel once the switch succeeded; timeouts sized for both polls; tested by a cancel in checkpoint 6 |
+| R45 | OPcache could keep serving an old compiled file when the new one has the same path, size and time | Real timestamps in the archive (no `--mtime`). ✅ **Read from the host 2026-12-04:** `validate_timestamps=1` and `revalidate_freq=2`, so a changed file is noticed within about 2 seconds; the lag after a switch is the 120 s realpath cache, which the poll already waits out. Checkpoint 5 measures it |
+| R46 | The doctor's certificate check can't reach the host's own names and reports `down`, blocking every deploy | ✅ **Spike passed 2026-12-04:** PHP on the host opens and verifies TLS to all four ChapelCore and site names |
+| R47 | Under cron, `php` is the `cgi-fcgi` build, not the command-line build, so the heartbeat line could fail or print HTTP headers | **Found in the spike 2026-12-04:** the cron line names `/usr/local/bin/php` by its full path, and the deploy script and doctor run from SSH, where an interactive shell's `php` is the right build (the first workflow deploy confirms it for a non-interactive `ssh host command`). That `/usr/local/bin/php` itself runs under cron is confirmed when test's first heartbeat arrives |
 
 ---
 
@@ -901,10 +1207,11 @@ port, user, key and known-hosts entry.
 ## 13. Help articles and runbooks produced
 
 - `docs/help/setup/`: choose PHP 8.5 in cPanel (and its extensions) · turn on SSH (Manage Shell) · set up automatic Let's Encrypt certificates · create an API subdomain · create the
-  database · add the ChapelCore cron job · add a deploy SSH key · run the doctor and read
-  its output · find an error by its reference code
+  database · add the ChapelCore cron job (with PHP's full path, R47) · add a deploy SSH key (and keep `restrict`
+  on it, R38) · run the doctor and read its output · find an error by its reference code
 - `docs/runbooks/`: `development.md` (local setup) · `hosting.md` · `release.md` (how a
-  release moves test → prod, and how to roll back)
+  release moves test → prod, the manual deploy and rollback, the lock, the `.env` template, and
+  what to do when the doctor or a migration fails; written in 1.9 checkpoint 7)
 
 ## 14. Done when (0.1.0)
 

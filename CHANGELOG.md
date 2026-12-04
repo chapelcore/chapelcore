@@ -230,7 +230,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
-- End-to-end and contract tests (retro review of 1.8): `pnpm contract:suite` stops a server
+- End-to-end and contract tests: `pnpm contract:suite` stops a server
   that never starts listening and no longer leaves PHP holding a port when the second API
   fails to start; the CORS preflight test moved to `preflight.spec.ts` and runs alone after
   the other tests, since it reads an access log both browsers write; the contract checker

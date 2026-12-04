@@ -26,7 +26,7 @@ from outside (Railway, Cloudflare).
 | Outside integrations | **Cloudflare Workers and Pages GitHub app** builds `churchos` and `churchos-staging` on its own (N0b). **Railway GitHub app** auto-deployed `main` to Railway project "responsible-spontaneity" (28 deployments, last 2026-07-20), *in addition to* the workflow's `railway up` | ~~Every production merge deploys the API twice~~ Fixed 2026-10-09 (N0). The workflow's `railway up` remains until Phase 1 (P3) |
 | Secrets | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `RAILWAY_TOKEN`. Workflows also reference `STAGING_/PROD_SUPABASE_*`, which don't exist and resolve to empty values | Old stack |
 | Environments | `churchos-staging (Production)` (Cloudflare), `responsible-spontaneity / production` (Railway) | Leftovers |
-| Hosting (for reference) | `libbynaz.org` and `test.libbynaz.org` → Namecheap server `162.0.215.160` (LiteSpeed web server, Namecheap DNS). `api.libbynaz.org` not created yet | — |
+| Hosting (for reference) | `libbynaz.org` and `test.libbynaz.org` → the Namecheap server (`<server-ip>` in [hosting.md](hosting.md); LiteSpeed web server, Namecheap DNS), as do `api.libbynaz.org` and `api.test.libbynaz.org` | — |
 
 ---
 
@@ -145,12 +145,19 @@ Each item says what to change, what it does, and where to find it.
 
 ### ☐ P1 — Deployment environments
 - Create environments **`test`** and **`production`** (Settings → Environments).
-- Each one holds its own deploy secrets (SSH host, port, user, private key, known
-  hosts) for the Namecheap account, so a test workflow can never use production
-  credentials.
-- **Deployment branches:** `test` ← `staging` only; `production` ← `main` only.
-- **`production` → Required reviewers: `pj1227`.** Each production deploy waits for
-  you to click **Approve**. That's your release button after signing off on test.
+- Each one holds its own deploy secrets, so a test workflow never receives production's
+  key: `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` and
+  `DEPLOY_SSH_KNOWN_HOSTS` (the pinned line in the form `[host]:port ssh-ed25519 …`). Its
+  variables are `CHAPELCORE_SITE_URL` and `DEPLOY_DIR` (`chapelcore/test` or
+  `chapelcore/prod`). Both keys still log in as the same cPanel user, so this separates the
+  keys, not the account ([hosting.md §2](hosting.md)).
+- **Deployment branches:** `test` ← `staging` only; `production` ← `main` only. While
+  iteration 1.9's checkpoints 5 and 6 prove the deploy before it reaches `staging`, `test`
+  also allows `feature/phase-1-9-deploy`; checkpoint 7 removes that and the owner checks the
+  list.
+- **`production` → Required reviewers: `pj1227`**, with self-review allowed because the
+  owner is the only maintainer. Each production deploy waits for you to click **Approve**.
+  That's your release button after signing off on test.
 
 ### ☑ P2 — Update the required checks — done 2026-10-18 (via `gh`, on PR #83)
 - Replace the N1 check names with the new CI jobs in all three rulesets. Exact names:

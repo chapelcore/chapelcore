@@ -1,6 +1,6 @@
 # ChapelCore — Domain Model (language-agnostic)
 
-> Status: **Approved** by the owner 2026-10-09 (PR #80) · Created: 2026-10-07 · Model version: **0.4** (2026-10-22, amended 2026-10-31)
+> Status: **Approved** by the owner 2026-10-09 (PR #80) · Created: 2026-10-07 · Model version: **0.5** (2026-12-04)
 > **This document is normative.** Every frontend, backend and library, in any
 > language, implements the objects, names, types, rules and interactions defined
 > here. If code disagrees with this document, the code is wrong, or the document
@@ -50,6 +50,7 @@ and the schemas change in the same PR.
 | `Url` | Absolute `https://` URL unless stated | string |
 | `Timestamp` | Instant in UTC: `YYYY-MM-DDTHH:MM:SS`, optionally followed by a 3- or 6-digit fraction, always ending in `Z` (`2026-10-07T17:00:00Z`, `2026-10-07T17:00:00.123Z`). Never an offset such as `+00:00`. ChapelCore producers always send the 3-digit (millisecond) fraction (`2026-10-07T17:00:00.123Z`); consumers accept all three forms | string |
 | `SemVer` | Semantic Versioning 2.0.0 version (`1.0.0`, `1.1.0-rc.1`), matched by the official semver.org regular expression | string |
+| `ReleaseId` | Identifier of one deployed release: 1 to 64 ASCII letters, digits, `.`, `_` or `-`, `^[0-9A-Za-z._-]{1,64}$`. Deploys write `<UTC time>-<12-character commit>` (`20261210T181500Z-a32ece2f1c3b`), which sorts by time | string |
 | `RefCode` | Reference code: 8 uppercase Crockford Base32 characters (digits and letters except I, L, O, U) written as two groups of four with a hyphen, `^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$` (`7F3K-92QD`). The same text everywhere: JSON, the `X-Request-Id` header, log files and what people see | string |
 | `ErrorCode` | Stable machine code in `UPPER_SNAKE`, `^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$` | string |
 | `LocalDate` | Calendar date `YYYY-MM-DD` with **no time zone** (e.g. the day a sermon was preached) | string |
@@ -161,7 +162,7 @@ server error (5xx) gets status 500 and the code `INTERNAL_ERROR`. For 401, 403 a
 | Field | Type | Notes |
 |---|---|---|
 | `requestId` | `RefCode` | The request's **reference code**. The same value is sent in the `X-Request-Id` header and written to every log entry for the request |
-| `modelVersion` | `String` | This document's version, `^\d+\.\d+$` (`0.4`) |
+| `modelVersion` | `String` | This document's version, `^\d+\.\d+$` (`0.5`) |
 | `servedBy` | `ServedBy` | |
 | `page` | `PageInfo?` | Present on paginated lists |
 
@@ -195,9 +196,13 @@ server error (5xx) gets status 500 and the code `INTERNAL_ERROR`. For 401, 403 a
 |---|---|---|
 | `status` | `Enum{ok\|degraded\|down}` | Worst of the checks |
 | `version` | `VersionInfo` | |
+| `release` | `ReleaseId?` | The deployed release's id, read from the `RELEASE` file the deploy build writes next to `version.json`. `null` when the file is missing or empty: the API runs from a working copy (development, CI). Content that isn't a valid `ReleaseId` is an error, never silently `null`. Public, like `version` |
 | `checks` | `List<HealthCheck>` | Phase 1: `database`, `scheduler`, `storage`, in that order (rules below) |
 
 - HTTP status: **200** when `ok` or `degraded`, **503** when `down`. Deploy checks rely on this.
+- Deploys poll `release` to tell the release they just switched to from the one it replaces.
+  `version` can't do that: every deploy before 0.1.0 reports the same version, and the host's
+  PHP can keep serving the old release for up to two minutes after the switch.
 - The endpoint is **public**, so check messages are generic ("Database unavailable"). Server
   details (versions, paths, extensions) belong to the doctor report (§5.8), which is never public.
 - `status` is the worst of the checks (`down` > `degraded` > `ok`). When a check is `ok`, its
@@ -652,6 +657,7 @@ An implementation conforms when:
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5 | 2026-12-04 | `HealthStatus` gains `release` (`ReleaseId?`), and the new `ReleaseId` type, so a deploy can tell the new release from the old one (Phase 1 iteration 1.9). The field is required and always present (`null` outside a deployed release), but the change is classed as minor: consumers ignore unknown fields (the TypeScript client already does), and no outside client exists yet, as when 0.3 tightened 0.2. Exception to §10 step 2: the schemas, fixtures, `openapi.json`, `ModelVersion::CURRENT` and both cores change together in 1.9 checkpoint 1, not in the PR that carries this text, because a schema that requires `release` before the cores send it would fail the contract and Laravel tests |
 | 0.4 | 2026-10-22 | Phase 1 core rules, decided before implementation: health check rules and messages (`message` is `null` when ok); producers send millisecond timestamps; the doctor's Phase 1 checks with their statuses and fixes; redaction rules and shared redaction cases; `ExceptionInfo.message` is never empty (`(no message)`); trace frames have no arguments. Additive, so minor. 2026-10-31: redaction rule 2b removes passwords in URLs; clients trim a `ClientErrorReport` to 8 KB. 2026-11-17: clients redact a `ClientErrorReport` before trimming it; a character is a code point. 2026-11-18: redaction lowercases keys and matches whitespace, digits and letters in ASCII only; new error code `BAD_REQUEST` (400) for client errors without a code of their own (provisional for 401/403/419 until Phase 3); a string a redaction pattern can't be applied to becomes `[unredactable]`; rule 2g keeps all-lowercase and all-uppercase UUIDs whole; new rule 2h removes a database's own error message after its SQLSTATE and error code, keeping Laravel's masked SQL. 2026-11-20: a path is redacted with rules 2a and 2b whole, then one segment at a time (shared cases of kind `path`); clients also redact `userAgent`; how clients build a report (`Name: message`, `(no message)`, `(unknown)`, blank stack lines dropped, lone surrogates replaced) and cap a text before redacting; `stack` lines and `userAgent` are at least 1 character |
 | 0.3 | 2026-10-20 | Phase 1 contract details, decided before any implementation: `Timestamp` precision; new `SemVer`, `RefCode` (reference code always written with its hyphen) and `ErrorCode` types; `modelVersion` format; full tables for `LogEntry` (`id` is a `Uuid`), `ExceptionInfo`, `DoctorCheck` and `ClientErrorReport` (with field limits); OpenAPI written as `openapi.json`; one response schema per endpoint. Some of these tighten 0.2, but nothing implemented 0.2 yet, so this is classed as minor |
 | 0.2 | 2026-10-16 | Phase 1 additions: error-code table, reference-code format, health HTTP status and check names, public-health vs doctor rule, `ClientErrorReport` and its endpoint; runtime example PHP 8.5 |

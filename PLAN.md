@@ -96,8 +96,8 @@ to that base.
 - CI's end-to-end tests run the subdomain layout (Libby's). A contract test covers the
   same-origin layout's routing.
 - Deploys are **atomic**: GitHub Actions builds, uploads a new release directory over
-  SSH, runs `php artisan migrate --force`, switches a `current` symlink, checks
-  `{apiBase}/health`, and rolls back if that fails.
+  SSH, runs `php artisan migrate --force`, switches a `current` symlink, polls
+  `{apiBase}/health` until it reports the new release's id, and rolls back if it doesn't.
 - Background work runs from **one cPanel cron entry** (every minute) that invokes
   the ChapelCore scheduler. The scheduler decides what is actually due (see Phase 3, release 0.4.0).
 - Host facts (verified in the hosting session, 2026-10-10 to 2026-10-16; details in
@@ -280,7 +280,7 @@ risks; this section is the summary. Each iteration gets its own branch
 - CI on PRs (required checks: `lint`, `static-analysis`, `test-php (8.5)`, `test-php (8.4)`, `test-js`, `contract`, `e2e`, `contrast` (a color check from 1.7 until Phase 2's contrast gate), `audit`), with **PHP 8.5** + MariaDB 11.4 service containers to mirror the host, plus `test-php` on **PHP 8.4** (minimum supported)
 - Every tool and dependency pinned (lockfiles, exact versions, Actions by commit SHA)
 - Deploy workflows: `staging` → test.libbynaz.org + api.test.libbynaz.org, `main` → libbynaz.org (`/admin` only) + api.libbynaz.org
-- Atomic release + migrate + health check + automatic rollback. The health check **polls** until the new version answers, because the host's PHP caches the old release for up to 2 minutes. Migrations stay backward compatible with the previous release.
+- Atomic release + migrate + health check + automatic rollback. The health check **polls** until `/health` reports the new release's id (its `release` field, DOMAIN-MODEL 0.5), because the host's PHP caches the old release for up to 2 minutes and a version number can't tell two deploys of the same version apart. Migrations stay backward compatible with the previous release.
 - `shared/.well-known` linked into every release, so certificate renewals survive deploys
 
 **Hosting (done with you, documented as a runbook)**
@@ -290,7 +290,7 @@ risks; this section is the summary. Each iteration gets its own branch
 - ✅ Let's Encrypt certificates on all five hostnames, auto-renewing (✅ D18)
 - ✅ Two databases (`utf8mb4_unicode_ci`, separate users) and the test deploy SSH key
 - ✅ Hosting spike: symlink switching, PHP version, LiteSpeed rewrites, GitHub Actions → server over SSH
-- ⏳ Production deploy key, ChapelCore cron entry, server-side `.env` files (never in git): with the deploy pipeline
+- ⏳ Production deploy key, test's ChapelCore cron entry and the server-side `.env` files (never in git): with the deploy pipeline (1.9). Production's cron entry and its `public_html/admin` link come with the first production deploy (1.10)
 - **First setup help articles** in `docs/help/setup/`, written while we do this together:
   e.g. "Choose PHP 8.5 in cPanel", "Turn on SSH", "Set up automatic Let's Encrypt certificates", "Create an API subdomain on cPanel", "Create the
   database", "Add the ChapelCore cron job", "Add a deploy SSH key". Numbered steps, plain
