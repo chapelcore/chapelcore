@@ -646,7 +646,9 @@ release's `RELEASE` file, and what `/health` reports as `release`.
 - **Minor, 0.4 → 0.5,** although `release` is required and always present. Consumers ignore
   unknown fields (the TypeScript client already does) and no outside client exists yet, as when
   0.3 tightened 0.2. DOMAIN-MODEL's changelog records the reasoning.
-- **What moves to 0.5 in checkpoint 1:** `ModelVersion::CURRENT`; `openapi.json`'s
+- **What moves to 0.5 in checkpoint 1:** DOMAIN-MODEL's "Model version" header and its
+  `modelVersion` example (they stay at 0.4 until then, because the contract tests compare the
+  header with the code); `ModelVersion::CURRENT`; `openapi.json`'s
   `info.version` and its health response; the 16 fixtures that carry `modelVersion`; the path
   packages' `versions` and `require` entries `0.4.0` → `0.5.0` in `apps/api/laravel/composer.json`
   and `libs/php/native/core/composer.json`, and both `composer.lock` files.

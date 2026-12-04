@@ -1,6 +1,6 @@
 # ChapelCore — Domain Model (language-agnostic)
 
-> Status: **Approved** by the owner 2026-10-09 (PR #80) · Created: 2026-10-07 · Model version: **0.5** (2026-12-04)
+> Status: **Approved** by the owner 2026-10-09 (PR #80) · Created: 2026-10-07 · Model version: **0.4** (2026-10-22, amended 2026-10-31)
 > **This document is normative.** Every frontend, backend and library, in any
 > language, implements the objects, names, types, rules and interactions defined
 > here. If code disagrees with this document, the code is wrong, or the document
@@ -162,7 +162,7 @@ server error (5xx) gets status 500 and the code `INTERNAL_ERROR`. For 401, 403 a
 | Field | Type | Notes |
 |---|---|---|
 | `requestId` | `RefCode` | The request's **reference code**. The same value is sent in the `X-Request-Id` header and written to every log entry for the request |
-| `modelVersion` | `String` | This document's version, `^\d+\.\d+$` (`0.5`) |
+| `modelVersion` | `String` | This document's version, `^\d+\.\d+$` (`0.4`) |
 | `servedBy` | `ServedBy` | |
 | `page` | `PageInfo?` | Present on paginated lists |
 
@@ -657,7 +657,7 @@ An implementation conforms when:
 
 | Version | Date | Change |
 |---|---|---|
-| 0.5 | 2026-12-04 | `HealthStatus` gains `release` (`ReleaseId?`), and the new `ReleaseId` type, so a deploy can tell the new release from the old one (Phase 1 iteration 1.9). The field is required and always present (`null` outside a deployed release), but the change is classed as minor: consumers ignore unknown fields (the TypeScript client already does), and no outside client exists yet, as when 0.3 tightened 0.2. Exception to §10 step 2: the schemas, fixtures, `openapi.json`, `ModelVersion::CURRENT` and both cores change together in 1.9 checkpoint 1, not in the PR that carries this text, because a schema that requires `release` before the cores send it would fail the contract and Laravel tests |
+| 0.5 | 2026-12-04 | `HealthStatus` gains `release` (`ReleaseId?`), and the new `ReleaseId` type, so a deploy can tell the new release from the old one (Phase 1 iteration 1.9). The field is required and always present (`null` outside a deployed release), but the change is classed as minor: consumers ignore unknown fields (the TypeScript client already does), and no outside client exists yet, as when 0.3 tightened 0.2. Exception to §10 step 2: the schemas, fixtures, `openapi.json`, `ModelVersion::CURRENT` and both cores change together in 1.9 checkpoint 1, not in the PR that carries this text, because a schema that requires `release` before the cores send it would fail the contract and Laravel tests. For the same reason this document's header ("Model version") and the `modelVersion` example above stay at 0.4 until that checkpoint, which moves them to 0.5, because the contract tests compare the header with `openapi.json` and `ModelVersion::CURRENT` |
 | 0.4 | 2026-10-22 | Phase 1 core rules, decided before implementation: health check rules and messages (`message` is `null` when ok); producers send millisecond timestamps; the doctor's Phase 1 checks with their statuses and fixes; redaction rules and shared redaction cases; `ExceptionInfo.message` is never empty (`(no message)`); trace frames have no arguments. Additive, so minor. 2026-10-31: redaction rule 2b removes passwords in URLs; clients trim a `ClientErrorReport` to 8 KB. 2026-11-17: clients redact a `ClientErrorReport` before trimming it; a character is a code point. 2026-11-18: redaction lowercases keys and matches whitespace, digits and letters in ASCII only; new error code `BAD_REQUEST` (400) for client errors without a code of their own (provisional for 401/403/419 until Phase 3); a string a redaction pattern can't be applied to becomes `[unredactable]`; rule 2g keeps all-lowercase and all-uppercase UUIDs whole; new rule 2h removes a database's own error message after its SQLSTATE and error code, keeping Laravel's masked SQL. 2026-11-20: a path is redacted with rules 2a and 2b whole, then one segment at a time (shared cases of kind `path`); clients also redact `userAgent`; how clients build a report (`Name: message`, `(no message)`, `(unknown)`, blank stack lines dropped, lone surrogates replaced) and cap a text before redacting; `stack` lines and `userAgent` are at least 1 character |
 | 0.3 | 2026-10-20 | Phase 1 contract details, decided before any implementation: `Timestamp` precision; new `SemVer`, `RefCode` (reference code always written with its hyphen) and `ErrorCode` types; `modelVersion` format; full tables for `LogEntry` (`id` is a `Uuid`), `ExceptionInfo`, `DoctorCheck` and `ClientErrorReport` (with field limits); OpenAPI written as `openapi.json`; one response schema per endpoint. Some of these tighten 0.2, but nothing implemented 0.2 yet, so this is classed as minor |
 | 0.2 | 2026-10-16 | Phase 1 additions: error-code table, reference-code format, health HTTP status and check names, public-health vs doctor rule, `ClientErrorReport` and its endpoint; runtime example PHP 8.5 |
