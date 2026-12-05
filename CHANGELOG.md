@@ -12,13 +12,21 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Server deploy scripts** (`scripts/deploy/server.sh`, `rollback.sh`, iteration 1.9): the host-side steps of
+  a deploy. `server.sh prepare <env> <id>` takes a lock, unpacks the archive into `releases/<id>`, links
+  `shared/` (`.env`, `storage`, `.well-known`), runs `chapelcore:doctor` and then `migrate --force` from the
+  new release, and removes the release if either fails; `switch` prints the release `current` points at and
+  moves `current` in one rename, only to a prepared release; `finish` keeps the newest 5 releases and frees
+  the lock. `rollback.sh` points `current` back at the release a deploy replaced. `pnpm deploy:build` now also
+  writes a copy of `server.sh` next to the archive and lists both in `checksums.sha256`, and CI checks the
+  checksums
 - **Release build** (`scripts/deploy/build-release.mjs`, iteration 1.9): `pnpm deploy:build --env test|production`
   builds the archive a deploy uploads, `dist/deploy/<id>.tar.gz`, with `checksums.sha256`. It holds the tracked
   files of the API installed without dev packages (the core copied in place of Composer's link), the admin, the
   site when `CHAPELCORE_DEPLOY_WEB=true`, `version.json` and a `RELEASE` file with the release id, and no tests,
   `.env` files, `storage/` or symbolic links. Folders are 755 and files 644 (`artisan` 755). On test, and in every
   environment's admin, `X-Robots-Tag: noindex` is set, and test's site and API get a `robots.txt` that disallows
-  everything. The build refuses a working tree with uncommitted changes. `pnpm deploy:check <archive>` checks the
+  everything. The build refuses a working tree with uncommitted changes (in the apps, libs, `version.json` or `server.sh`). `pnpm deploy:check <archive>` checks the
   result (contents, modes, no dev packages, `artisan --version`, the core loading), and CI's `contract` job
   builds and checks one on every PR
 - **`release` in `/health`** (DOMAIN-MODEL 0.5, iteration 1.9): `data.release` is the id in
