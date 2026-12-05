@@ -12,6 +12,15 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Release build** (`scripts/deploy/build-release.mjs`, iteration 1.9): `pnpm deploy:build --env test|production`
+  builds the archive a deploy uploads, `dist/deploy/<id>.tar.gz`, with `checksums.sha256`. It holds the tracked
+  files of the API installed without dev packages (the core copied in place of Composer's link), the admin, the
+  site when `CHAPELCORE_DEPLOY_WEB=true`, `version.json` and a `RELEASE` file with the release id, and no tests,
+  `.env` files, `storage/` or symbolic links. Folders are 755 and files 644 (`artisan` 755). On test, and in every
+  environment's admin, `X-Robots-Tag: noindex` is set, and test's site and API get a `robots.txt` that disallows
+  everything. The build refuses a working tree with uncommitted changes. `pnpm deploy:check <archive>` checks the
+  result (contents, modes, no dev packages, `artisan --version`, the core loading), and CI's `contract` job
+  builds and checks one on every PR
 - **`release` in `/health`** (DOMAIN-MODEL 0.5, iteration 1.9): `data.release` is the id in
   the `RELEASE` file next to `version.json`, or `null` when there is no such file or it is empty (a working
   copy), so a deploy can tell the release that answers from the one it replaced. The new
