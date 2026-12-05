@@ -664,8 +664,16 @@ release's `RELEASE` file, and what `/health` reports as `release`.
 
 Run as `pnpm deploy:build --env test|production`. It reads the environment's public settings
 from environment variables: `CHAPELCORE_API_BASE`, `CHAPELCORE_SITE_NAME`,
-`CHAPELCORE_DEPLOY_WEB` and `RELEASE_ID`. It writes `dist/deploy/<id>.tar.gz` and
-`checksums.sha256`.
+`CHAPELCORE_DEPLOY_WEB` (`true` builds the site; `false` or unset leaves `web/` out; any other value stops the build) and
+`RELEASE_ID`; when `RELEASE_ID` is unset, as in a local run, it uses the current UTC time and
+the 12-character commit. It writes `dist/deploy/<id>.tar.gz` and `checksums.sha256`.
+The build refuses to run when `apps/`, `libs/` or `version.json` hold changes that no commit holds,
+because it copies the working tree. `pnpm deploy:check <archive>` then checks the archive: its
+checksum and name, no links, no `.env` files, tests, `storage/`, PHPUnit or cached Laravel
+configuration, nothing at the paths the server makes into links (`api`, `web/admin`,
+`.well-known`), the modes and owner, the files the server needs, that Composer installed no dev
+packages, and, from the unpacked archive, that `artisan --version` runs and the core loads
+through the release's own autoloader.
 
 1. **Only tracked files.** It copies the files `git ls-files` lists for `apps/api/laravel`,
    `libs/php/native/core` and `libs/shared/contract` into `dist/deploy/stage/`, at the
@@ -674,9 +682,11 @@ from environment variables: `CHAPELCORE_API_BASE`, `CHAPELCORE_SITE_NAME`,
 2. **The API's dependencies.** It runs `composer install --no-dev --optimize-autoloader` in the
    staged app.
 3. **The path packages become copies** (R14). It replaces each link under `vendor/chapelcore/`
-   with a copy of only the package's runtime files: `composer.json` and `src/` for the core;
-   `composer.json` and `schemas/` for the contract, plus whatever else its runtime
-   `ContractValidator` reads (confirmed in checkpoint 2). Then it regenerates the autoloader.
+   with a copy of only the package's runtime files: `composer.json` and `src/` for the core.
+   The contract is a dev dependency, so `--no-dev` never installs it and the API never reads
+   its schemas at run time. A link to any other package stops the build. `vendor/bin` (Composer's
+   scripts for developer tools, which nothing on the host runs) is dropped. Then it regenerates
+   the autoloader.
 4. **The frontends.** It builds the TS core first, then the admin (and the site on test), as
    `e2e/stack/build-sites.mjs` does. Only `.output/public/` goes in, never Nuxt's `dist` link.
 5. **Release ids.** It writes `RELEASE` at the release root, and `admin/RELEASE` and
@@ -689,9 +699,9 @@ from environment variables: `CHAPELCORE_API_BASE`, `CHAPELCORE_SITE_NAME`,
    falls back to the page's `index.html` and a `.htaccess` inside the link's target (neither
    was tested in the spike).
 7. **The archive.** `tar --sort=name --owner=0 --group=0 --mode=u=rwX,go=rX`. Folders come out
-   755, and files 644, or 755 where git marks them executable (`artisan`, `vendor/bin`). There's
-   no `--mtime`, so OPcache sees new timestamps (R45). The archive holds no symlinks; the server
-   makes them.
+   755, and files 644, or 755 where git marks them executable (only `artisan`). The script sets
+   the modes itself before packing, whatever the tools left. There's no `--mtime`, so OPcache
+   sees new timestamps (R45). The archive holds no symlinks; the server makes them.
 
 The archive is assembled by a pure function over a staging folder, which `node --test` checks
 with small fixture folders. The full build (Composer, Nuxt) runs in CI on every PR (below).
@@ -764,10 +774,10 @@ longer answers, whatever the status.
   covers its actions.
 
 **CI (`ci.yml`)** keeps the job names. The `contract` job, which already sets up PHP and Node,
-gains a step: `pnpm deploy:build --env test`. It then checks the archive: it holds no symlinks
-and no `phpunit` anywhere; `vendor/chapelcore/core/src` exists; and, unpacked in a temporary
-folder, `php apps/api/laravel/artisan --version` runs, which proves the autoloader works
-without the repository. A broken archive fails on the PR, before any deploy. It adds about 2
+gains two steps: `pnpm deploy:build --env test`, then `pnpm deploy:check` on the archive: it
+holds no symlinks and no `phpunit` anywhere; `vendor/chapelcore/core/src` exists; and, unpacked
+in a temporary folder, `php apps/api/laravel/artisan --version` runs and the core's classes load
+through the release's autoloader, which proves the autoloader works without the repository. A broken archive fails on the PR, before any deploy. It adds about 2
 minutes and no new required check.
 
 **What you do once** (first-time operations)
