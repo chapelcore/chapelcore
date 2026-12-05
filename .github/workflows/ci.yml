@@ -149,6 +149,9 @@ jobs:
           RELEASE_ID="$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::12}" pnpm deploy:build --env test
       - name: Check the archive (no links, no tests, modes, checksum, artisan from the unpacked archive)
         run: pnpm deploy:check dist/deploy/*.tar.gz
+      - name: Check the checksums of everything a deploy uploads (the archive and server.sh)
+        working-directory: dist/deploy
+        run: sha256sum -c checksums.sha256
       - name: Keep the APIs' logs when the job fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
