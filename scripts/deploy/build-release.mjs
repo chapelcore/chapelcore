@@ -5,9 +5,9 @@
 // CI and a developer build the same archive, and lets small fixtures test every rule.
 // How it connects: `pnpm deploy:build --env test|production` runs main() below, which reads
 // CHAPELCORE_API_BASE, CHAPELCORE_SITE_NAME, CHAPELCORE_DEPLOY_WEB and RELEASE_ID and writes
-// `dist/deploy/<id>.tar.gz` and `checksums.sha256`. The deploy workflow (deploy.yml) uploads
-// both; server.sh unpacks the archive and makes the links; check-archive.mjs
-// inspects the result. Every other function here is pure over a folder, so the tests call it
+// `dist/deploy/<id>.tar.gz`, a copy of server.sh and `checksums.sha256` (which lists both). The
+// deploy workflow (deploy.yml) uploads all three; server.sh unpacks the archive and makes the
+// links; check-archive.mjs inspects the result. Every other function here is pure over a folder, so the tests call it
 // with fixtures instead of running Composer or Nuxt.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -499,7 +499,7 @@ function buildFrontend(app, pkg, settings) {
 /** @param {string[]} argv */
 function main(argv) {
   const settings = parseSettings(argv, process.env);
-  const dirty = dirtyPaths(root, ['apps', 'libs', 'version.json']);
+  const dirty = dirtyPaths(root, ['apps', 'libs', 'version.json', 'scripts/deploy/server.sh']);
   if (dirty.length > 0) {
     throw new Error(
       `The working tree has changes that no commit holds; commit or stash them first:\n  ${dirty.join('\n  ')}`,
@@ -567,7 +567,9 @@ function main(argv) {
       target: settings.target,
     });
     createArchive({ releaseDir, archivePath });
-    writeChecksums([archivePath], join(dist, 'checksums.sha256'));
+    const serverScript = join(dist, 'server.sh');
+    copyFileSync(join(root, 'scripts/deploy/server.sh'), serverScript);
+    writeChecksums([archivePath, serverScript], join(dist, 'checksums.sha256'));
   } finally {
     rmSync(stageDir, { recursive: true, force: true });
     rmSync(releaseDir, { recursive: true, force: true });
