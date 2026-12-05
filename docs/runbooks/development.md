@@ -263,7 +263,7 @@ pnpm --filter @chapelcore/contract test
 composer --working-dir=libs/shared/contract test
 ```
 
-The TypeScript suite should end with 288 passing tests and the PHP suite with 276 (the
+The TypeScript suite should end with 307 passing tests and the PHP suite with 293 (the
 PHP suite also tests `ContractValidator`; the TypeScript one also tests the contract suite's
 response checker). The counts grow as the model does. A separate suite runs the contract
 against a running API: §9.3.

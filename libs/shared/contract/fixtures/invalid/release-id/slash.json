@@ -1,0 +1,8 @@
+{
+  "description": "a release id is also a folder name: no \"/\"",
+  "expect": {
+    "path": "",
+    "keyword": "pattern"
+  },
+  "data": "20261210/a32ece2f1c3b"
+}

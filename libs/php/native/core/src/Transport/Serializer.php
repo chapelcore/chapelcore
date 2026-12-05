@@ -94,6 +94,7 @@ final class Serializer
             $value instanceof HealthStatus => [
                 'status' => $value->status->value,
                 'version' => $this->toTransport($value->version),
+                'release' => $value->release,
                 'checks' => array_map($this->toTransport(...), $value->checks),
             ],
             $value instanceof ApiError => [

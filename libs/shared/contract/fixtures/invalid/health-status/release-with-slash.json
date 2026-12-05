@@ -1,0 +1,16 @@
+{
+  "description": "release has no \"/\"",
+  "expect": {
+    "path": "/release",
+    "keyword": "pattern"
+  },
+  "data": {
+    "status": "ok",
+    "version": {
+      "version": "0.1.0",
+      "codename": null
+    },
+    "checks": [],
+    "release": "releases/20261210"
+  }
+}

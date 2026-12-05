@@ -10,7 +10,7 @@
         "symlink": true,
         "reference": "config",
         "versions": {
-          "chapelcore/core": "0.4.0"
+          "chapelcore/core": "0.5.0"
         }
       }
     },
@@ -21,7 +21,7 @@
         "symlink": true,
         "reference": "config",
         "versions": {
-          "chapelcore/contract": "0.4.0"
+          "chapelcore/contract": "0.5.0"
         }
       }
     }
@@ -30,11 +30,11 @@
     "php": "^8.4",
     "ext-mbstring": "*",
     "ext-pdo_mysql": "*",
-    "chapelcore/core": "0.4.0",
+    "chapelcore/core": "0.5.0",
     "laravel/framework": "13.44.1"
   },
   "require-dev": {
-    "chapelcore/contract": "0.4.0",
+    "chapelcore/contract": "0.5.0",
     "larastan/larastan": "3.13.2",
     "laravel/pint": "1.32.1",
     "phpstan/phpstan": "2.3.4",

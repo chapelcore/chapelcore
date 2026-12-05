@@ -649,7 +649,7 @@ release's `RELEASE` file, and what `/health` reports as `release`.
 - **What moves to 0.5 in checkpoint 1:** DOMAIN-MODEL's "Model version" header and its
   `modelVersion` example (they stay at 0.4 until then, because the contract tests compare the
   header with the code); `ModelVersion::CURRENT`; `openapi.json`'s
-  `info.version` and its health response; the 16 fixtures that carry `modelVersion`; the path
+  `info.version` and its health response; the 15 fixtures that carry a current `modelVersion` (the invalid `model-version-semver` one keeps its `0.3.0`); the path
   packages' `versions` and `require` entries `0.4.0` → `0.5.0` in `apps/api/laravel/composer.json`
   and `libs/php/native/core/composer.json`, and both `composer.lock` files.
 - **PHP core.** `ReleaseReader` reads the file and trims it. It returns `null` when the file is

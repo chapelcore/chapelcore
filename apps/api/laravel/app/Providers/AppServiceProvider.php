@@ -14,6 +14,7 @@
  * client-errors limit (throttle:client-errors); config/cache.php keeps its counts in the
  * database, and config/trustedproxy.php decides which address $request->ip() returns.
  * The doctor's settings come from config/chapelcore.php; RunDoctor asks for the Doctor.
+ * /health reads version.json at chapelcore.version_path and the RELEASE file next to it.
  */
 
 declare(strict_types=1);
@@ -38,6 +39,7 @@ use ChapelCore\Core\Health\HeartbeatStore;
 use ChapelCore\Core\Health\SchedulerProbe;
 use ChapelCore\Core\Health\StorageProbe;
 use ChapelCore\Core\SystemClock;
+use ChapelCore\Core\Version\ReleaseReader;
 use ChapelCore\Core\Version\VersionReader;
 use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -74,13 +76,19 @@ class AppServiceProvider extends ServiceProvider
         ));
         $this->app->bind(HeartbeatStore::class, HeartbeatFile::class);
 
-        // /health: the version and the three checks, in the order DOMAIN-MODEL §4 lists them
-        $this->app->bind(HealthService::class, fn (Application $app): HealthService => new HealthService(
-            (new VersionReader(config()->string('chapelcore.version_path')))->read(),
-            $app->make(DatabaseProbe::class),
-            $app->make(SchedulerProbe::class),
-            new StorageProbe($app->storagePath()),
-        ));
+        // /health: the version, the release and the three checks, in the order DOMAIN-MODEL §4 lists
+        // them. The RELEASE file is always next to version.json, so a moved version.json takes it along
+        $this->app->bind(HealthService::class, function (Application $app): HealthService {
+            $versionPath = config()->string('chapelcore.version_path');
+
+            return new HealthService(
+                (new VersionReader($versionPath))->read(),
+                (new ReleaseReader(dirname($versionPath).'/RELEASE'))->read(),
+                $app->make(DatabaseProbe::class),
+                $app->make(SchedulerProbe::class),
+                new StorageProbe($app->storagePath()),
+            );
+        });
 
         // the doctor's environment: a mistyped CHAPELCORE_ENV stops it instead of passing as dev
         $this->app->bind(Environment::class, function (): Environment {

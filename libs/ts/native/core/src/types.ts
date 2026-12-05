@@ -53,6 +53,9 @@ export type RedactionCase = DeepReadonly<Contract['RedactionCase']>;
 /** DOMAIN-MODEL §2: a reference code, 8 uppercase Crockford Base32 characters written XXXX-XXXX, hyphen included. */
 export type RefCode = DeepReadonly<Contract['RefCode']>;
 
+/** DOMAIN-MODEL §2: the id of one deployed release, 1 to 64 ASCII letters, digits, '.', '_' or '-'. It has no '/', but '.' and '..' match: code that uses an id as a file name applies the deploy pattern too. */
+export type ReleaseId = DeepReadonly<Contract['ReleaseId']>;
+
 /** DOMAIN-MODEL §4: metadata on every response, success or error. */
 export type ResponseMeta = DeepReadonly<Contract['ResponseMeta']>;
 

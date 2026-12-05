@@ -33,6 +33,9 @@ use DateTimeImmutable;
 
 final class Examples
 {
+    /** The release id in fixtures/valid/health-status/all-ok.json. */
+    public const string RELEASE = '20261210T181500Z-a32ece2f1c3b';
+
     public static function refCode(): RefCode
     {
         return new RefCode('7F3K-92QD');
@@ -57,6 +60,7 @@ final class Examples
     {
         return new HealthStatus(
             self::version(),
+            self::RELEASE,
             new HealthCheck('database', Status::Ok, null),
             new HealthCheck('scheduler', Status::Ok, null),
             new HealthCheck('storage', Status::Ok, null),
@@ -67,6 +71,7 @@ final class Examples
     {
         return new HealthStatus(
             self::version(),
+            null,
             new HealthCheck('database', Status::Down, 'Database unavailable'),
             new HealthCheck('scheduler', Status::Ok, null),
             new HealthCheck('storage', Status::Ok, null),

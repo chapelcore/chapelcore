@@ -3,13 +3,13 @@
 /**
  * NotationTest.php — tests the notation types' formats (DOMAIN-MODEL §2).
  *
- * Why: Key, SemVer and Uuid appear in several objects (HealthCheck.name, LogEntry.id
- * and .channel, ClientErrorReport.appVersion later). One place checks each format,
+ * Why: Key, SemVer, Uuid and ReleaseId appear in several objects (HealthCheck.name, LogEntry.id
+ * and .channel, HealthStatus.release, ClientErrorReport.appVersion later). One place checks each format,
  * so every object rejects the same values the contract schemas reject.
  *
  * How it connects: tests src/Model/Notation.php; the patterns are copied from
- * key.schema.json, sem-ver.schema.json and uuid.schema.json, and these cases mirror
- * their fixtures.
+ * key.schema.json, sem-ver.schema.json, uuid.schema.json and release-id.schema.json, and
+ * these cases mirror their fixtures.
  */
 
 declare(strict_types=1);
@@ -72,6 +72,27 @@ final class NotationTest extends TestCase
         yield 'trailing newline' => ["0199e5a2-7c3b-7d4e-9f1a-2b3c4d5e6f70\n"];
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function validReleaseIds(): iterable
+    {
+        yield 'a deploy' => ['20261210T181500Z-a32ece2f1c3b'];
+        yield 'dots, underscores, hyphens' => ['build_7.2-rc.1'];
+        yield 'one character' => ['x'];
+        yield '64 characters' => [str_repeat('a', 64)];
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidReleaseIds(): iterable
+    {
+        yield 'empty' => [''];
+        yield '65 characters' => [str_repeat('a', 65)];
+        yield 'slash' => ['20261210/a32ece2f1c3b'];
+        yield 'backslash' => ['releases\\1'];
+        yield 'space' => ['build 7'];
+        yield 'non-ASCII' => ['relé-1'];
+        yield 'trailing newline' => ["local-1\n"];
+    }
+
     #[DataProvider('validKeys')]
     public function testAcceptsAKey(string $value): void
     {
@@ -98,6 +119,20 @@ final class NotationTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('version');
         Notation::semVer($value, 'version');
+    }
+
+    #[DataProvider('validReleaseIds')]
+    public function testAcceptsAReleaseId(string $value): void
+    {
+        self::assertSame($value, Notation::releaseId($value, 'release'));
+    }
+
+    #[DataProvider('invalidReleaseIds')]
+    public function testRejectsAnInvalidReleaseId(string $value): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('release');
+        Notation::releaseId($value, 'release');
     }
 
     public function testAcceptsAUuid(): void

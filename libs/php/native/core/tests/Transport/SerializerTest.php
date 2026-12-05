@@ -74,7 +74,7 @@ final class SerializerTest extends TestCase
         $serializer = new Serializer();
         $json = $serializer->json($serializer->envelope(Examples::databaseDown(), Examples::meta()));
 
-        $expected = '{"data":{"status":"down","version":{"version":"1.0.0","codename":"Kootenai"},'
+        $expected = '{"data":{"status":"down","version":{"version":"1.0.0","codename":"Kootenai"},"release":null,'
             . '"checks":[{"name":"database","status":"down","message":"Database unavailable"},'
             . '{"name":"scheduler","status":"ok","message":null},{"name":"storage","status":"ok","message":null}]},'
             . '"meta":{"requestId":"7F3K-92QD","modelVersion":"' . ModelVersion::CURRENT . '",'
@@ -82,6 +82,20 @@ final class SerializerTest extends TestCase
             . '"page":null}}';
         self::assertSame($expected, $json);
         self::assertSame([], (new ContractValidator())->errorsInJson($json, 'health-response'));
+    }
+
+    public function testAHealthStatusAlwaysWritesItsReleaseRightAfterTheVersion(): void
+    {
+        $serializer = new Serializer();
+
+        self::assertStringContainsString(
+            '"version":{"version":"1.0.0","codename":"Kootenai"},"release":"' . Examples::RELEASE . '","checks":[',
+            $serializer->json($serializer->toTransport(Examples::healthy())),
+        );
+        self::assertStringContainsString(
+            '"version":{"version":"1.0.0","codename":"Kootenai"},"release":null,"checks":[',
+            $serializer->json($serializer->toTransport(Examples::databaseDown())),
+        );
     }
 
     public function testAnErrorWithoutFieldsHasAnEmptyObject(): void

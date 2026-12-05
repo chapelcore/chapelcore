@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8aaf8ad24ea0b4cc1cd2f683dd72c49e",
+    "content-hash": "3c1eab6f115e19f1da0d0d6ece7a6918",
     "packages": [
         {
             "name": "brick/math",
@@ -142,11 +142,11 @@
         },
         {
             "name": "chapelcore/core",
-            "version": "0.4.0",
+            "version": "0.5.0",
             "dist": {
                 "type": "path",
                 "url": "../../../libs/php/native/core",
-                "reference": "6b77f7072585e1a00dac729a802625988aaea05a"
+                "reference": "6ccf14909ea3dc07750022b5942569001770d700"
             },
             "require": {
                 "ext-mbstring": "*",
@@ -154,7 +154,7 @@
                 "psr/log": "3.0.2"
             },
             "require-dev": {
-                "chapelcore/contract": "0.4.0",
+                "chapelcore/contract": "0.5.0",
                 "laravel/pint": "1.32.1",
                 "phpstan/phpstan": "2.3.1",
                 "phpunit/phpunit": "13.4.5"
@@ -5978,11 +5978,11 @@
     "packages-dev": [
         {
             "name": "chapelcore/contract",
-            "version": "0.4.0",
+            "version": "0.5.0",
             "dist": {
                 "type": "path",
                 "url": "../../../libs/shared/contract",
-                "reference": "beb95741f30e4ebda4f4248b2a66f4fb65a6baf6"
+                "reference": "a1241d0d60169b497e7b89a9634072e76aade9a4"
             },
             "require": {
                 "opis/json-schema": "2.6.0",

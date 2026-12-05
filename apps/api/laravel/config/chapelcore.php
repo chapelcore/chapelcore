@@ -6,11 +6,12 @@
  * Why: values that differ between installs come from .env (CLAUDE.md), and each one is
  * read here once, so the rest of the app asks config('chapelcore.…'), never env(). The
  * same build serves both route layouts (PLAN D16) and finds version.json wherever the
- * deploy puts it.
+ * deploy puts it. The RELEASE file (the deploy's release id, reported by /health) is always
+ * next to version.json, so it has no setting of its own and a moved version.json takes it along.
  *
  * How it connects: bootstrap/app.php reads api_prefix when it loads the routes;
- * AppServiceProvider reads version_path and heartbeat_path for /health and the
- * heartbeat command, and env and tls_hosts for the doctor (chapelcore:doctor).
+ * AppServiceProvider reads version_path (and the RELEASE file beside it) and heartbeat_path
+ * for /health and the heartbeat command, and env and tls_hosts for the doctor (chapelcore:doctor).
  * .env.example lists the variables.
  */
 

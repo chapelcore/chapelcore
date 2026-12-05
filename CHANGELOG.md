@@ -12,6 +12,12 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **`release` in `/health`** (DOMAIN-MODEL 0.5, iteration 1.9): `data.release` is the id in
+  the `RELEASE` file next to `version.json`, or `null` when there is no such file or it is empty (a working
+  copy), so a deploy can tell the release that answers from the one it replaced. The new
+  `ReleaseId` type is 1 to 64 ASCII letters, digits, `.`, `_` or `-`; a `RELEASE` file holding
+  anything else, or larger than 256 bytes, makes `/health` answer 500 `INTERNAL_ERROR`. `/RELEASE` is not tracked by git.
+  The model version is now 0.5
 - **End-to-end tests** (`e2e/`, `@chapelcore/e2e`, iteration 1.8): Playwright 1.65.1 drives
   Chromium and Firefox against the built admin and site, a real Laravel API and a real MariaDB
   (`chapelcore_test`): the admin's status page (healthy, and with the database port closed),

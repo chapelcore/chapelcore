@@ -29,6 +29,7 @@ final class HealthServiceTest extends TestCase
     {
         $service = new HealthService(
             Examples::version(),
+            null,
             self::probe('database', Status::Ok),
             self::probe('scheduler', Status::Ok),
             self::probe('storage', Status::Ok),
@@ -40,10 +41,19 @@ final class HealthServiceTest extends TestCase
         self::assertSame([Status::Ok, 200, '1.0.0'], [$health->status, $health->httpStatus(), $health->version->version]);
     }
 
+    public function testReportsTheReleaseItWasGiven(): void
+    {
+        $probe = self::probe('database', Status::Ok);
+
+        self::assertSame(Examples::RELEASE, (new HealthService(Examples::version(), Examples::RELEASE, $probe))->status()->release);
+        self::assertNull((new HealthService(Examples::version(), null, $probe))->status()->release);
+    }
+
     public function testOneFailingProbeChangesTheOverallStatus(): void
     {
         $service = new HealthService(
             Examples::version(),
+            null,
             self::probe('database', Status::Down, 'Database unavailable'),
             self::probe('scheduler', Status::Ok),
         );
@@ -55,6 +65,7 @@ final class HealthServiceTest extends TestCase
     {
         $service = new HealthService(
             Examples::version(),
+            null,
             self::probe('database', Status::Ok),
             self::throwing('scheduler'),
             self::probe('storage', Status::Ok),
@@ -84,7 +95,7 @@ final class HealthServiceTest extends TestCase
                 return new HealthCheck('database', Status::Ok, null);
             }
         };
-        $service = new HealthService(Examples::version(), $probe);
+        $service = new HealthService(Examples::version(), null, $probe);
 
         $service->status();
         $service->status();

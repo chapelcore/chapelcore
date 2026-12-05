@@ -5,6 +5,7 @@
       "version": "0.1.0",
       "codename": null
     },
+    "release": "20261210T181500Z-a32ece2f1c3b",
     "checks": [
       {
         "name": "database",
@@ -25,7 +26,7 @@
   },
   "meta": {
     "requestId": "7F3K-92QD",
-    "modelVersion": "0.4",
+    "modelVersion": "0.5",
     "servedBy": {
       "backend": "laravel",
       "backendVersion": "13.35.0",

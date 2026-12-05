@@ -4,12 +4,13 @@
  * HealthService.php — builds the health report for GET {apiBase}/health.
  *
  * Why: it runs every probe, in the order given, on every call, and lets HealthStatus
- * work out the overall status. A probe that throws counts as that check being down
+ * work out the overall status. It passes the release id through unchanged: reading the
+ * RELEASE file is not its job. A probe that throws counts as that check being down
  * (with no message, since /health is public), so one broken probe can't turn the
  * endpoint into a 500 and the other checks still run.
  *
- * How it connects: Laravel (1.5) builds it with the version from VersionReader and
- * the database, scheduler and storage probes; the Serializer writes its result.
+ * How it connects: Laravel's AppServiceProvider builds it with the version from VersionReader, the
+ * release id from ReleaseReader and the database, scheduler and storage probes; the Serializer writes its result.
  */
 
 declare(strict_types=1);
@@ -29,6 +30,7 @@ final readonly class HealthService
 
     public function __construct(
         private VersionInfo $version,
+        private ?string $release,
         HealthProbe ...$probes,
     ) {
         $this->probes = array_values($probes);
@@ -36,7 +38,7 @@ final readonly class HealthService
 
     public function status(): HealthStatus
     {
-        return new HealthStatus($this->version, ...array_map(self::run(...), $this->probes));
+        return new HealthStatus($this->version, $this->release, ...array_map(self::run(...), $this->probes));
     }
 
     private static function run(HealthProbe $probe): HealthCheck

@@ -2,15 +2,16 @@
 
 /**
  * Notation.php — checks the text formats of DOMAIN-MODEL §2 (Key, SemVer, Uuid,
- * non-empty text).
+ * ReleaseId, non-empty text).
  *
  * Why: several objects share these formats (HealthCheck.name, VersionInfo.version,
- * LogEntry.id and .channel, and later ClientErrorReport.appVersion). Checking each
+ * LogEntry.id and .channel, HealthStatus.release, and later ClientErrorReport.appVersion). Checking each
  * format in one place means every object rejects exactly what the contract schemas
  * reject.
  *
  * How it connects: called from model constructors. The patterns are copied from
- * key.schema.json, sem-ver.schema.json and uuid.schema.json in libs/shared/contract.
+ * key.schema.json, sem-ver.schema.json, uuid.schema.json and release-id.schema.json in
+ * libs/shared/contract.
  */
 
 declare(strict_types=1);
@@ -32,6 +33,9 @@ final class Notation
     /** RFC 9562 UUID, lowercase and hyphenated (uuid.schema.json). */
     public const string UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
 
+    /** A deployed release's id: 1 to 64 ASCII letters, digits, `.`, `_` or `-` (release-id.schema.json). */
+    public const string RELEASE_ID = '/^[0-9A-Za-z._-]{1,64}$/D';
+
     private function __construct() {}
 
     /** @throws InvalidArgumentException when $value isn't a Key */
@@ -50,6 +54,12 @@ final class Notation
     public static function uuid(string $value, string $field): string
     {
         return self::matching(self::UUID, $value, $field, 'a lowercase UUID such as "0199e5a2-7c3b-7d4e-9f1a-2b3c4d5e6f70"');
+    }
+
+    /** @throws InvalidArgumentException when $value isn't 1 to 64 ASCII letters, digits, `.`, `_` or `-` */
+    public static function releaseId(string $value, string $field): string
+    {
+        return self::matching(self::RELEASE_ID, $value, $field, 'a release id such as "20261210T181500Z-a32ece2f1c3b"');
     }
 
     /** @throws InvalidArgumentException when $value is empty (DOMAIN-MODEL rule 4) */
