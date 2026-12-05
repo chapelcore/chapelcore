@@ -236,6 +236,12 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- npm dependencies: `minimatch` 11.0.10 for GHSA-3924-r96c-gp9w (a prototype key bypasses the
+  cache-key weighting of minimatch's shared matcher cache), updated in `pnpm-lock.yaml` and the
+  two `minimatch` overrides in `pnpm-workspace.yaml`; no other package changed
+- Laravel API: `laravel/framework` 13.44.1 for CVE-2026-142610 (GHSA-c25c-x5r7-2v5m, numeric
+  validation can exhaust resources with an extreme exponent), updated in `composer.json` and
+  `composer.lock`; no other package changed, and Symfony stays on 8.1
 - End-to-end and contract tests: `pnpm contract:suite` stops a server
   that never starts listening and no longer leaves PHP holding a port when the second API
   fails to start; the CORS preflight test moved to `preflight.spec.ts` and runs alone after

@@ -28,10 +28,10 @@ allowBuilds:
 overrides:
   # GHSA-g3hv-75wg-m249 in Nitro's zip tool (not used by a static build); remove when
   # readdir-glob depends on minimatch 11.0.1 or later
-  readdir-glob>minimatch: 11.0.9
+  readdir-glob>minimatch: 11.0.10
   # GHSA-g3hv-75wg-m249 in Vue Test Utils' HTML formatter; remove when editorconfig depends
   # on minimatch 11.0.1 or later
-  editorconfig>minimatch: 11.0.9
+  editorconfig>minimatch: 11.0.10
   # GHSA-3g3m-2fjr-6pw4 in Vue Test Utils' HTML formatter; remove when js-beautify depends
   # on glob 14.0.2 or later
   js-beautify>glob: 14.0.6
