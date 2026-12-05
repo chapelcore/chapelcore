@@ -10,7 +10,7 @@
         "symlink": true,
         "reference": "config",
         "versions": {
-          "chapelcore/contract": "0.4.0"
+          "chapelcore/contract": "0.5.0"
         }
       }
     }
@@ -21,7 +21,7 @@
     "psr/log": "3.0.2"
   },
   "require-dev": {
-    "chapelcore/contract": "0.4.0",
+    "chapelcore/contract": "0.5.0",
     "laravel/pint": "1.32.1",
     "phpstan/phpstan": "2.3.1",
     "phpunit/phpunit": "13.4.5"

@@ -17,7 +17,7 @@ namespace ChapelCore\Core\Version;
 
 final class ModelVersion
 {
-    public const string CURRENT = '0.4';
+    public const string CURRENT = '0.5';
 
     private function __construct() {}
 }

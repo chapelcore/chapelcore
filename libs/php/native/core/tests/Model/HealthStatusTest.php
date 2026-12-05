@@ -8,7 +8,8 @@
  * pipeline depends on (DOMAIN-MODEL §4).
  *
  * How it connects: tests src/Model/HealthStatus.php; HealthService builds one in
- * checkpoint 3, and the Serializer writes it as JSON.
+ * checkpoint 3, and the Serializer writes it as JSON. The release is the id the deploy
+ * writes (ReleaseReader); it tells a deploy which release answered.
  */
 
 declare(strict_types=1);
@@ -35,6 +36,7 @@ final class HealthStatusTest extends TestCase
     {
         $health = new HealthStatus(
             Examples::version(),
+            null,
             new HealthCheck('database', Status::Ok, null),
             new HealthCheck('scheduler', Status::Degraded, 'Scheduled tasks have not run recently'),
         );
@@ -61,8 +63,26 @@ final class HealthStatusTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         new HealthStatus(
             Examples::version(),
+            null,
             new HealthCheck('database', Status::Ok, null),
             new HealthCheck('database', Status::Down, 'Database unavailable'),
         );
+    }
+
+    public function testCarriesTheReleaseItWasGiven(): void
+    {
+        self::assertSame(Examples::RELEASE, Examples::healthy()->release);
+    }
+
+    public function testTheReleaseIsNullOutsideADeployedRelease(): void
+    {
+        self::assertNull((new HealthStatus(Examples::version(), null))->release);
+    }
+
+    public function testRejectsAReleaseThatIsNotAReleaseId(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('HealthStatus.release');
+        new HealthStatus(Examples::version(), 'releases/20261210', new HealthCheck('database', Status::Ok, null));
     }
 }

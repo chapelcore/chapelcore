@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "ChapelCore API",
-    "version": "0.4",
+    "version": "0.5",
     "description": "Machine-readable form of docs/design/DOMAIN-MODEL.md (info.version is the model version). Every path is relative to the deployment's API base URL, {apiBase}. Schemas live next to this file in schemas/."
   },
   "servers": [
@@ -22,7 +22,7 @@
       "get": {
         "operationId": "getHealth",
         "summary": "Health of this deployment",
-        "description": "Public. Says which checks pass, with generic messages only; server details are in the doctor report, which is never public (DOMAIN-MODEL \u00a74).",
+        "description": "Public. Says which release is answering (data.release, null outside a deployed release) and which checks pass, with generic messages only; server details are in the doctor report, which is never public (DOMAIN-MODEL \u00a74).",
         "responses": {
           "200": {
             "description": "Status is ok or degraded.",

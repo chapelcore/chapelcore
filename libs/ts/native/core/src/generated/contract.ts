@@ -25,6 +25,10 @@ export type ErrorCode = string;
  */
 export type RefCode = string;
 /**
+ * DOMAIN-MODEL §2: the id of one deployed release, 1 to 64 ASCII letters, digits, '.', '_' or '-'. It has no '/', but '.' and '..' match: code that uses an id as a file name applies the deploy pattern too.
+ */
+export type ReleaseId = string;
+/**
  * DOMAIN-MODEL §2: an RFC 9562 UUID, lowercase and hyphenated.
  */
 export type Uuid = string;
@@ -46,6 +50,7 @@ export interface Contract {
   PageInfo: PageInfo;
   RedactionCase: RedactionCase;
   RefCode: RefCode;
+  ReleaseId: ReleaseId;
   ResponseMeta: ResponseMeta;
   SemVer: SemVer;
   ServedBy: ServedBy;
@@ -148,6 +153,10 @@ export interface HealthResponse {
 export interface HealthStatus {
   status: 'ok' | 'degraded' | 'down';
   version: VersionInfo;
+  /**
+   * The deployed release's id from the RELEASE file; null when the API runs from a working copy.
+   */
+  release: ReleaseId | null;
   checks: HealthCheck[];
 }
 /**

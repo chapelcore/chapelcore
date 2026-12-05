@@ -4,7 +4,7 @@
   "title": "HealthStatus",
   "description": "DOMAIN-MODEL \u00a74: the report from GET {apiBase}/health; status is the worst of the checks.",
   "type": "object",
-  "required": ["status", "version", "checks"],
+  "required": ["status", "version", "release", "checks"],
   "additionalProperties": false,
   "properties": {
     "status": {
@@ -12,6 +12,17 @@
     },
     "version": {
       "$ref": "version-info.schema.json"
+    },
+    "release": {
+      "description": "The deployed release's id from the RELEASE file; null when the API runs from a working copy.",
+      "anyOf": [
+        {
+          "$ref": "release-id.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "checks": {
       "type": "array",
