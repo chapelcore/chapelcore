@@ -48,6 +48,7 @@
 | §6.6, §8, §11 | 1.8 checkpoint 6: the docs; the site's test row matches the page (name and "New website coming soon." are separate elements); R19 marked done | Owner, pending |
 | §6.3, §6.7, §7, §8, §8.6, §9, §10, §11, §13, DOMAIN-MODEL 0.5, PLAN.md, hosting.md, github-repository.md | Iteration 1.9 detailed: decisions E1–E9, eight checkpoints (§8.6), `actions/download-artifact`, risks R33–R47. **§10's deploy design is replaced:** a deploy polls `/health` for a **release id**, not a version (the new `release` field, DOMAIN-MODEL 0.5), because every deploy before 0.1.0 reports 0.1.0 and the host's PHP keeps serving the old release for up to two minutes; a release keeps the repository's `apps/api/laravel` shape with an `api` link, so the API finds `version.json`; release folders are named `<UTC time>-<commit>`; build and deploy are two jobs, so the SSH key never shares a job with npm or Composer code; the first test deploy is done by hand. R1 and R14 corrected (R14: `COMPOSER_MIRROR_PATH_REPOS` doesn't override the API's `"symlink": true` path packages, so the build copies them). The new `release` field is in this PR as text only: its schemas, fixtures and code come in checkpoint 1, because a schema that requires it before the cores send it would fail the contract and Laravel tests (an exception to DOMAIN-MODEL §10 step 2, recorded in its changelog) | Owner, 2026-12-03 |
 | §6.7, §10, §11, §13, hosting.md | Server spike (2026-12-04): `CHAPELCORE_TRUSTED_PROXIES` stays empty (R35); production's CORS list needs both `libbynaz.org` and `www.libbynaz.org` (R36); R7 and R46 clear; R42 unchanged; R45's OPcache settings read (the lag itself is measured in checkpoint 5); the scheduler's cron line names `/usr/local/bin/php` (R47); cPanel drops `restrict` when a key is authorized again (R38); one `.htaccess` in `web/` covers `/admin` through its link; the ChapelCore certificates expire 2027-01-14. `releases/placeholder` is on production, not test, and stays until the first production deploy | Findings, 2026-12-04 |
+| §6.7, §10 | Checkpoint 5: `deploy.yml` writes the addresses in the workflow, with no environment variables (the server folder comes from the environment mapping); the SSH options sit in a generated config used with `-F`; the old-target check refuses a leading dot; the deploy job checks the artifact's three files against the checksum file's own SHA-256; the feature-branch trigger is `feature/phase-1-9-deploy-workflow` | Owner, 2026-12-06 |
 
 ---
 
@@ -719,7 +720,7 @@ refuses any id that doesn't match the release-id pattern above.
 | `switch <env> <id>` | Refuses unless `releases/<id>` has its `.prepared` marker and `current` is a link of the form `releases/<name>` (what `rollback.sh` can restore). Prints that old target (the only line on stdout), then runs `ln -sfn releases/<id> current.next && mv -T current.next current` |
 | `finish <env> <id>` | When the lock's holder is this release and this run and its `prepare` process has ended, or when there is no lock or another release holds it: removes `incoming/<id>`. When the holder is this release and this run: also keeps the newest 5 folders whose names match the id pattern (never `current`'s target or the one just older than it; nothing is removed when `current` isn't a `releases/<name>` link), removes `*.partial`, and releases the lock. Another attempt of this run, or a live `prepare` of this release, is left alone entirely (upload and lock too); another release's lock and releases are left alone. Leaves other folders (`placeholder`, `spike-*`) alone. A folder it can't remove is reported and doesn't stop it |
 
-**Rollback is not in `server.sh`.** It is `scripts/deploy/rollback.sh`: `ln -sfn releases/<old> current.next && mv -T current.next current`, after checking that the environment is `test` or `prod` and that the target is `releases/<name>` and exists. The workflow sends it over SSH from its own checkout (`ssh … "sh -s -- <env> <old target>" < rollback.sh`), so it needs nothing uploaded and a broken new `server.sh` can't break it. The runbook gives the same two commands for a hand rollback. The workflow takes the last line `switch` printed and checks that it matches `^releases/[A-Za-z0-9._-]+$` on the runner before putting it in the command.
+**Rollback is not in `server.sh`.** It is `scripts/deploy/rollback.sh`: `ln -sfn releases/<old> current.next && mv -T current.next current`, after checking that the environment is `test` or `prod` and that the target is `releases/<name>` and exists. The workflow sends it over SSH from its own checkout (`ssh … "sh -s -- <env> <old target>" < rollback.sh`), so it needs nothing uploaded and a broken new `server.sh` can't break it. The runbook gives the same two commands for a hand rollback. The workflow takes the last line `switch` printed and checks that it matches `^releases/[A-Za-z0-9_-][A-Za-z0-9._-]*$` (no leading dot, like `server.sh` and `rollback.sh`) on the runner before putting it in the command.
 When the old target isn't a release (production's `placeholder` before its first deploy), the
 poll can't wait for an id, because the placeholder has none: it waits until the failed id no
 longer answers, whatever the status.
@@ -761,31 +762,44 @@ from a server is quoted before it is printed, with `#` escaped, so it can't form
 
 - **Triggers.** `push` to `staging` deploys `test`; `push` to `main` deploys `production`.
   `workflow_dispatch` redeploys a branch's head; started from any other branch, it fails at once
-  with a message. During checkpoints 5–6 only, a `push` to `feature/phase-1-9-deploy` also
+  with a message. During checkpoints 5–6 only, a `push` to `feature/phase-1-9-deploy-workflow` also
   deploys `test` (E6). Checkpoint 7 removes it.
 - **Two jobs.**
-  - **`build`** has no environment and no secrets. The per-environment settings it needs (API
-    address, site name, whether to build the site) are public, so they're written in the
-    workflow.
+  - **`build`** has no environment and no secrets. Its first step chooses the environment from the
+    branch (`main` is production; `staging` and the feature branch are test; any other ref stops
+    the run at once). The per-environment settings (API address, site address, site name, whether
+    to build the site) are public, so they're written in that step, and the deploy job gets them
+    as job outputs. The server folder (`test` or `prod`) comes from the same step. The job also
+    outputs the checksum file's own SHA-256.
   - **`deploy (<env>)`** has the environment, so production's Approve gate and its secrets apply
-    here only. It downloads the artifact and checks its SHA-256 against the build job's output.
-    It sets up Node, checks out only `scripts/deploy/` (sparse) and runs nothing installed from
-    npm or Composer.
+    here only. It downloads the artifact, checks that it holds exactly the archive, `server.sh`
+    and `checksums.sha256`, compares `checksums.sha256` with the build job's output, then
+    `sha256sum -c`. It sets up Node, checks out only `scripts/deploy/` and `.nvmrc` (sparse) and
+    runs nothing installed from npm or Composer. The steps that change the server are, in
+    order: upload, prepare, switch, poll, verify, switch back, wait until gone, tidy, delete the
+    key.
 - **Hardening.** `permissions: contents: read`; checkout with `persist-credentials: false`;
   `if: github.repository == 'chapelcore/chapelcore'`; refs and ids reach `run:` steps through
   `env:`, never as `${{ }}` inside a script.
 - **One at a time.** `concurrency: deploy-<env>` with `cancel-in-progress: false`.
   `timeout-minutes`: build 15, deploy 15 (upload, prepare, the 3-minute poll and the 3-minute
   rollback poll). The rollback step runs on `failure() || cancelled()`, and only when the switch
-  step succeeded (R44).
+  step succeeded (R44); the wait for the failed id to disappear runs only when that step
+  succeeded. GitHub keeps one waiting run per environment, so a third push in a row cancels the
+  older waiting run. When the connection drops after the switch happened but before its answer
+  arrives, nothing is rolled back: the job fails and the runbook's manual rollback applies.
 - **SSH.** The key from the environment secret is written to `$RUNNER_TEMP` with mode 600 and
   deleted in an `if: always()` step. `known_hosts` comes from a secret holding the pinned line
-  (`[host]:21098 ssh-ed25519 …`), passed with `-o UserKnownHostsFile=`. Options:
-  `-o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes`. No `set -x`. Only the
-  runner's own `ssh`, `scp` and `tar`.
+  (`[host]:21098 ssh-ed25519 …`). The step also writes an SSH config file beside the key, and every
+  `ssh` and `scp` uses it with `-F`: the pinned `UserKnownHostsFile`, no global known hosts,
+  `StrictHostKeyChecking yes`, `IdentitiesOnly yes`, `BatchMode yes` and timeouts. It refuses an
+  empty secret, a port that isn't a number, or a host or user name with an unexpected
+  character. No `set -x`. Only the runner's own `ssh` and `scp`. The release id, the old target
+  and the environment are checked on the runner before any of them is put in a remote
+  command; the old target must be `releases/<name>` with a name that doesn't start with a dot.
 - **Environment secrets:** `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_USER`,
-  `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`. **Environment variables:** `CHAPELCORE_SITE_URL`
-  and `DEPLOY_DIR` (`chapelcore/test` or `chapelcore/prod`).
+  `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`. There are no environment variables: the
+  addresses are public and live in the workflow, where a change is reviewed.
 - **Not a required check,** because it runs after a merge, not on a PR. `check-pins` already
   covers its actions.
 
@@ -844,7 +858,7 @@ that were removed afterwards; details in [hosting.md](../runbooks/hosting.md))
   cutover. (Alternative not taken: cache from the start and document the step.)
 - **E6 — Prove the deploy from the feature branch, before the PR merges.** `deploy.yml` can't
   run on `staging` until it's merged there, so for checkpoints 5–6 it also deploys
-  `feature/phase-1-9-deploy` to test, which the `test` environment temporarily allows. The
+  `feature/phase-1-9-deploy-workflow` to test, which the `test` environment temporarily allows. The
   rollback demo is a throwaway commit that leaves `api/public/index.php` out of the build. It
   deploys, fails its poll and rolls back, and the next commit reverts it; the squash merge hides
   both. Checkpoint 7 removes the trigger and the allowance, and you check both are gone.
@@ -895,6 +909,7 @@ that were removed afterwards; details in [hosting.md](../runbooks/hosting.md))
 | **End-to-end** | Playwright (Chromium and Firefox), real admin build + real Laravel + real MariaDB | admin shows version and "All systems OK"; with the database port closed it shows the database problem; a forced error shows a reference code that appears in the log file; the report's `keepalive` request with its CORS preflight works in Chromium and Firefox (R19), the preflight shown by the API's access log; the web page's text shows with JavaScript off |
 | **Release id** | PHPUnit (core, Laravel), contract self-tests in both languages | `ReleaseReader` reads an id and trims the trailing newline; a missing or empty file gives `null`; 65 characters, or a `/`, is an error; `HealthStatus` always serializes `release`. Laravel `/health` carries the `RELEASE` file's id (a temporary path) or `"release": null`, valid against the schema either way, with model version 0.5. Contract: a release id and `null` are valid; missing, empty, 65 characters and a `/` are invalid |
 | **Deploy scripts** | `node --test`; fixture folders, real `sh`, a temporary home, a stub `php` on `PATH`, a local HTTP server | **`build-release`:** the archive holds `version.json`, `RELEASE`, `admin/RELEASE` and the API's files, and no `.env`, `tests/`, `phpunit.xml`, `storage/`, `node_modules`, `dist` link or symlink; folders 755 and files 644 (755 where git marks them executable); `web/` only when asked; the noindex and robots files only on test; `checksums.sha256` matches; an untracked file in the source isn't copied. **`server.sh`:** `prepare` makes the layout, links and full storage tree and runs doctor then migrate, in that order, from the new release; a doctor or migrate failure removes the release and leaves `current` alone; an id with `/` or `..`, or off the pattern, is refused; `switch` swaps the link and prints the old target; `finish` keeps 5 releases, never removes `current` or the one before it, ignores `placeholder`, `spike-*` and links or files named like an id, removes `incoming/<id>` and frees the lock, and leaves another run's lock and a live prepare alone; a second `prepare` while the lock is held fails and names the holder; `switch` refuses a release without `.prepared` and a `current` that `rollback.sh` couldn't restore. **Rollback:** `rollback.sh` (its own file, which the workflow sends over SSH and the runbook quotes) moves `current` back, including to `placeholder`, and refuses a target that isn't `releases/<name>` or doesn't exist. **`check-deploy`:** `poll` succeeds when the id appears and keeps polling through the old id and through 5xx, then fails after its limit; `poll-gone` succeeds on a 503 without an id; `verify` fails on an old `RELEASE`, a wrong `apiBase`, CORS allowing `https://example.com`, a missing allow for the site, a `Set-Cookie`, a missing noindex on test, and an old site that looks like ChapelCore |
+| **Deploy workflow** | `node --test` (`deploy-workflow.test.mjs`) | `deploy.yml` read line by line: triggers, read-only permissions, repository guard, secrets only in the ssh step, no `${{ }}` in scripts, step order and rollback conditions; its shell steps run against a stand-in `ssh`: environment choice, artifact check, key and config, the exact `prepare`, `switch`, `rollback` and `finish` commands, and refusal of a bad old target |
 | **Archive check** | CI's `contract` job | The real build: no symlinks, no `phpunit`, and `artisan --version` runs from the unpacked archive |
 | **Deploy smoke** | after each deploy | `check-deploy` polls `/health` until it reports the new release id, then verifies the frontends, CORS, cookies and certificate-validation files; if the id never appears, or verification fails, the deploy rolls back. Shown for real on test: your hand deploy, a green workflow deploy, the broken commit rolling back, and a canceled deploy after the switch rolling back |
 

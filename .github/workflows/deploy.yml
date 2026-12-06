@@ -1,0 +1,278 @@
+# deploy.yml — build one release archive and deploy it to test or production.
+# Why: CLAUDE.md "CI/CD for everything that can be automated". A push to `staging` deploys
+# test and a push to `main` deploys production (after the owner's Approve). The release is
+# built in a job that holds no secrets, and uploaded by a job that holds the SSH key and
+# runs nothing installed from npm or Composer (phase-1.md §6.7, R43).
+# How it connects: `build` runs scripts/deploy/build-release.mjs and check-archive.mjs;
+# `deploy` uploads the archive with server.sh and checksums.sha256, runs server.sh's
+# prepare, switch and finish over SSH, and asks scripts/deploy/check-deploy.mjs whether the
+# new release is the one serving. When the switch worked and a later step fails or the job
+# is canceled, scripts/deploy/rollback.sh points `current` back. The GitHub environments
+# `test` and `production` hold the SSH secrets; production waits for an approval.
+# deploy-workflow.test.mjs checks the properties this file must keep.
+name: Deploy
+
+on:
+  push:
+    branches: [staging, main, feature/phase-1-9-deploy-workflow]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build
+    if: github.repository == 'chapelcore/chapelcore'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      server_env: ${{ steps.target.outputs.server_env }}
+      api_base: ${{ steps.target.outputs.api_base }}
+      site_url: ${{ steps.target.outputs.site_url }}
+      release_id: ${{ steps.release.outputs.id }}
+      checksums_sha256: ${{ steps.checksums.outputs.sha256 }}
+    steps:
+      - name: Choose the environment from the branch
+        id: target
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          case "$REF" in
+            refs/heads/main)
+              environment=production
+              server_env=prod
+              api_base=https://api.libbynaz.org
+              site_url=https://libbynaz.org
+              site_name=
+              deploy_web=false
+              ;;
+            refs/heads/staging | refs/heads/feature/phase-1-9-deploy-workflow)
+              environment=test
+              server_env=test
+              api_base=https://api.test.libbynaz.org
+              site_url=https://test.libbynaz.org
+              site_name=ChapelCore
+              deploy_web=true
+              ;;
+            *)
+              echo "::error::Nothing deploys from $REF. Run this workflow from staging (test) or main (production)."
+              exit 1
+              ;;
+          esac
+          {
+            echo "environment=$environment"
+            echo "server_env=$server_env"
+            echo "api_base=$api_base"
+            echo "site_url=$site_url"
+            echo "site_name=$site_name"
+            echo "deploy_web=$deploy_web"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-js
+      - uses: ./.github/actions/setup-php
+
+      - name: Name the release (UTC time and the 12-character commit)
+        id: release
+        run: echo "id=$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the release archive
+        env:
+          ENVIRONMENT: ${{ steps.target.outputs.environment }}
+          CHAPELCORE_API_BASE: ${{ steps.target.outputs.api_base }}
+          CHAPELCORE_SITE_NAME: ${{ steps.target.outputs.site_name }}
+          CHAPELCORE_DEPLOY_WEB: ${{ steps.target.outputs.deploy_web }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: pnpm deploy:build --env "$ENVIRONMENT"
+
+      - name: Check the archive and the checksums
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: |
+          pnpm deploy:check "dist/deploy/$RELEASE_ID.tar.gz"
+          cd dist/deploy
+          sha256sum -c checksums.sha256
+
+      - name: Record the checksum file's own checksum (the deploy job compares it)
+        id: checksums
+        run: echo "sha256=$(sha256sum dist/deploy/checksums.sha256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/deploy/${{ steps.release.outputs.id }}.tar.gz
+            dist/deploy/server.sh
+            dist/deploy/checksums.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: deploy (${{ needs.build.outputs.environment }})
+    needs: build
+    if: github.repository == 'chapelcore/chapelcore'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: ${{ needs.build.outputs.environment }}
+      url: ${{ needs.build.outputs.site_url }}
+    concurrency:
+      group: deploy-${{ needs.build.outputs.environment }}
+      cancel-in-progress: false
+    env:
+      ENVIRONMENT: ${{ needs.build.outputs.environment }}
+      SERVER_ENV: ${{ needs.build.outputs.server_env }}
+      RELEASE_ID: ${{ needs.build.outputs.release_id }}
+      CHAPELCORE_API_BASE: ${{ needs.build.outputs.api_base }}
+      CHAPELCORE_SITE_URL: ${{ needs.build.outputs.site_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/deploy/
+            /.nvmrc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - name: Check what was downloaded against what the build job made
+        id: files
+        working-directory: release
+        env:
+          EXPECTED_SHA256: ${{ needs.build.outputs.checksums_sha256 }}
+        run: |
+          if ! [[ $RELEASE_ID =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$ ]]; then
+            echo "::error::The build job's release id is not a release id."
+            exit 1
+          fi
+          if [ "$(ls -A | LC_ALL=C sort | tr '\n' ' ')" != "$RELEASE_ID.tar.gz checksums.sha256 server.sh " ]; then
+            echo "::error::The downloaded artifact does not hold exactly the archive, server.sh and checksums.sha256."
+            exit 1
+          fi
+          actual=$(sha256sum checksums.sha256 | cut -d' ' -f1)
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::checksums.sha256 is not the one the build job made."
+            exit 1
+          fi
+          sha256sum -c checksums.sha256
+
+      - name: Write the SSH key and settings (deleted in the last step)
+        id: ssh
+        env:
+          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+          DEPLOY_SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_SSH_HOST DEPLOY_SSH_PORT DEPLOY_SSH_USER DEPLOY_SSH_KEY DEPLOY_SSH_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The environment secret $name is not set."
+              exit 1
+            fi
+          done
+          case $DEPLOY_SSH_PORT in
+            *[!0-9]*) echo "::error::DEPLOY_SSH_PORT is not a number."; exit 1 ;;
+          esac
+          case $DEPLOY_SSH_HOST$DEPLOY_SSH_USER in
+            *[!A-Za-z0-9._@:-]*) echo "::error::DEPLOY_SSH_HOST or DEPLOY_SSH_USER holds a character a host name or user name doesn't."; exit 1 ;;
+          esac
+          umask 077
+          dir="$RUNNER_TEMP/deploy-ssh"
+          mkdir "$dir"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$dir/key"
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          printf '%s\n' \
+            'Host deploy' \
+            "  HostName $DEPLOY_SSH_HOST" \
+            "  Port $DEPLOY_SSH_PORT" \
+            "  User $DEPLOY_SSH_USER" \
+            "  IdentityFile $dir/key" \
+            '  IdentitiesOnly yes' \
+            "  UserKnownHostsFile $dir/known_hosts" \
+            '  GlobalKnownHostsFile /dev/null' \
+            '  StrictHostKeyChecking yes' \
+            '  BatchMode yes' \
+            '  ConnectTimeout 20' \
+            '  ServerAliveInterval 15' \
+            '  ServerAliveCountMax 4' \
+            > "$dir/config"
+          echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
+
+      - name: Upload the archive, server.sh and the checksums
+        id: upload
+        run: |
+          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
+          ssh -F "$SSH_CONFIG" deploy "mkdir -p '$remote'"
+          scp -F "$SSH_CONFIG" "release/$RELEASE_ID.tar.gz" release/server.sh release/checksums.sha256 "deploy:$remote/"
+
+      - name: Prepare the release (checksums, unpack, doctor, migrations; the site isn't touched)
+        id: prepare
+        run: |
+          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
+          ssh -F "$SSH_CONFIG" deploy "cd '$remote' && sha256sum -c checksums.sha256 && GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' sh server.sh prepare '$SERVER_ENV' '$RELEASE_ID'"
+
+      - name: Switch to the new release (the point after which a failure rolls back)
+        id: switch
+        run: |
+          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
+          output=$(ssh -F "$SSH_CONFIG" deploy "sh '$remote/server.sh' switch '$SERVER_ENV' '$RELEASE_ID'")
+          old_target=$(printf '%s\n' "$output" | tail -n 1)
+          if ! [[ $old_target =~ ^releases/[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::The switch printed no previous release to go back to. Check the server by hand."
+            exit 1
+          fi
+          echo "old_target=$old_target" >> "$GITHUB_OUTPUT"
+
+      - name: Wait until the new release is the one answering
+        id: poll
+        run: node scripts/deploy/check-deploy.mjs poll "$RELEASE_ID"
+
+      - name: Check the site, the admin, CORS, cookies and the certificate path
+        id: verify
+        run: node scripts/deploy/check-deploy.mjs verify "$RELEASE_ID" --env "$ENVIRONMENT"
+
+      - name: Switch back to the previous release
+        id: rollback
+        if: (failure() || cancelled()) && steps.switch.outcome == 'success'
+        timeout-minutes: 3
+        env:
+          OLD_TARGET: ${{ steps.switch.outputs.old_target }}
+        run: |
+          if ! [[ $OLD_TARGET =~ ^releases/[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::No previous release to go back to."
+            exit 1
+          fi
+          ssh -F "$SSH_CONFIG" deploy "sh -s -- '$SERVER_ENV' '$OLD_TARGET'" < scripts/deploy/rollback.sh
+
+      - name: Wait until the failed release stops answering
+        id: gone
+        if: (failure() || cancelled()) && steps.rollback.outcome == 'success'
+        timeout-minutes: 5
+        run: node scripts/deploy/check-deploy.mjs poll-gone "$RELEASE_ID"
+
+      - name: Tidy the server (old releases, the upload, the lock)
+        id: finish
+        if: always() && steps.ssh.outcome == 'success'
+        run: |
+          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
+          ssh -F "$SSH_CONFIG" deploy "GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' sh '$remote/server.sh' finish '$SERVER_ENV' '$RELEASE_ID'"
+
+      - name: Delete the SSH key
+        id: cleanup
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/deploy-ssh"

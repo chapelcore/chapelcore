@@ -12,6 +12,12 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Deploy workflow** (`.github/workflows/deploy.yml`, iteration 1.9): a push to `staging` deploys test and a
+  push to `main` deploys production (after approval); a branch run by hand deploys only from those two. A
+  build job with no secrets makes the release archive; a deploy job with the environment's SSH secrets uploads
+  it, runs `server.sh prepare` and `switch`, waits until `/health` reports the new release id, verifies the
+  frontends, and switches back to the previous release when a later step fails or the run is canceled. It
+  needs five environment secrets (`DEPLOY_SSH_HOST`, `_PORT`, `_USER`, `_KEY`, `_KNOWN_HOSTS`) and no variables
 - **Deploy check** (`scripts/deploy/check-deploy.mjs`, iteration 1.9): what the deploy job runs from outside the
   server after the switch, with `CHAPELCORE_API_BASE` and `CHAPELCORE_SITE_URL`. `poll <id>` waits (every 5
   seconds, up to 3 minutes) until `{apiBase}/health` answers 200 with that release id; `poll-gone <id>` waits
