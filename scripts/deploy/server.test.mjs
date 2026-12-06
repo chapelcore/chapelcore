@@ -1105,7 +1105,10 @@ test('switch: records the release it replaced in the lock, and finish keeps it h
   ok(server(w, ['finish', 'test', ID]));
   const kept = names(join(w.base, 'releases'));
   assert.ok(kept.includes(old), 'the release the deploy replaced was removed');
-  assert.deepEqual(kept, ['placeholder', ...[3, 4, 5, 6].map(releaseId), old, ID].sort());
+  assert.deepEqual(
+    kept,
+    ['placeholder', ...[3, 4, 5, 6].map((day) => releaseId(day)), old, ID].sort(),
+  );
   assert.equal(
     existsSync(join(w.base, '.deploy.lock')),
     false,
@@ -1123,7 +1126,7 @@ test('switch: leaves a lock held by another release without a record', (t) => {
 
 test('finish: a record in the lock that is not a plain releases/<name> protects nothing and breaks nothing', (t) => {
   const w = world(t);
-  const ids = [1, 2, 3, 4, 5, 6, 7].map(releaseId);
+  const ids = [1, 2, 3, 4, 5, 6, 7].map((day) => releaseId(day));
   for (const id of ids) {
     seed(w, id);
   }

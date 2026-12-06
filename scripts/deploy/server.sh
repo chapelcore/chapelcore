@@ -18,8 +18,9 @@
 #                       is a `releases/<name>` link that rollback.sh can restore.
 #                       Stdout carries only that old target.
 #   finish <env> <id>   remove incoming/<id> and, when this run holds the lock and no
-#                       prepare of it is still alive, keep the newest 5 releases and free
-#                       the lock. Safe to run after any failure.
+#                       prepare of it is still alive, keep the newest 5 releases (and the
+#                       one `switch` replaced) and free the lock. Safe to run after any
+#                       failure, and it can be sent as a script: sh -s -- finish <env> <id>.
 #
 # <env> is test or prod: the folder under ~/chapelcore/. Nothing outside it is touched.
 # A run that is killed, not failed, leaves releases/<id> without its `.prepared` marker: a
@@ -186,6 +187,12 @@ switch() {
   rollback_target "$old" || die "current points at '$old', which rollback.sh could not restore (it must be releases/<name>): fix the link first"
   # Before the switch, so the caller has it even if the connection drops right after.
   printf '%s\n' "$old"
+  # The release being replaced is what a rollback goes back to, so finish must not prune it,
+  # however many newer releases are failed ones. Only this deploy's lock may hold the record.
+  read_holder
+  if [ "$holder_id" = "$id" ] && [ "$holder_run" = "run=$run_token" ]; then
+    printf '%s\n' "$old" > "$lock/previous" || say "could not record $old in the lock"
+  fi
   cd "$base" > /dev/null
   ln -sfn "releases/$id" current.next
   mv -T current.next current
@@ -193,8 +200,9 @@ switch() {
 }
 
 # Keep the newest 5 release folders (the ones named like an id), and never the folder
-# `current` points at or the one just older than it. Other names stay. When `current` is not
-# a plain releases/<name> link, nothing is removed.
+# `current` points at, the one just older than it, or the one this deploy's switch replaced
+# (recorded in the lock). Other names stay. When `current` is not a plain releases/<name>
+# link, nothing is removed.
 prune() {
   old=$(readlink "$base/current" 2> /dev/null) || old=
   if ! rollback_target "$old"; then
@@ -202,6 +210,14 @@ prune() {
     return 0
   fi
   current_name=${old#releases/}
+  previous_name=
+  recorded=
+  if [ -f "$lock/previous" ]; then
+    read -r recorded < "$lock/previous" || true
+  fi
+  if [ -n "$recorded" ] && rollback_target "$recorded"; then
+    previous_name=${recorded#releases/}
+  fi
   set -f
   names=$(ls -1 "$releases" | sort -r)
   count=0
@@ -216,6 +232,9 @@ prune() {
     if [ "$name" = "$current_name" ]; then
       protected=1
       after_current=1
+    fi
+    if [ "$name" = "$previous_name" ]; then
+      protected=1
     fi
     if [ "$count" -le 5 ] || [ "$protected" -eq 1 ]; then
       continue
@@ -249,7 +268,7 @@ finish() {
       remove_tree "$partial"
     fi
   done
-  rm -f "$lock/holder"
+  rm -f "$lock/holder" "$lock/previous"
   rmdir "$lock"
   say "finished $id"
 }

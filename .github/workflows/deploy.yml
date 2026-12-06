@@ -6,7 +6,7 @@
 # How it connects: `build` runs scripts/deploy/build-release.mjs and check-archive.mjs;
 # `deploy` uploads the archive with server.sh and checksums.sha256, runs server.sh's
 # prepare, switch and finish over SSH, and asks scripts/deploy/check-deploy.mjs whether the
-# new release is the one serving. When the switch worked and a later step fails or the job
+# new release is the one serving. When the switch was attempted and a later step fails or the job
 # is canceled, scripts/deploy/rollback.sh points `current` back. The GitHub environments
 # `test` and `production` hold the SSH secrets; production waits for an approval.
 # deploy-workflow.test.mjs checks the properties this file must keep.
@@ -19,6 +19,14 @@ on:
 
 permissions:
   contents: read
+
+# One deploy of an environment at a time, started in the order of the pushes: a push that
+# arrives while a run is going waits, and a newer waiting push replaces an older one. This is
+# on the whole workflow, not the deploy job, so a slow older build can't deploy after a
+# newer one.
+concurrency:
+  group: deploy-${{ github.ref == 'refs/heads/main' && 'production' || 'test' }}
+  cancel-in-progress: false
 
 defaults:
   run:
@@ -124,9 +132,6 @@ jobs:
     environment:
       name: ${{ needs.build.outputs.environment }}
       url: ${{ needs.build.outputs.site_url }}
-    concurrency:
-      group: deploy-${{ needs.build.outputs.environment }}
-      cancel-in-progress: false
     env:
       ENVIRONMENT: ${{ needs.build.outputs.environment }}
       SERVER_ENV: ${{ needs.build.outputs.server_env }}
@@ -155,6 +160,13 @@ jobs:
         env:
           EXPECTED_SHA256: ${{ needs.build.outputs.checksums_sha256 }}
         run: |
+          case "$ENVIRONMENT:$SERVER_ENV" in
+            production:prod | test:test) ;;
+            *)
+              echo "::error::The environment and the server folder don't belong together."
+              exit 1
+              ;;
+          esac
           if ! [[ $RELEASE_ID =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$ ]]; then
             echo "::error::The build job's release id is not a release id."
             exit 1
@@ -226,17 +238,22 @@ jobs:
           remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
           ssh -F "$SSH_CONFIG" deploy "cd '$remote' && sha256sum -c checksums.sha256 && GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' sh server.sh prepare '$SERVER_ENV' '$RELEASE_ID'"
 
-      - name: Switch to the new release (the point after which a failure rolls back)
-        id: switch
+      - name: Read the release that is serving now (what a rollback goes back to)
+        id: current
         run: |
-          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
-          output=$(ssh -F "$SSH_CONFIG" deploy "sh '$remote/server.sh' switch '$SERVER_ENV' '$RELEASE_ID'")
+          output=$(ssh -F "$SSH_CONFIG" deploy "readlink 'chapelcore/$SERVER_ENV/current'")
           old_target=$(printf '%s\n' "$output" | tail -n 1)
           if ! [[ $old_target =~ ^releases/[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]]; then
-            echo "::error::The switch printed no previous release to go back to. Check the server by hand."
+            echo "::error::The server's current release is not a plain releases/<name> link, so there would be nothing to go back to. Nothing was switched."
             exit 1
           fi
           echo "old_target=$old_target" >> "$GITHUB_OUTPUT"
+
+      - name: Switch to the new release (a rollback is possible from here on)
+        id: switch
+        run: |
+          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
+          ssh -F "$SSH_CONFIG" deploy "sh '$remote/server.sh' switch '$SERVER_ENV' '$RELEASE_ID'"
 
       - name: Wait until the new release is the one answering
         id: poll
@@ -248,10 +265,10 @@ jobs:
 
       - name: Switch back to the previous release
         id: rollback
-        if: (failure() || cancelled()) && steps.switch.outcome == 'success'
+        if: (failure() || cancelled()) && steps.prepare.outcome == 'success' && steps.switch.outcome != 'skipped'
         timeout-minutes: 3
         env:
-          OLD_TARGET: ${{ steps.switch.outputs.old_target }}
+          OLD_TARGET: ${{ steps.current.outputs.old_target }}
         run: |
           if ! [[ $OLD_TARGET =~ ^releases/[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]]; then
             echo "::error::No previous release to go back to."
@@ -269,8 +286,7 @@ jobs:
         id: finish
         if: always() && steps.ssh.outcome == 'success'
         run: |
-          remote="chapelcore/$SERVER_ENV/incoming/$RELEASE_ID"
-          ssh -F "$SSH_CONFIG" deploy "GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' sh '$remote/server.sh' finish '$SERVER_ENV' '$RELEASE_ID'"
+          ssh -F "$SSH_CONFIG" deploy "GITHUB_RUN_ID='$GITHUB_RUN_ID' GITHUB_RUN_ATTEMPT='$GITHUB_RUN_ATTEMPT' sh -s -- finish '$SERVER_ENV' '$RELEASE_ID'" < scripts/deploy/server.sh
 
       - name: Delete the SSH key
         id: cleanup

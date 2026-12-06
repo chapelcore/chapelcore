@@ -96,8 +96,9 @@ Keys left the file unchanged, but **Deauthorize, then Authorize again** rewrote 
    ```bash
    grep -n 'chapelcore-deploy' ~/.ssh/authorized_keys | cut -d' ' -f1
    ```
-3. Check the key still runs a command (`ssh … true` succeeds). With `restrict`, a request for a
-   terminal is refused (seen in the 2026-12-04 spike); step 2 is the check to rely on.
+3. Check the key still runs a command (`ssh … true` succeeds) and still copies a file (`scp` a
+   small file to the server and delete it; the deploy uploads with `scp`). With `restrict`, a
+   request for a terminal is refused (seen in the 2026-12-04 spike); step 2 is the check to rely on.
 
 Nothing in the pipeline can enforce this, so `restrict` is defense in depth, not a guarantee.
 
