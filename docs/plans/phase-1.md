@@ -726,19 +726,36 @@ longer answers, whatever the status.
 
 **`scripts/deploy/check-deploy.mjs`** (deploy job; Node built-ins only)
 
-- **`poll <id>`** waits until `release == <id>` with HTTP 200, checking every 5 s for up to 3
-  minutes.
-- **`poll-gone <id>`** waits until `<id>` no longer answers.
-- **`verify <id>`** checks:
-  - `{site}/admin/RELEASE` (and `{site}/RELEASE` on test) is `<id>`. The page `{site}/admin/` is
-    200, and its inline Nuxt config holds this environment's `apiBase` (R22).
-  - A CORS preflight from the site's origin is allowed, with exactly that origin. One from
-    `https://example.com` gets no `Access-Control-Allow-Origin`.
-  - No API response sets a cookie. Sessions arrive in Phase 3, and the host-only cookie test
-    comes with them.
-  - `/.well-known/chapelcore-check.txt` answers 200 through each document root (R34).
+Run as `node scripts/deploy/check-deploy.mjs <command> <id>`. It reads `CHAPELCORE_API_BASE` (all
+commands) and `CHAPELCORE_SITE_URL` (`verify`), and exits 0 when it passes, 1 when a check fails and 2
+for a wrong call (nothing is requested): an unknown command or id, a flag the command doesn't take or
+that is repeated, or an address that isn't `http(s)`, holds a user name or password, or (for `verify`)
+has a path, since the check files are looked up at the address's root and the `/api` route layout
+isn't supported. Its requests don't follow redirects and each gives up after 10 seconds. Text that came
+from a server is quoted before it is printed, with `#` escaped, so it can't form a workflow command
+(`::…` at the start of a line, or `##[…]`) in the log.
+
+- **`poll <id>`** waits until `{apiBase}/health` answers 200 with `release == <id>`, trying every 5 s
+  and giving up after 3 minutes, plus the last try's 10 seconds at most (`--interval-ms` and
+  `--timeout-ms` change both). The old id, a 5xx, an answer
+  that isn't a health response, a dropped connection and a 503 that carries the new id all count as "not
+  yet".
+- **`poll-gone <id>`** waits until an answer arrives that doesn't report `<id>`, whatever its status (the
+  placeholder's 503 qualifies). A dropped connection doesn't, because it proves nothing about which
+  release would answer next.
+- **`verify <id> --env test|production`** runs every check and lists all that fail:
+  - `{site}/admin/RELEASE` (and `{site}/RELEASE` on test) is `<id>`. `{site}/admin/` is 200, and its
+    inline Nuxt config holds this environment's `apiBase` exactly (R22).
+  - A CORS preflight from the site's origin is answered 2xx with `Access-Control-Allow-Origin` equal to
+    that origin. One from `https://example.com` must not get `*` or `https://example.com` back
+    (with one allowed origin Laravel sends that origin to every caller, and a browser rejects it for any
+    other page).
+  - No API response it saw sets a cookie (the message names the request, never the cookie). Sessions
+    arrive in Phase 3, and the host-only cookie test comes with them.
+  - `/.well-known/chapelcore-check.txt` answers 200 through the API's document root and, on test, the
+    site's (R34). On production the site root is the old site's `public_html`, which isn't ours.
   - On test: `X-Robots-Tag: noindex` on the site and the admin.
-  - On production: `https://libbynaz.org/` is 200 and isn't a ChapelCore page (R7).
+  - On production: `https://libbynaz.org/` is 200 and doesn't mention ChapelCore (R7).
 
 **`.github/workflows/deploy.yml`**
 

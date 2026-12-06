@@ -12,6 +12,14 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Deploy check** (`scripts/deploy/check-deploy.mjs`, iteration 1.9): what the deploy job runs from outside the
+  server after the switch, with `CHAPELCORE_API_BASE` and `CHAPELCORE_SITE_URL`. `poll <id>` waits (every 5
+  seconds, up to 3 minutes) until `{apiBase}/health` answers 200 with that release id; `poll-gone <id>` waits
+  until an answer no longer reports it; `verify <id> --env test|production` lists everything wrong: the
+  frontends' `RELEASE` files, the admin's `apiBase`, CORS (the site origin allowed, `https://example.com` not
+  allowed back),
+  any cookie, the `.well-known` check file, `noindex` on test, and the old site on production. It exits 0 when
+  everything passes, 1 when a check fails and 2 for a wrong call
 - **Server deploy scripts** (`scripts/deploy/server.sh`, `rollback.sh`, iteration 1.9): the host-side steps of
   a deploy. `server.sh prepare <env> <id>` takes a lock, unpacks the archive into `releases/<id>`, links
   `shared/` (`.env`, `storage`, `.well-known`), runs `chapelcore:doctor` and then `migrate --force` from the
