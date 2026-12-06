@@ -209,6 +209,11 @@ test('only the deploy job has an environment, and only its ssh step reads secret
     readers.map((s) => field(s, 'id')),
     ['ssh'],
   );
+  // Not one mention of `secrets` anywhere else: a job-level or workflow-level `env:`, or
+  // toJSON(secrets), would hand the key to every step.
+  const sshStep = stepById(jobs, 'deploy', 'ssh');
+  const mentions = (lines) => lines.filter((line) => /\bsecrets\b/.test(line));
+  assert.deepEqual(mentions(text.split('\n')), mentions(sshStep.lines));
   const names = [...text.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(names)].sort(), [
     'DEPLOY_SSH_HOST',
@@ -219,13 +224,18 @@ test('only the deploy job has an environment, and only its ssh step reads secret
   ]);
 });
 
-test('deploys of one environment queue; a running deploy is never canceled', () => {
-  const { jobs } = load();
-  const lines = jobs.deploy.lines.join('\n');
+test('runs of one environment queue as a whole, so the newest push is deployed last; a running deploy is never canceled', () => {
+  const { jobs, text } = load();
   assert.match(
-    lines,
-    /concurrency:\n {6}group: deploy-\$\{\{ needs\.build\.outputs\.environment \}\}\n {6}cancel-in-progress: false/,
+    text,
+    /^concurrency:\n {2}group: deploy-\$\{\{ github\.ref == 'refs\/heads\/main' && 'production' \|\| 'test' \}\}\n {2}cancel-in-progress: false\n/m,
   );
+  for (const job of Object.values(jobs)) {
+    assert.ok(
+      !job.lines.some((line) => /^ {4}concurrency:/.test(line)),
+      `${job.name} has its own concurrency`,
+    );
+  }
 });
 
 test('no run step puts a ${{ }} value in its script, and none traces its commands', () => {
@@ -283,7 +293,7 @@ test('the artifact the build uploads is the one the deploy downloads', () => {
   );
 });
 
-test('the deploy job runs in order: check, key, upload, prepare, switch, poll, verify, rollback, tidy, key removal', () => {
+test('the deploy job runs in order: check, key, upload, prepare, read current, switch, poll, verify, rollback, tidy, key removal', () => {
   const { jobs } = load();
   const ids = jobs.deploy.steps.map((s) => field(s, 'id')).filter(Boolean);
   assert.deepEqual(ids, [
@@ -291,6 +301,7 @@ test('the deploy job runs in order: check, key, upload, prepare, switch, poll, v
     'ssh',
     'upload',
     'prepare',
+    'current',
     'switch',
     'poll',
     'verify',
@@ -301,23 +312,27 @@ test('the deploy job runs in order: check, key, upload, prepare, switch, poll, v
   ]);
   const has = (id, pattern) => assert.match(script(stepById(jobs, 'deploy', id)), pattern, id);
   has('prepare', /server\.sh prepare/);
+  has('current', /readlink 'chapelcore\/\$SERVER_ENV\/current'/);
   has('switch', /server\.sh' switch/);
   has('poll', /check-deploy\.mjs poll "\$RELEASE_ID"/);
   has('verify', /check-deploy\.mjs verify "\$RELEASE_ID" --env "\$ENVIRONMENT"/);
   has('rollback', /rollback\.sh/);
   has('gone', /check-deploy\.mjs poll-gone "\$RELEASE_ID"/);
-  has('finish', /server\.sh' finish/);
+  has('finish', /sh -s -- finish .* < scripts\/deploy\/server\.sh/);
   has('cleanup', /rm -rf "\$RUNNER_TEMP\/deploy-ssh"/);
 });
 
-test('the rollback runs after a failure or a cancel, once the switch has succeeded; the tidy-up and key removal always run', () => {
+test('the rollback runs after a failure or a cancel once the switch was attempted, even if it did not finish; the tidy-up and key removal always run', () => {
   const { jobs } = load();
   const ifOf = (id) => field(stepById(jobs, 'deploy', id), 'if');
-  assert.equal(ifOf('rollback'), "(failure() || cancelled()) && steps.switch.outcome == 'success'");
+  assert.equal(
+    ifOf('rollback'),
+    "(failure() || cancelled()) && steps.prepare.outcome == 'success' && steps.switch.outcome != 'skipped'",
+  );
   assert.equal(ifOf('gone'), "(failure() || cancelled()) && steps.rollback.outcome == 'success'");
   assert.equal(ifOf('finish'), "always() && steps.ssh.outcome == 'success'");
   assert.equal(ifOf('cleanup'), 'always()');
-  for (const id of ['files', 'ssh', 'upload', 'prepare', 'switch', 'poll', 'verify']) {
+  for (const id of ['files', 'ssh', 'upload', 'prepare', 'current', 'switch', 'poll', 'verify']) {
     assert.equal(ifOf(id), undefined, `${id} must run only while everything before it passed`);
   }
 });
@@ -400,12 +415,19 @@ function artifact(box, { id = ID } = {}) {
   return { dir, expected: own.stdout.split(' ')[0] };
 }
 
+const PAIR = { ENVIRONMENT: 'test', SERVER_ENV: 'test' };
+
 test('files: passes when the folder holds exactly the three files and every checksum matches', (t) => {
   const { jobs } = load();
   const source = script(stepById(jobs, 'deploy', 'files'));
   const box = sandbox(t);
   const { dir, expected } = artifact(box);
-  const result = runScript(box, source, { RELEASE_ID: ID, EXPECTED_SHA256: expected }, dir);
+  const result = runScript(
+    box,
+    source,
+    { ...PAIR, RELEASE_ID: ID, EXPECTED_SHA256: expected },
+    dir,
+  );
   assert.equal(result.status, 0, result.stderr + result.stdout);
 });
 
@@ -419,7 +441,7 @@ test('files: stops on a changed archive, a changed checksum file, a missing or e
     const result = runScript(
       box,
       source,
-      { RELEASE_ID: ID, EXPECTED_SHA256: art.expected, ...env },
+      { ...PAIR, RELEASE_ID: ID, EXPECTED_SHA256: art.expected, ...env },
       art.dir,
     );
     assert.notEqual(result.status, 0, label);
@@ -433,6 +455,33 @@ test('files: stops on a changed archive, a changed checksum file, a missing or e
   fails('no checksum reported', null, { EXPECTED_SHA256: '' });
   fails('server.sh missing', (dir) => rmSync(join(dir, 'server.sh')));
   fails('an extra file', (dir) => writeFileSync(join(dir, 'extra.sh'), 'x'));
+  for (const [environment, serverEnv] of [
+    ['production', 'test'],
+    ['test', 'prod'],
+    ['production', ''],
+    ['', 'test'],
+    ['test', 'test/../prod'],
+    ['staging', 'test'],
+  ]) {
+    fails(`environment "${environment}" with folder "${serverEnv}"`, null, {
+      ENVIRONMENT: environment,
+      SERVER_ENV: serverEnv,
+    });
+  }
+  const production = sandbox(t);
+  const art = artifact(production);
+  const accepted = runScript(
+    production,
+    source,
+    {
+      ENVIRONMENT: 'production',
+      SERVER_ENV: 'prod',
+      RELEASE_ID: ID,
+      EXPECTED_SHA256: art.expected,
+    },
+    art.dir,
+  );
+  assert.equal(accepted.status, 0, accepted.stderr + accepted.stdout);
   for (const id of [
     '../escape',
     '20261210T181500Z-A32ECE2F1C3B',
@@ -525,7 +574,7 @@ test('upload: makes the incoming folder and copies exactly the three files into 
   ]);
 });
 
-test('prepare and finish: run server.sh from the uploaded folder with the run and attempt that hold the lock', (t) => {
+test('prepare runs the uploaded server.sh, and finish runs the checked-out one, both with the run and attempt that hold the lock', (t) => {
   const { jobs } = load();
   const remote = `chapelcore/test/incoming/${ID}`;
   const ids = "GITHUB_RUN_ID='123456' GITHUB_RUN_ATTEMPT='2'";
@@ -542,19 +591,24 @@ test('prepare and finish: run server.sh from the uploaded folder with the run an
     `cd '${remote}' && sha256sum -c checksums.sha256 && ${ids} sh server.sh prepare 'test' '${ID}'`,
   ]);
 
+  // finish must not depend on the upload: it may be missing, cut short or just have failed its checksum.
   const finish = sandbox(t);
-  assert.equal(runScript(finish, script(stepById(jobs, 'deploy', 'finish')), DEPLOY_ENV).status, 0);
+  assert.equal(
+    runScript(finish, script(stepById(jobs, 'deploy', 'finish')), DEPLOY_ENV, ROOT).status,
+    0,
+  );
   assert.deepEqual(finish.args('ssh'), [
     '-F',
     '/ssh-config',
     'deploy',
-    `${ids} sh '${remote}/server.sh' finish 'test' '${ID}'`,
+    `${ids} sh -s -- finish 'test' '${ID}'`,
   ]);
+  assert.equal(finish.stdin('ssh'), readFileSync(join(ROOT, 'scripts/deploy/server.sh'), 'utf8'));
 });
 
-test('switch: keeps the last line the server printed as the release to go back to', (t) => {
+test('current: reads where current points before anything changes, and keeps the last line printed', (t) => {
   const { jobs } = load();
-  const source = script(stepById(jobs, 'deploy', 'switch'));
+  const source = script(stepById(jobs, 'deploy', 'current'));
   const box = sandbox(t);
   const result = runScript(box, source, {
     ...DEPLOY_ENV,
@@ -566,13 +620,13 @@ test('switch: keeps the last line the server printed as the release to go back t
     '-F',
     '/ssh-config',
     'deploy',
-    `sh 'chapelcore/test/incoming/${ID}/server.sh' switch 'test' '${ID}'`,
+    "readlink 'chapelcore/test/current'",
   ]);
 });
 
-test('switch: accepts the placeholder and refuses anything that is not a plain release folder', (t) => {
+test('current: accepts the placeholder and refuses anything that is not a plain release folder, so nothing is switched', (t) => {
   const { jobs } = load();
-  const source = script(stepById(jobs, 'deploy', 'switch'));
+  const source = script(stepById(jobs, 'deploy', 'current'));
   const ok = sandbox(t);
   assert.equal(
     runScript(ok, source, { ...DEPLOY_ENV, STUB_SSH_OUTPUT: 'releases/placeholder\n' }).status,
@@ -598,16 +652,32 @@ test('switch: accepts the placeholder and refuses anything that is not a plain r
   }
 });
 
-test('switch: a failed ssh fails the step, so no rollback is attempted', (t) => {
+test('current: a failed ssh fails the step', (t) => {
   const { jobs } = load();
   const box = sandbox(t);
-  const result = runScript(box, script(stepById(jobs, 'deploy', 'switch')), {
+  const result = runScript(box, script(stepById(jobs, 'deploy', 'current')), {
     ...DEPLOY_ENV,
     STUB_SSH_OUTPUT: `${OLD}\n`,
     STUB_SSH_STATUS: '255',
   });
   assert.notEqual(result.status, 0);
+});
+
+test('switch: runs the uploaded server.sh and reads nothing from its answer', (t) => {
+  const { jobs } = load();
+  const source = script(stepById(jobs, 'deploy', 'switch'));
+  const box = sandbox(t);
+  const result = runScript(box, source, { ...DEPLOY_ENV, STUB_SSH_OUTPUT: 'anything\n' });
+  assert.equal(result.status, 0, result.stderr);
   assert.equal(outputs(box).old_target, undefined);
+  assert.deepEqual(box.args('ssh'), [
+    '-F',
+    '/ssh-config',
+    'deploy',
+    `sh 'chapelcore/test/incoming/${ID}/server.sh' switch 'test' '${ID}'`,
+  ]);
+  const failed = sandbox(t);
+  assert.notEqual(runScript(failed, source, { ...DEPLOY_ENV, STUB_SSH_STATUS: '255' }).status, 0);
 });
 
 test('rollback: sends rollback.sh to the server with the environment and the old target', (t) => {
