@@ -177,10 +177,21 @@ final class HealthTest extends TestCase
         $this->assertCheck($response, 'scheduler', 'degraded', 'Scheduled tasks have not run recently');
     }
 
-    public function test_health_is_degraded_when_the_heartbeat_is_older_than_five_minutes(): void
+    public function test_health_is_ok_when_the_heartbeat_is_one_cron_run_late(): void
     {
         $this->recordHeartbeat();
-        $this->fixClockAt('2026-11-03T18:05:01Z');
+        $this->fixClockAt('2026-11-03T18:09:59Z');
+
+        $response = $this->get('/health');
+
+        $this->assertHealthResponse($response, 200, 'ok');
+        $this->assertCheck($response, 'scheduler', 'ok', null);
+    }
+
+    public function test_health_is_degraded_when_the_heartbeat_is_older_than_ten_minutes(): void
+    {
+        $this->recordHeartbeat();
+        $this->fixClockAt('2026-11-03T18:10:01Z');
 
         $response = $this->get('/health');
 
