@@ -4,7 +4,7 @@
  * HeartbeatCommandTest.php — `php artisan chapelcore:heartbeat` records when cron last
  * ran.
  *
- * Why: cron runs it every minute (phase-1 §10), and the scheduler health check reads
+ * Why: cron runs it every 5 minutes (phase-1 §10), and the scheduler health check reads
  * the time it writes (E1: a file in storage/, so a database outage doesn't also fail
  * the scheduler check). It prints nothing when it works, so cron sends no mail, and
  * exits 1 with a message when it can't write.

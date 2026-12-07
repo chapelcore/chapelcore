@@ -3,7 +3,7 @@
 /**
  * SchedulerHeartbeatProbe.php — the doctor's `scheduler.heartbeat` check.
  *
- * Why: the same rule as the public `scheduler` health check, a heartbeat in the last 5
+ * Why: the same rule as the public `scheduler` health check, a heartbeat in the last 10
  * minutes (DOMAIN-MODEL §5.8), but the doctor says when the last one was and points to
  * the cron line that is usually the problem. No heartbeat yet (a first deploy) is
  * degraded, so it never blocks a deploy.
@@ -49,6 +49,6 @@ final readonly class SchedulerHeartbeatProbe implements DoctorProbe
 
         return $status === Status::Ok
             ? new DoctorCheck($this->name(), Status::Ok, $at, null)
-            : new DoctorCheck($this->name(), $status, "{$at}, more than 5 minutes ago", self::FIX);
+            : new DoctorCheck($this->name(), $status, "{$at}, more than 10 minutes ago", self::FIX);
     }
 }

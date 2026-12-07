@@ -3,7 +3,8 @@
 /**
  * SchedulerProbe.php — the `scheduler` health check (DOMAIN-MODEL 0.4 §4).
  *
- * Why: cron runs the heartbeat every minute. A heartbeat at most 5 minutes old is ok;
+ * Why: the host's cron runs the heartbeat every 5 minutes (the shortest it allows). A heartbeat
+ * at most 10 minutes old is ok, so one run that is late or missed doesn't show;
  * an older one, or none at all, means scheduled work has stopped, so the check is
  * degraded (the site still works, so this isn't down). A heartbeat slightly in the
  * future (cron's clock a little ahead of the web server's) counts as fresh.
@@ -25,7 +26,7 @@ final readonly class SchedulerProbe implements HealthProbe
 {
     public const string NAME = 'scheduler';
 
-    public const int MAX_AGE_SECONDS = 300;
+    public const int MAX_AGE_SECONDS = 600;
 
     public function __construct(
         private HeartbeatStore $heartbeats,

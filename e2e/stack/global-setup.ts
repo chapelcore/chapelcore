@@ -1,6 +1,6 @@
 // global-setup.ts — stand in for cron while the end-to-end tests run.
-// Why: on a real server cron records a scheduler heartbeat every minute, and /health says
-// "degraded" when the last one is more than 5 minutes old. prepare-api.mjs records one, but a
+// Why: on a real server cron records a scheduler heartbeat every 5 minutes, and /health says
+// "degraded" when the last one is more than 10 minutes old. prepare-api.mjs records one, but a
 // run started later (Playwright's --ui or --watch) would find it stale and every "ok" test
 // would fail for the wrong reason (phase-1.md §6.6).
 // How it connects: playwright.config.ts lists it as `globalSetup`. It records a heartbeat now
