@@ -98,7 +98,7 @@ to that base.
 - Deploys are **atomic**: GitHub Actions builds, uploads a new release directory over
   SSH, runs `php artisan migrate --force`, switches a `current` symlink, polls
   `{apiBase}/health` until it reports the new release's id, and rolls back if it doesn't.
-- Background work runs from **one cPanel cron entry** (every minute) that invokes
+- Background work runs from **one cPanel cron entry** (every 5 minutes, the shortest interval the host's cPanel allows) that invokes
   the ChapelCore scheduler. The scheduler decides what is actually due (see Phase 3, release 0.4.0).
 - Host facts (verified in the hosting session, 2026-10-10 to 2026-10-16; details in
   [docs/runbooks/hosting.md](docs/runbooks/hosting.md)): **PHP 8.5** on both the command line
@@ -403,7 +403,8 @@ Role checks are covered by e2e tests against the real API.
 
 **Scheduled tasks (system module; moved from Phase 6, ✅ D15)**
 
-- **Heartbeat vs schedule:** the single cPanel cron entry ticks every minute. That is
+- **Heartbeat vs schedule:** the single cPanel cron entry ticks every 5 minutes (the shortest
+  interval the host allows, phase-1 R49), so no task can be scheduled more finely than that. That is
   only the heartbeat. Each task's own schedule decides whether it runs on a tick.
 - Recurrence options (stored as data, defined in DOMAIN-MODEL):
   every N minutes/hours/days/weeks · N times per day/week · specific weekdays at a

@@ -174,7 +174,7 @@ subdomain (Libby) or at `/api` on the same domain; the layout is configuration
 lives outside `public_html`. TLS certificates are Let's Encrypt, renewed automatically by
 `acme.sh` from its own cron line (PLAN D18; the one exception to the single-cron rule until
 the Phase 3 scheduler exists). Background work runs from one cPanel cron entry (every
-minute) that invokes the ChapelCore scheduler. Secrets live only in server-side `.env`
+5 minutes) that invokes the ChapelCore scheduler. Secrets live only in server-side `.env`
 files and GitHub Actions secrets, never in git.
 
 ---
@@ -316,5 +316,5 @@ Do not document a command until it has been run successfully.
 | `composer audit --locked --working-dir=apps/api/laravel` | Known vulnerabilities in the Laravel API's Composer dependencies |
 | `php apps/api/laravel/artisan migrate` | Create or update the API's tables in the database named in its `.env` |
 | `php apps/api/laravel/artisan serve` | Run the API locally on `http://localhost:8000` |
-| `php apps/api/laravel/artisan chapelcore:heartbeat` | Record a scheduler heartbeat (cron runs this every minute on the server) |
+| `php apps/api/laravel/artisan chapelcore:heartbeat` | Record a scheduler heartbeat (cron runs this every 5 minutes on the server) |
 | `php apps/api/laravel/artisan chapelcore:doctor` | Check this server and print a fix for each problem; exits 1 when any check is `down` |

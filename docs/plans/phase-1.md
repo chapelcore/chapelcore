@@ -156,7 +156,7 @@ Objects already in DOMAIN-MODEL §4 that Phase 1 implements: `Envelope<T>`,
 | Reference code format | 8 characters from Crockford Base32 (no I, L, O, U), always written as `XXXX-XXXX`, hyphen included. The same text in `meta.requestId`, the `X-Request-Id` header and the log entry. |
 | Phase 1 error codes | `BAD_REQUEST`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `VALIDATION_FAILED`, `PAYLOAD_TOO_LARGE`, `RATE_LIMITED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE` |
 | Health HTTP status | `200` when `ok` or `degraded`, `503` when `down` (the deploy check relies on this) |
-| Health check names | `database`, `scheduler` (cron heartbeat seen in the last 5 minutes), `storage` (writable) |
+| Health check names | `database`, `scheduler` (cron heartbeat seen in the last 10 minutes), `storage` (writable) |
 | Public health vs doctor | **Adjustment to D14:** the public `/health` only says *which* checks pass, with generic messages. The detailed doctor report (PHP extensions, paths, config) is **CLI-only** in Phase 1 and moves into the admin (signed-in) in Phase 3. Publishing server details on a public URL would help attackers. |
 
 ---
@@ -232,7 +232,7 @@ Laravel is wiring only: every rule lives in the PHP core (CLAUDE.md step 6).
   database ping on the default connection, the heartbeat file, and `StorageProbe` on
   `storage/`. A `down` result is HTTP 503 with the same `Envelope<HealthStatus>`, not an
   error envelope.
-- **Heartbeat:** `php artisan chapelcore:heartbeat` (cron, every minute) writes the time to
+- **Heartbeat:** `php artisan chapelcore:heartbeat` (cron, every 5 minutes) writes the time to
   a file in `storage/`, not the database, so a database outage doesn't also fail the
   `scheduler` check (E1).
 - **Client errors:** the raw body goes to the core's `ClientErrorReportParser`. An accepted
@@ -1057,7 +1057,7 @@ type the logic in checkpoint 1 only (§6.7); the rest is plumbing, scripts and t
 | 2 | `build-release.mjs`, the root `deploy:build` script, the archive check in `ci.yml`, their tests | — | `pnpm deploy:build --env test`; `tar -tvzf` the archive (modes, no links, no `.env`, no tests); unpack it and run `artisan --version` |
 | 3 | `server.sh`, the rollback commands, their tests | — | Run `prepare`, `switch`, the rollback and `finish` against a scratch folder; `ls -l` the links |
 | 4 | `check-deploy.mjs` and its tests | — | `poll` and `verify` against `artisan serve` and a local static server |
-| 5 | `deploy.yml`; your GitHub and server setup (§6.7); **your hand deploy to test**; then the first workflow deploy | — | Your `prepare` output; then the job log; `https://api.test.libbynaz.org/health` shows the release id; `https://test.libbynaz.org/admin` shows "All systems OK"; add the cron line, and the scheduler check turns ok within 2 minutes |
+| 5 | `deploy.yml`; your GitHub and server setup (§6.7); **your hand deploy to test**; then the first workflow deploy | — | Your `prepare` output; then the job log; `https://api.test.libbynaz.org/health` shows the release id; `https://test.libbynaz.org/admin` shows "All systems OK"; add the cron line, and the scheduler check turns ok within 5 minutes |
 | 6 | On test: the rollback demo (E6) and a canceled deploy after the switch. The doctor passes, and fails with its fix for `APP_URL=http://…`. "Test error reporting" gives a reference code you find with `grep` in `shared/storage/logs/`. Spike releases removed | — | The red job with the rollback in its log, and `/health` still answering the release before |
 | 7 | Docs: `docs/runbooks/release.md` (new: the manual deploy, rollback and lock (including: use "Re-run all jobs", never "Re-run failed jobs", after a deploy got past prepare), the `.env` template, what to do when the doctor or a migration fails); hosting.md §5, §8, §9; github-repository.md P1 ☑; the nine setup articles in `docs/help/setup/`; CLAUDE.md state and commands (`deploy:build`, once run); PLAN.md Phase 1 boxes; CHANGELOG; the 1.9 row. The feature-branch trigger and allowance are removed, and you check the environment's branch list (and remove `test`'s required reviewer, or keep it on purpose). PR ready | — | Full CI-equivalent run; read the articles on GitHub |
 
@@ -1164,7 +1164,7 @@ libbynaz.org/admin    public_html/admin → ~/chapelcore/prod/current/admin   (o
                       the rest of public_html untouched)
 test.libbynaz.org     document root → ~/chapelcore/test/current/web  (+ /admin through web/admin)
 api.test.libbynaz.org document root → ~/chapelcore/test/current/api/public
-cron (each env):  * * * * *  /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1
+cron (each env):  */5 * * * *  /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1
                   (schedule:run later; under cron `php` is the cgi-fcgi build, so the full path is needed)
 ```
 
@@ -1240,6 +1240,7 @@ the keys apart, not the environments (E7, [hosting.md §2](../runbooks/hosting.m
 | R46 | The doctor's certificate check can't reach the host's own names and reports `down`, blocking every deploy | ✅ **Spike passed 2026-12-04:** PHP on the host opens and verifies TLS to all four ChapelCore and site names |
 | R47 | Under cron, `php` is the `cgi-fcgi` build, not the command-line build, so the heartbeat line could fail or print HTTP headers | **Found in the spike 2026-12-04:** the cron line names `/usr/local/bin/php` by its full path, and the deploy script and doctor run from SSH, where an interactive shell's `php` is the right build (the first workflow deploy confirms it for a non-interactive `ssh host command`). That `/usr/local/bin/php` itself runs under cron is confirmed when test's first heartbeat arrives |
 | R48 | The host's MariaDB creates tables as MyISAM unless told otherwise, and MyISAM's 1,000-byte key limit rejects the cache table's `varchar(255)` primary key in utf8mb4 (migration error 1071) | ✅ **Found by the first hand deploy 2026-12-07** (`@@default_storage_engine` is `MyISAM` on MariaDB 11.4.13). `config/database.php` fixes the engine to `InnoDB`; `MigrationTest` checks every table. A table the failed run left behind is dropped by hand |
+| R49 | The host's cPanel lets a cron job run at most every 5 minutes (it offers "Once Per Five Minutes" as the shortest and rejects `*` or `*/1` in the minute box), while the plan assumed every minute and the `scheduler` check accepted a heartbeat up to 5 minutes old, so it would flap to `degraded` before every beat | ✅ **Found when adding test's cron line 2026-12-07.** The cron line is `*/5`; the check and the doctor accept a heartbeat up to 10 minutes old (DOMAIN-MODEL §4, 0.5 note), so one late run is still `ok`; the scheduled tasks of release 0.4.0 can't be finer than 5 minutes on this host (PLAN.md) |
 
 ---
 

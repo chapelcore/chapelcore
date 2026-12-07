@@ -314,9 +314,16 @@ shows new dates, and so does the `openssl s_client` command above.
 | Entry | Purpose | Status |
 |---|---|---|
 | acme.sh (above) | Certificate renewal | ✅ installed 2026-10-16 |
-| `* * * * * /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1` | ChapelCore heartbeat (later the scheduler), one per environment | ⏳ test: after its first deploy (iteration 1.9); production: iteration 1.10 |
+| `*/5 * * * * /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1` | ChapelCore heartbeat (later the scheduler), one per environment | ✅ test: added 2026-12-07; ⏳ production: iteration 1.10 |
 
 Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
+
+- **Every 5 minutes is the shortest the host allows.** The Common Settings list starts at "Once Per
+  Five Minutes", and the minute box rejects `*` and `*/1` ("You did not format the date and time
+  settings correctly"). Choose **Once Per Five Minutes** and put only the command in the Command box:
+  the preset fills the five schedule boxes, and a schedule pasted into the command makes cPanel
+  fail with "bad command". The health check and the doctor therefore accept a heartbeat up to 10
+  minutes old (DOMAIN-MODEL §4).
 
 - **Use `/usr/local/bin/php`, not `php`.** Under cron, `php` is the `cgi-fcgi` build (§3). That
   `/usr/local/bin/php` itself runs under cron is confirmed when the first scheduler heartbeat
