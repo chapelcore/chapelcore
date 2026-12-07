@@ -219,12 +219,17 @@ are the design.
 - **Headers through links** (checked 2026-12-04 with test files in a spike release): a
   `.htaccess` in the test site's `web/` folder applies to everything under `/admin` too, even
   though the admin's real files sit beside `web/` and are reached through the link
-  `web/admin → ../admin`; LiteSpeed picked the file up at once. Not yet tested: a path that
-  rewrites to `index.html` (the single-page fallback), and a `.htaccess` placed inside the link's
-  target. Checkpoint 5 of iteration 1.9 checks both with the real files.
-- **What is on the server now** (2026-12-04): `test/current → releases/spike-1`, with
-  `spike-1` and `spike-2`; `prod/current → releases/placeholder`. `shared/` doesn't exist on
-  either side yet.
+  `web/admin → ../admin`; LiteSpeed picked the file up at once. **With the real files**
+  (first deploy, 2026-12-07): `X-Robots-Tag: noindex` arrives on `/`, on `/admin/` and on a path
+  that doesn't exist (`/admin/anything-deep`). That path answers **404**: there is no fallback to
+  the admin's `index.html`, which is fine while the admin has one page. When the admin has routes
+  (Phase 3), its `.htaccess` needs a rewrite to `index.html` for paths that aren't files. Both
+  `web/.htaccess` and `admin/.htaccess` exist on test, so the header can't tell which one served
+  it.
+- **What is on the server now** (2026-12-07): `test/current` points at the first release made by
+  `server.sh` (made by hand), beside `spike-1` and `spike-2`, with `shared/` (`.env`,
+  `.well-known`, `storage/`); `prod/current → releases/placeholder`, and `prod/shared/` doesn't
+  exist yet.
 
 ## 6. Databases
 

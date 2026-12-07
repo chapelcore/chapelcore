@@ -696,9 +696,9 @@ through the release's own autoloader.
    test, `web/.htaccess` does too, and a `robots.txt` with `Disallow: /` goes into `web/` and
    `api/public/`. On test `web/.htaccess` will reach the admin through the `web/admin`
    link, as a test file's headers did on the host in the spike (2026-12-04); the admin's own
-   file is for production, which has no `web/`. Checkpoint 5 checks the headers on the host with the real files, including a path that
-   falls back to the page's `index.html` and a `.htaccess` inside the link's target (neither
-   was tested in the spike).
+   file is for production, which has no `web/`. The first deploy (2026-12-07) showed `noindex` on `/`, `/admin/` and a path that
+   doesn't exist; that path answers 404, because the host has no fallback to the admin's
+   `index.html`, which the one-page admin doesn't need yet (Phase 3 adds a rewrite).
 7. **The archive.** `tar --sort=name --owner=0 --group=0 --mode=u=rwX,go=rX`. Folders come out
    755, and files 644, or 755 where git marks them executable (only `artisan`). The script sets
    the modes itself before packing, whatever the tools left. There's no `--mtime`, so OPcache
