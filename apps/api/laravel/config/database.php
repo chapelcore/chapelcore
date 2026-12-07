@@ -3,7 +3,8 @@
 /**
  * database.php — fixes the MariaDB connection to utf8mb4.
  *
- * Why: CLAUDE.md security rules: utf8mb4 everywhere. The host's default is latin1, and
+ * Why: CLAUDE.md security rules: utf8mb4 everywhere. The host's default is latin1 (and its
+ * default engine MyISAM, so the engine is fixed to InnoDB here too), and
  * Laravel's own connection takes its character set from DB_CHARSET, so one wrong line
  * in .env would mangle names and emoji. Here the charset and collation are fixed, and
  * query values are kept out of error messages (AppServiceProvider does the same for every
@@ -38,7 +39,9 @@ return [
             // can be prayer text or personal data, and the message is logged (CLAUDE.md, Logging)
             'mask_bindings_in_exception_messages' => true,
             'strict' => true,
-            'engine' => null,
+            // fixed, not the server's default: the host's default is MyISAM, whose 1,000-byte key
+            // limit is too small for a `varchar(255)` key in utf8mb4 (the cache table's primary key)
+            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

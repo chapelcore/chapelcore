@@ -238,6 +238,12 @@ are the design.
   `shared/.env` on the server. Never into git, chat or CI logs.
 - Collation: phpMyAdmin → database → **Operations** → **Collation** → `utf8mb4_unicode_ci`
   → **Go**. Check it carefully: the neighboring entry (`utf8mb4_vietnamese_ci`) is easy to pick by mistake.
+- Storage engine: the host's default is **MyISAM**, which can't hold ChapelCore's keys in utf8mb4
+  (error 1071, "key was too long", checked 2026-12-07). Nothing to do by hand: the API's database
+  configuration makes every table with InnoDB. A table made before that, such as the `migrations`
+  table a failed first `migrate` leaves behind, must be dropped (`DROP TABLE migrations;` in
+  phpMyAdmin) so the next `migrate` makes it again. Check with `SHOW TABLE STATUS;`: the `Engine`
+  column says InnoDB.
 - Check users and privileges without passwords: `uapi Mysql list_databases`,
   `uapi Mysql get_privileges_on_database user=… database=…`
 

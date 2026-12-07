@@ -267,6 +267,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- **Tables are made with InnoDB** (`apps/api/laravel/config/database.php`): the connection's engine was the server's
+  default, and the host's default is MyISAM, whose 1,000-byte key limit rejected the cache table's
+  `varchar(255)` primary key in utf8mb4, so the first migration on the host failed (error 1071). A table a
+  failed first `migrate` left behind has to be dropped by hand; hosting.md §6 says how
 - npm dependencies: `minimatch` 11.0.10 for GHSA-3924-r96c-gp9w (a prototype key bypasses the
   cache-key weighting of minimatch's shared matcher cache), updated in `pnpm-lock.yaml` and the
   two `minimatch` overrides in `pnpm-workspace.yaml`; no other package changed
