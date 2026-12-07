@@ -199,6 +199,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `apps/admin/.env.example` — previously missing
 
 ### Changed
+- **The scheduler check accepts a heartbeat up to 10 minutes old** (it was 5), and test's cron line runs every
+  5 minutes. The host's shortest cron interval is 5 minutes, so a 5-minute limit made `/health` and
+  `chapelcore:doctor` report `degraded` before nearly every heartbeat. The doctor's message now says "more than
+  10 minutes ago" (DOMAIN-MODEL §4)
 - Node 24.15 or a later 24.x is required (`engines` in `package.json`; jsdom 31 needs it)
 - Redaction of URL paths (DOMAIN-MODEL §5.8, Paths): rules 2a and 2b apply to the whole
   path, then all of rule 2 to each segment, so a long path such as
