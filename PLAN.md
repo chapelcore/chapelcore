@@ -265,8 +265,8 @@ risks; this section is the summary. Each iteration gets its own branch
 - Browser errors from the admin and site are reported to the API (rate-limited, no personal data)
 - **Doctor checks** as an SSH command (`php artisan chapelcore:doctor`): PHP version and
   extensions, Argon2 support, `utf8mb4`, writable folders, cron heartbeat seen recently,
-  mail settings, app URL, certificate expiry ≥ 30 days. Each failure explains the fix in
-  plain language. **Adjustment to D14 (2026-10-09):** the public `GET {apiBase}/health`
+  app URL, certificate expiry ≥ 30 days (the mail settings check comes with mail, in
+  Phase 3). Each failure explains the fix in plain language. **Adjustment to D14 (2026-10-09):** the public `GET {apiBase}/health`
   reports only *which* checks pass, with generic messages. The detailed doctor report
   stays command-line only until the signed-in admin Diagnostics screen (Phase 3), so
   server details are never published.
@@ -303,7 +303,7 @@ risks; this section is the summary. Each iteration gets its own branch
 - [ ] Merge to `main` deploys prod; `https://api.libbynaz.org/health` returns 0.1.0, and the existing site is untouched
 - [ ] A failed health check after deploy rolls back automatically (demonstrated once on test)
 - [ ] Hosting runbook and the setup help articles let someone repeat the setup
-- [ ] CORS allows only the site's own origin, and the session cookie is host-only on the API (tested on test)
+- [ ] CORS allows only the site's own origins, and the API sets no cookie (checked on test and production; there are no sessions until Phase 3, whose "Done when" checks the host-only cookie)
 - [ ] `chapelcore:doctor` passes on test and prod, and a deliberately broken setting is reported with its fix
 - [ ] A forced error on test shows a reference code that finds the matching log entry
 
@@ -397,7 +397,8 @@ releases so each stays a reviewable size (✅ D15).
 
 **Done when (0.3.0):** you can sign in to `libbynaz.org/admin`, invite a staff user,
 change site settings, and see each action in the audit log, all verified on test first.
-Role checks are covered by e2e tests against the real API.
+Role checks are covered by e2e tests against the real API. The session cookie is the
+host-only `__Host-` cookie on the API host (checked on test).
 
 ### Release 0.4.0 — Scheduled tasks, diagnostics, help
 
