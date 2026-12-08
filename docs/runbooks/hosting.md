@@ -229,9 +229,9 @@ first release comes in iteration 1.10.
   (Phase 3), its `.htaccess` needs a rewrite to `index.html` for paths that aren't files. Both
   `web/.htaccess` and `admin/.htaccess` exist on test, so the header can't tell which one served
   it.
-- **What is on the server now** (2026-12-07): `test/current` points at the release the first
-  workflow deploy made, beside the newest earlier releases (the one made by hand and the
-  workflow's later ones), with `shared/` (`.env`, `.well-known`, `storage/`); the spike
+- **What is on the server now** (2026-12-07): `test/current` points at the release the last
+  successful workflow deploy made (`20261207T201741Z-450dfd81e8d9`), beside up to four
+  earlier releases, with `shared/` (`.env`, `.well-known`, `storage/`); the spike
   releases are gone. `prod/current → releases/placeholder`, and `prod/shared/` doesn't exist yet.
   How a release gets there, and how to roll one back by hand, is in
   [release.md](release.md).

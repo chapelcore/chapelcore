@@ -70,4 +70,6 @@ It applies to that run only:
 CHAPELCORE_ENV=test APP_URL=http://localhost:8000 php apps/api/laravel/artisan chapelcore:doctor
 ```
 
-The report shows `app.url` as `down`, with its fix, and exits 1.
+The report shows `app.url` as `down`, with its fix, and exits 1. On a machine with no
+`CHAPELCORE_TLS_HOSTS` set, `tls.certificate` is `down` as well ("No hosts were given to
+check"), and `scheduler.heartbeat` is often `degraded`, so expect other lines to fail too.

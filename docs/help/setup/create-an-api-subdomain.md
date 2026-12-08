@@ -43,7 +43,7 @@ a link at the old path until the site answers from the new one.
 curl -sI https://api.test.example.org/ | head -1
 ```
 
-You get an HTTP status line (a 404 or 503 from your placeholder is fine; it proves the address
-reaches your folder). Then follow
+You get an HTTP status line (whatever it says, even an error, proves the address answers; a
+secure `https://` answer needs the certificate article below). Then follow
 [Set up automatic Let's Encrypt certificates](automatic-lets-encrypt-certificates.md) so it
 answers over HTTPS.

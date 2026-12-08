@@ -28,8 +28,8 @@ placeholders in `apps/admin/nuxt` and `apps/web/nuxt`) and 1.8 (contract suite i
 pipeline in `scripts/deploy/` and `.github/workflows/deploy.yml`, with its runbook
 [docs/runbooks/release.md](docs/runbooks/release.md)) built, awaiting its merge. Its detailed plan is
 [docs/plans/phase-1.md](docs/plans/phase-1.md); hosting is set up (see
-[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); test is deployed by the workflow from
-`staging`, and production's first deploy is 1.10.
+[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); the workflow has deployed test from the 1.9
+branch and will deploy it from `staging` once merged, and production's first deploy is 1.10.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project is restarting as
 **Nuxt + Laravel**. The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
@@ -282,7 +282,7 @@ is `snake_case`; in-code names follow the language or framework standard above.
 ## Commands
 
 From the repo root, with Node 24 active (`fnm use`). Setup:
-[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02.
+[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2026-12-07).
 Do not document a command until it has been run successfully.
 
 | Command | What it does |

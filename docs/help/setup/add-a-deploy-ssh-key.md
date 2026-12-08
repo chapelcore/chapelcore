@@ -28,7 +28,8 @@ after **every** Authorize, including when you replace a key, because authorizing
 1. Connect with your own key and open `~/.ssh/authorized_keys` in an editor.
 2. Put `restrict ` (with a space after it) at the start of the line that ends in
    `chapelcore-deploy-test`. The key's name is the last word of its line.
-3. Check both deploy keys' lines. This prints each line's number and its first word:
+3. Check each deploy key's line (only the keys you have made so far exist). This prints each
+   line's number and its first word:
 
    ```bash
    grep -n 'chapelcore-deploy' ~/.ssh/authorized_keys | cut -d' ' -f1
@@ -78,6 +79,6 @@ Delete it in cPanel, **Manage SSH Keys**.
 ## One limit to know
 
 Both keys sign in as the same cPanel account, which also owns the live site's files. A leaked
-test key can reach them. The deploy keeps the key out of any job that runs downloaded code and
+test key can reach them. The deploy keeps the key out of any job that runs anything installed from npm or Composer, and
 deploys to the live site only after your approval, but one hosting account can't fully separate
 two environments.

@@ -50,8 +50,8 @@ see what is live: `curl -s https://api.test.libbynaz.org/health` shows the `rele
 | After `switch`: the poll or `verify` fails, or the run is **canceled** | `current` points at the new release | Runs `rollback.sh`, which points `current` back at the release it read before the switch, and waits until the failed id no longer answers. The job is red |
 | The `switch` SSH connection drops | Either release may be live | Same rollback (it is safe when the switch never happened) |
 
-Test shows all of this: on 2026-12-07 a release that left out `public/index.php` was rolled back
-automatically, and so was a deploy canceled after the switch.
+Test has shown the after-switch rollback: on 2026-12-07 a release that left out `public/index.php`
+was rolled back automatically, and so was a deploy canceled after the switch.
 
 **A rollback does not undo migrations.** The doctor and the migrations ran before the switch, so a
 migration already changed the database. That is why every migration must work with the release
@@ -68,7 +68,9 @@ before it (backward compatible, [PLAN.md](../../PLAN.md)).
 - There is one slot per environment (test, production), so a deploy to test never waits for one
   to production.
 - **Canceling a running deploy** after the switch rolls it back (§2). Canceling during `prepare`
-  leaves a lock and a half-made release: see §4.
+  stops the workflow, and its tidy-up step frees the lock unless the `prepare` on the server is
+  still running. If it is, it can still run the migrations and leave a prepared release behind a
+  held lock: see §4.
 
 ## 4. The lock
 
@@ -82,18 +84,24 @@ before it (backward compatible, [PLAN.md](../../PLAN.md)).
   the holder.
 - A lock older than **30 minutes** is reported, but **nothing removes it for you**.
 - **A `prepare` that was killed** (a canceled run, a dropped connection) leaves `releases/<id>/`
-  without its `.prepared` marker. Simply run the deploy again: the same id starts over, and
-  `switch` refuses an unfinished release.
+  without its `.prepared` marker, and `switch` refuses an unfinished release. Re-running the
+  *same* build ("Re-run failed jobs", only before `prepare` finished) starts that id over. A
+  new build ("Re-run all jobs" or a new push) has a new id and leaves the half-made folder until
+  it is removed by hand (below); it is also refused while the lock is still held.
 - **To remove a stuck lock by hand**, first check on the Actions tab that no deploy to that
-  environment is running, then:
+  environment is running, then on the server check that the holder's process is gone
+  (`kill -0 <pid>` prints an error when it is):
 
   ```bash
-  ssh -p 21098 <cpanel-user>@<server-ip>
+  ssh cc-host
   cat ~/chapelcore/<env>/.deploy.lock/holder
+  kill -0 <pid from that line>
   rm -r ~/chapelcore/<env>/.deploy.lock
   ```
 
-  Then remove any `releases/*.partial` folder and any release folder with no `.prepared` file.
+  Then remove any `releases/*.partial` folder and any folder named like a release id
+  (`<UTC time>-<commit>`) that has no `.prepared` file. Never remove `placeholder` or the folder
+  `current` points at.
 - Before doing anything else by hand in `~/chapelcore/<env>/`, check that `.deploy.lock` doesn't exist.
 
 ## 5. When the doctor or a migration fails during `prepare`
@@ -126,7 +134,7 @@ behind that the next attempt trips over. Read the error in the log, then:
 1. Look at what the migration made in phpMyAdmin.
 2. Fix the migration in the repository (a new commit) and drop the half-made table by hand if
    needed. Only the failed migration's own tables.
-3. Push, so the deploy runs again.
+3. Merge the fix to `staging` (or `main`), so the deploy runs again.
 
 Never edit a migration that has already run on production; add a new one.
 
@@ -135,9 +143,10 @@ Never edit a migration that has already run on production; add a new one.
 Each environment has one file, `~/chapelcore/<env>/shared/.env`, mode `600`, made by hand. Every
 release links to it, so it survives deploys. It is never in git, chat or logs.
 
-Make the key first (it prints the `APP_KEY` line):
+Make the key first (it prints the value for `APP_KEY`):
 
 ```bash
+mkdir -p ~/chapelcore/<env>/shared/.well-known
 php -r 'echo "base64:" . base64_encode(random_bytes(32)) . "\n";'
 ```
 
@@ -177,7 +186,6 @@ CHAPELCORE_TLS_HOSTS=libbynaz.org,api.libbynaz.org
 `~/chapelcore/<env>/shared/.well-known/chapelcore-check.txt` (a file containing `chapelcore`):
 
 ```bash
-mkdir -p ~/chapelcore/<env>/shared/.well-known
 printf 'chapelcore\n' > ~/chapelcore/<env>/shared/.well-known/chapelcore-check.txt
 chmod 600 ~/chapelcore/<env>/shared/.env
 ```
@@ -198,7 +206,7 @@ ID=$(basename dist/deploy/*.tar.gz .tar.gz); echo "$ID"
 pnpm deploy:check dist/deploy/$ID.tar.gz
 ```
 
-(For production use the production address, leave `CHAPELCORE_DEPLOY_WEB` out, pass
+(For production use the production address, set `CHAPELCORE_DEPLOY_WEB=false`, pass
 `--env production`, and use `prod` in the folder and `server.sh` arguments below.) Upload, using your own SSH alias for the server (here `cc-host`):
 
 ```bash
@@ -233,8 +241,9 @@ from a Windows editor makes `/health` fail with a 500.
 
 ## 8. A manual rollback
 
-Point `current` back at the previous release (the folder name `switch` printed, or the second
-newest in `ls -t ~/chapelcore/<env>/releases`). With the repository's own script, which checks its
+Point `current` back at the previous release: the folder name `switch` printed. If you don't
+have it, pick the newest release that has a `.prepared` file other than the one `current`
+points at (`ls -t ~/chapelcore/<env>/releases`, `ls ~/chapelcore/<env>/releases/<id>/.prepared`). With the repository's own script, which checks its
 arguments:
 
 ```bash
