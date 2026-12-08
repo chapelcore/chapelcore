@@ -64,15 +64,15 @@
             "dist": {
                 "type": "path",
                 "url": "../../../shared/contract",
-                "reference": "a1241d0d60169b497e7b89a9634072e76aade9a4"
+                "reference": "124a3b584c2b86a6b35d505f5682507aa8a7a848"
             },
             "require": {
-                "opis/json-schema": "2.6.0",
+                "opis/json-schema": "2.6.3",
                 "php": "^8.4"
             },
             "require-dev": {
-                "laravel/pint": "1.32.1",
-                "phpunit/phpunit": "13.4.5"
+                "laravel/pint": "1.32.3",
+                "phpunit/phpunit": "13.4.8"
             },
             "type": "library",
             "autoload": {
@@ -291,16 +291,16 @@
         },
         {
             "name": "opis/json-schema",
-            "version": "2.6.0",
+            "version": "2.6.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/opis/json-schema.git",
-                "reference": "8458763e0dd0b6baa310e04f1829fc73da4e8c8a"
+                "reference": "fa37275e1604aee00d2868a22c432302e4455751"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opis/json-schema/zipball/8458763e0dd0b6baa310e04f1829fc73da4e8c8a",
-                "reference": "8458763e0dd0b6baa310e04f1829fc73da4e8c8a",
+                "url": "https://api.github.com/repos/opis/json-schema/zipball/fa37275e1604aee00d2868a22c432302e4455751",
+                "reference": "fa37275e1604aee00d2868a22c432302e4455751",
                 "shasum": ""
             },
             "require": {
@@ -350,9 +350,9 @@
             ],
             "support": {
                 "issues": "https://github.com/opis/json-schema/issues",
-                "source": "https://github.com/opis/json-schema/tree/2.6.0"
+                "source": "https://github.com/opis/json-schema/tree/2.6.3"
             },
-            "time": "2025-10-17T12:46:48+00:00"
+            "time": "2026-11-24T20:14:32+00:00"
         },
         {
             "name": "opis/string",
