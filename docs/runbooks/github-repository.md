@@ -2,7 +2,7 @@
 
 > **Maintainer runbook** for `chapelcore/chapelcore` (formerly `pj1227/churchos`). It is not part of the ChapelCore product docs.
 > **Owner:** Joel Cossins · **Last reviewed:** 2026-10-18 (Phase 1 iteration 1.1, P2–P6)
-> **Review:** at every release PR (`staging` → `main`), and in full once a quarter.
+> **Review:** at every release (the `staging` → `main` promotion), and in full once a quarter.
 > Update "Current state" and tick items as you go, and note the date of each review in
 > the log at the bottom.
 
@@ -93,7 +93,7 @@ Each item says what to change, what it does, and where to find it.
 ### ☑ N4 — Automatically delete merged branches — done 2026-10-09 (rebase merging also turned off)
 - **What it does:** deletes a feature branch once its PR merges, so nothing is left behind.
   `dev` and `staging` are safe because their rulesets block deletion. Confirm on the
-  first `dev` → `staging` release PR that `dev` survives.
+  first `dev` → `staging` promotion PR that `dev` survives.
 - **Where:** Settings → General → Pull Requests → tick **Automatically delete head branches**.
 
 ### ☑ N5 — Turn on the free security features — done 2026-10-09 (plus private vulnerability reporting)
@@ -227,7 +227,7 @@ Each item says what to change, what it does, and where to find it.
 - **Stay public:** on the Free plan a private repo loses rulesets, unlimited Actions
   minutes, push protection, environment approvals and Pages.
 
-## 4. Review checklist (every release PR)
+## 4. Review checklist (every release)
 
 - [ ] Required checks in all three rulesets match the CI job names
 - [ ] No new secrets or environments you don't recognize

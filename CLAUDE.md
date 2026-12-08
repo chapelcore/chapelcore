@@ -187,7 +187,9 @@ files and GitHub Actions secrets, never in git.
 - `feature/*` → `dev` (CI) → `staging` (test, every two weeks) → `main` (prod, after owner sign-off)
 - `main`, `staging`, `dev` are protected: PRs only, all CI jobs required
 - Hotfix: `fix/*` from `main`, merged back into `staging` and `dev`
-- Release PR (`staging` → `main`) bumps `version.json`, finalizes CHANGELOG, and is tagged `vX.Y.Z`
+- Release: a PR into `dev` bumps `version.json` and finalizes CHANGELOG. `staging` and `main` take
+  a promotion PR (`dev` → `staging` → `main`) can't carry a commit of its own, so the promotions
+  carry that PR's result unchanged, and the merge commit on `main` is tagged `vX.Y.Z`
 - No orphan work: every branch is merged, or deleted with a note in its PR
 
 Commit messages: Conventional Commits (`feat(prayer): …`, `fix(api): …`, `docs: …`).
