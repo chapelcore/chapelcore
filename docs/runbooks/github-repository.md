@@ -143,20 +143,23 @@ Each item says what to change, what it does, and where to find it.
 
 ## 3. Phase 1 (planned with the Phase 1 plan; listed here so nothing is forgotten)
 
-### ☐ P1 — Deployment environments
+### ☑ P1 — Deployment environments — done 2026-12-07 (iteration 1.9)
 - Create environments **`test`** and **`production`** (Settings → Environments).
 - Each one holds its own deploy secrets, so a test workflow never receives production's
   key: `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY` and
   `DEPLOY_SSH_KNOWN_HOSTS` (the pinned line in the form `[host]:port ssh-ed25519 …`). It has
   no variables: the addresses are written in the workflow. Both keys still log in as the same cPanel user, so this separates the
   keys, not the account ([hosting.md §2](hosting.md)).
-- **Deployment branches:** `test` ← `staging` only; `production` ← `main` only. While
-  iteration 1.9's checkpoints 5 and 6 prove the deploy before it reaches `staging`, `test`
-  also allows `feature/phase-1-9-deploy-workflow`; checkpoint 7 removes that and the owner checks the
-  list.
+- **Deployment branches:** `test` ← `staging` only; `production` ← `main` only. Check both lists
+  under Settings → Environments, and with
+  `gh api repos/<owner>/<repo>/environments/<name>/deployment-branch-policies`.
 - **`production` → Required reviewers: `pj1227`**, with self-review allowed because the
   owner is the only maintainer. Each production deploy waits for you to click **Approve**.
   That's your release button after signing off on test.
+- **`test` has no required reviewer:** a push to `staging` deploys at once. Only `staging`, a
+  branch that is protected (pull requests only, every check required), can reach test's key.
+- How a release moves and how to repeat the setup: [release.md](release.md) and the
+  [setup articles](../help/setup/README.md).
 
 ### ☑ P2 — Update the required checks — done 2026-10-18 (via `gh`, on PR #83)
 - Replace the N1 check names with the new CI jobs in all three rulesets. Exact names:

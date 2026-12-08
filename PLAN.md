@@ -290,8 +290,8 @@ risks; this section is the summary. Each iteration gets its own branch
 - ✅ Let's Encrypt certificates on all five hostnames, auto-renewing (✅ D18)
 - ✅ Two databases (`utf8mb4_unicode_ci`, separate users) and the test deploy SSH key
 - ✅ Hosting spike: symlink switching, PHP version, LiteSpeed rewrites, GitHub Actions → server over SSH
-- ⏳ Production deploy key, test's ChapelCore cron entry and the server-side `.env` files (never in git): with the deploy pipeline (1.9). Production's cron entry and its `public_html/admin` link come with the first production deploy (1.10)
-- **First setup help articles** in `docs/help/setup/`, written while we do this together:
+- ✅ Production deploy key, test's ChapelCore cron entry and test's server-side `.env` (never in git), made with the deploy pipeline (1.9). ⏳ Production's `.env`, its cron entry and its `public_html/admin` link come with the first production deploy (1.10)
+- ✅ **First setup help articles** in `docs/help/setup/` (nine, with an index), written while we did this together:
   e.g. "Choose PHP 8.5 in cPanel", "Turn on SSH", "Set up automatic Let's Encrypt certificates", "Create an API subdomain on cPanel", "Create the
   database", "Add the ChapelCore cron job", "Add a deploy SSH key". Numbered steps, plain
   language, and links to the provider's own instructions. They read well on GitHub

@@ -19,15 +19,17 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (2026-12-02):** Phase 1 in progress; iterations 1.1 (repo reset and
+**State of the repo (2026-12-08):** Phase 1 in progress; iterations 1.1 (repo reset and
 toolchain), 1.3 (contract: schemas, fixtures, `openapi.json` and self-tests in
 `libs/shared/contract`), 1.4 (PHP core in `libs/php/native/core`), 1.5 (Laravel API in
 `apps/api/laravel`), 1.6 (TypeScript core in `libs/ts/native/core`) and 1.7 (admin and web
 placeholders in `apps/admin/nuxt` and `apps/web/nuxt`) and 1.8 (contract suite in
-`libs/shared/contract/suite` and end-to-end tests in `e2e/`, both in CI) done; 1.9 (deploy
-pipeline) next. Its detailed plan is
+`libs/shared/contract/suite` and end-to-end tests in `e2e/`, both in CI) done, and 1.9 (deploy
+pipeline in `scripts/deploy/` and `.github/workflows/deploy.yml`, with its runbook
+[docs/runbooks/release.md](docs/runbooks/release.md)) built, awaiting its merge. Its detailed plan is
 [docs/plans/phase-1.md](docs/plans/phase-1.md); hosting is set up (see
-[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); nothing is deployed yet (1.9).
+[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); test is deployed by the workflow from
+`staging`, and production's first deploy is 1.10.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project is restarting as
 **Nuxt + Laravel**. The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
@@ -294,6 +296,8 @@ Do not document a command until it has been run successfully.
 | `pnpm e2e` | Build the apps for the test stack, then run the end-to-end tests (Playwright, Chromium and Firefox) against a real API and the `chapelcore_test` database; needs MariaDB and the one-time browser install ([runbook §9](docs/runbooks/development.md)) |
 | `pnpm contract:suite` | Run the contract suite against the API on both route layouts (starts the APIs itself; uses `chapelcore_test`, so not at the same time as `pnpm e2e` or the Laravel tests) |
 | `pnpm audit` | Known vulnerabilities in npm dependencies |
+| `pnpm deploy:build --env test` (or `production`) | Build the release archive and its checksums in `dist/deploy/` (refuses a working tree with uncommitted changes in the apps, libs, `version.json` or `server.sh`; the apps' build address comes from `CHAPELCORE_API_BASE`, and the site is included when `CHAPELCORE_DEPLOY_WEB=true`) |
+| `pnpm deploy:check dist/deploy/<id>.tar.gz` | Check a release archive: contents, modes, no links or dev packages, and that `artisan --version` runs from it |
 | `pnpm --filter @chapelcore/contract test` | Contract self-tests in TypeScript (ajv) only |
 | `pnpm --filter @chapelcore/core test` | TypeScript core tests only (Vitest; the API client's against a real local HTTP server) |
 | `pnpm --filter @chapelcore/core generate` | Regenerate the core's types from the contract schemas (after any schema change) |

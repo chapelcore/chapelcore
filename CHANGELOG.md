@@ -12,6 +12,12 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Release runbook and setup articles** (`docs/runbooks/release.md`, `docs/help/setup/`, iteration 1.9): the
+  release runbook covers how a push becomes a release, what each failure leaves and does, re-running after a
+  deploy got past `prepare` ("Re-run all jobs", never "Re-run failed jobs"), the deploy lock, the `shared/.env`
+  template, what to do when the doctor or a migration fails, and the manual deploy and rollback. Nine step-by-step
+  articles (PHP 8.5, SSH, Let's Encrypt certificates, an API subdomain, the database, a deploy SSH key, the cron
+  job, the doctor, finding an error by its reference code) plus an index
 - **Deploy workflow** (`.github/workflows/deploy.yml`, iteration 1.9): a push to `staging` deploys test and a
   push to `main` deploys production (after approval); a branch run by hand deploys only from those two. A
   build job with no secrets makes the release archive; a deploy job with the environment's SSH secrets uploads

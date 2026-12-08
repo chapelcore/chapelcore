@@ -1,7 +1,8 @@
 # Runbook — Hosting (Namecheap shared hosting, cPanel)
 
 > **Maintainer runbook** for the Libby deployment. It is also the raw material for the
-> setup help articles in `docs/help/setup/` and the Phase 12 new-church guide.
+> setup help articles in [docs/help/setup/](../help/setup/README.md) and the Phase 12 new-church guide.
+> How a release is deployed and rolled back is in [release.md](release.md).
 > **Last verified:** 2026-10-16 (hosting session, Phase 1 iteration 1.2); the server checks
 > marked "2026-12-04" were run in the iteration 1.9 server spike.
 > **Review:** at every release, and whenever the host changes something.
@@ -208,8 +209,8 @@ first release comes in iteration 1.10.
   when a commit is deployed again. The deploy script refuses any other name. It keeps the
   newest five releases and never removes the one `current` points at, the one before it, or the one
   the last switch replaced (recorded in `.deploy.lock/previous` while the deploy runs, so a rollback
-  still has somewhere to go when several failed releases are newer); other folders (`placeholder`,
-  `spike-1`, `spike-2`) are left alone.
+  still has somewhere to go when several failed releases are newer); other folders (such as
+  production's `placeholder`) are left alone.
 - **One deploy at a time:** the lock folder is created when a deploy starts and removed when it
   ends. A lock older than 30 minutes is reported, never broken silently. Before doing anything
   by hand in `~/chapelcore/<env>/`, check that `.deploy.lock` doesn't exist.
@@ -229,9 +230,11 @@ first release comes in iteration 1.10.
   `web/.htaccess` and `admin/.htaccess` exist on test, so the header can't tell which one served
   it.
 - **What is on the server now** (2026-12-07): `test/current` points at the release the first
-  workflow deploy made (`20261207T182843Z-7193fd3d3c04`), beside the release made by hand,
-  `spike-1` and `spike-2`, with `shared/` (`.env`, `.well-known`, `storage/`);
-  `prod/current → releases/placeholder`, and `prod/shared/` doesn't exist yet.
+  workflow deploy made, beside the newest earlier releases (the one made by hand and the
+  workflow's later ones), with `shared/` (`.env`, `.well-known`, `storage/`); the spike
+  releases are gone. `prod/current → releases/placeholder`, and `prod/shared/` doesn't exist yet.
+  How a release gets there, and how to roll one back by hand, is in
+  [release.md](release.md).
 
 ## 6. Databases
 
@@ -343,6 +346,6 @@ Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
 - [ ] Production's `shared/` folders and `.env` (iteration 1.10): `CHAPELCORE_CORS_ORIGINS` lists both origins and `CHAPELCORE_TRUSTED_PROXIES` stays empty (§1, §4). Test's are done
 - ✅ Test's cron entry (2026-12-07); production's in iteration 1.10 (§8)
 - [ ] `public_html/admin` link (iteration 1.10)
-- [ ] Remove test's `releases/spike-1` and `spike-2` (iteration 1.9). Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` (iteration 1.10); remove it by hand after that
+- ✅ Test's `releases/spike-1` and `spike-2` removed (2026-12-07). Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` (iteration 1.10); remove it by hand after that
 - [ ] After mid-December: confirm the three ChapelCore certificates renewed (§7)
 - [ ] Turn on cPanel **Two-Factor Authentication** for the owner's login (recommended)

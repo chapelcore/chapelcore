@@ -50,6 +50,7 @@
 | §6.7, §10, §11, §13, hosting.md | Server spike (2026-12-04): `CHAPELCORE_TRUSTED_PROXIES` stays empty (R35); production's CORS list needs both `libbynaz.org` and `www.libbynaz.org` (R36); R7 and R46 clear; R42 unchanged; R45's OPcache settings read (the lag itself is measured in checkpoint 5); the scheduler's cron line names `/usr/local/bin/php` (R47); cPanel drops `restrict` when a key is authorized again (R38); one `.htaccess` in `web/` covers `/admin` through its link; the ChapelCore certificates expire 2027-01-14. `releases/placeholder` is on production, not test, and stays until the first production deploy | Findings, 2026-12-04 |
 | §6.7, §10 | Checkpoint 5: `deploy.yml` writes the addresses in the workflow, with no environment variables (the server folder comes from the environment mapping); the SSH options sit in a generated config used with `-F`; the old-target check refuses a leading dot; the deploy job checks the artifact's three files against the checksum file's own SHA-256; the feature-branch trigger is `feature/phase-1-9-deploy-workflow`; the old target is read before the switch and a started switch is rolled back; concurrency is on the whole workflow; `finish` runs the checked-out `server.sh`; `switch` records the replaced release so `finish` never prunes it | Owner, 2026-12-06 |
 | §6.7, §11 (R44, R45) | Checkpoint 6: a run waiting for the Approve keeps the deploy slot, and a newer push waits behind it as pending (it does not replace it); R44 shown on test for a failed and a canceled deploy; R45's lag not seen again; test's spike releases removed | Owner, pending |
+| §6.7, §8.6, §10, §13, hosting.md, github-repository.md | Checkpoint 7: the feature-branch trigger is removed from `deploy.yml`, and `test` allows only `staging` and has no required reviewer (`production` keeps its Approve); the release runbook and the nine setup articles are written | Owner, 2026-12-08 |
 
 ---
 
@@ -763,11 +764,11 @@ from a server is quoted before it is printed, with `#` escaped, so it can't form
 
 - **Triggers.** `push` to `staging` deploys `test`; `push` to `main` deploys `production`.
   `workflow_dispatch` redeploys a branch's head; started from any other branch, it fails at once
-  with a message. During checkpoints 5–6 only, a `push` to `feature/phase-1-9-deploy-workflow` also
-  deploys `test` (E6). Checkpoint 7 removes it.
+  with a message. Nothing else deploys: during checkpoints 5–6 a `push` to
+  `feature/phase-1-9-deploy-workflow` also deployed `test` (E6), and checkpoint 7 removed that.
 - **Two jobs.**
   - **`build`** has no environment and no secrets. Its first step chooses the environment from the
-    branch (`main` is production; `staging` and the feature branch are test; any other ref stops
+    branch (`main` is production and `staging` is test; any other ref stops
     the run at once). The per-environment settings (API address, site address, site name, whether
     to build the site) are public, so they're written in that step, and the deploy job gets them
     as job outputs. The server folder (`test` or `prod`) comes from the same step. The job also
@@ -824,7 +825,7 @@ minutes and no new required check.
 
 | Where | What | When |
 |---|---|---|
-| GitHub | Environment `test`: deployment branches `staging` (+ the feature branch during cp5–6); its secrets; **required reviewer `pj1227`, self-review allowed, while the feature branch is allowed** (anyone who can push there could otherwise read the test key, which reaches production's files, E7) | cp5 |
+| GitHub | Environment `test`: deployment branch `staging` only; its secrets; no required reviewer. During cp5–6 it also allowed the feature branch and had **required reviewer `pj1227`, self-review allowed** (anyone who could push there could otherwise read the test key, which reaches production's files, E7); both were removed in cp7 | cp5, cp7 |
 | GitHub | Environment `production`: branch `main` only; **required reviewer `pj1227`**, self-review allowed; its secrets and variables | cp5 |
 | Your machine | Generate `chapelcore-deploy-prod` (ED25519, no passphrase). The private half goes straight into the `production` secret, the public half into cPanel → Import → Authorize | cp5 |
 | cPanel | `restrict` in front of both deploy keys in `~/.ssh/authorized_keys`, and again after any later Authorize ([hosting.md §2](../runbooks/hosting.md)) | cp5 |
@@ -871,7 +872,7 @@ that were removed afterwards; details in [hosting.md](../runbooks/hosting.md))
   `feature/phase-1-9-deploy-workflow` to test, which the `test` environment temporarily allows. The
   rollback demo is a throwaway commit that leaves `api/public/index.php` out of the build. It
   deploys, fails its poll and rolls back, and the next commit reverts it; the squash merge hides
-  both. Checkpoint 7 removes the trigger and the allowance, and you check both are gone.
+  both. Checkpoint 7 removed the trigger and the allowance (the environment's branch list is `staging` only, with no required reviewer).
   (Alternative not taken: an early `dev` → `staging` PR, with the demo as a broken PR that would
   stay in its history.)
 - **E7 — One cPanel account can't separate test from production.** A leaked test key, or a
