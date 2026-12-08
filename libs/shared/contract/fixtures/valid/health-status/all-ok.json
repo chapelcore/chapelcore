@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "version": {
+    "version": "0.1.0",
+    "codename": null
+  },
+  "release": "20261210T181500Z-a32ece2f1c3b",
+  "checks": [
+    {
+      "name": "database",
+      "status": "ok",
+      "message": null
+    },
+    {
+      "name": "scheduler",
+      "status": "ok",
+      "message": null
+    },
+    {
+      "name": "storage",
+      "status": "ok",
+      "message": null
+    }
+  ]
+}

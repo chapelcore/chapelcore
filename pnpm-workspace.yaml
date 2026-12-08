@@ -1,3 +1,41 @@
+# pnpm-workspace.yaml — which folders are pnpm workspace packages.
+# Why: one install and one lockfile for every JS app and library in the monorepo.
+# How it connects: folder depth follows CLAUDE.md "Repository layout":
+# apps/<role>/<framework>, libs/<language>/<platform>/<name>, language-neutral
+# libs/shared/<name>, and e2e/ for the Playwright tests.
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - 'apps/*/*'
+  - 'libs/*/*/*'
+  - 'libs/shared/*'
+  - 'e2e'
+
+# GHSA-fc5q-39xc-vjpf (picomatch ReDoS, 2026-10-19): no fixed release exists yet. Only
+# dev tools use picomatch (Vitest, Vite, typescript-eslint), and only with our own
+# patterns; nothing ships to a browser or server. Remove this when a fixed picomatch is
+# released and the lockfile has it.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-fc5q-39xc-vjpf
+
+# pnpm 12 refuses to install until every package's install script is allowed or denied
+# (phase-1.md §9, R20). esbuild's only checks its binary, which comes from its platform package.
+allowBuilds:
+  esbuild: false
+
+# Exact versions for advisories that upgrading can't fix yet (phase-1.md §9, R21), each limited
+# to one parent and used only at build or test time. Each is a major version above what its
+# parent asks for; check-pins requires exact versions here.
+overrides:
+  # GHSA-g3hv-75wg-m249 in Nitro's zip tool (not used by a static build); remove when
+  # readdir-glob depends on minimatch 11.0.1 or later
+  readdir-glob>minimatch: 11.0.10
+  # GHSA-g3hv-75wg-m249 in Vue Test Utils' HTML formatter; remove when editorconfig depends
+  # on minimatch 11.0.1 or later
+  editorconfig>minimatch: 11.0.10
+  # GHSA-3g3m-2fjr-6pw4 in Vue Test Utils' HTML formatter; remove when js-beautify depends
+  # on glob 14.0.2 or later
+  js-beautify>glob: 14.0.6
+  # GHSA-25mm-r35j-6hgm in node-pre-gyp's tar (Nitro's file tracer only looks up where prebuilt
+  # binaries are and never unpacks an archive); remove when @mapbox/node-pre-gyp depends on
+  # tar 8.0.0 or later
+  '@mapbox/node-pre-gyp>tar': 8.0.4

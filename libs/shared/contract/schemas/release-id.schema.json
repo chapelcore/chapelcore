@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chapelcore.org/contract/schemas/release-id.schema.json",
+  "title": "ReleaseId",
+  "description": "DOMAIN-MODEL §2: the id of one deployed release, 1 to 64 ASCII letters, digits, '.', '_' or '-'. It has no '/', but '.' and '..' match: code that uses an id as a file name applies the deploy pattern too.",
+  "type": "string",
+  "pattern": "^[0-9A-Za-z._-]{1,64}$"
+}

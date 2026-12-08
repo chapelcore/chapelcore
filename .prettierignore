@@ -1,0 +1,11 @@
+# .prettierignore — files Prettier must not touch.
+# Markdown is hand-written; formatting it would rewrap every doc (owner, 2026-10-18).
+*.md
+pnpm-lock.yaml
+docs/proposals/
+# Generated brand files: a rebuild of a kit would undo any formatting (libs/shared/brand/README.md).
+libs/shared/brand/
+.claude/
+# Built sites and logs of the end-to-end stack
+e2e/.sites/
+e2e/.stack/
