@@ -3,8 +3,8 @@
 /**
  * RecordHeartbeat.php — `php artisan chapelcore:heartbeat`: records that cron is running.
  *
- * Why: cron runs this every minute (phase-1 §10), and /health's scheduler check is
- * degraded once the last beat is more than 5 minutes old. It prints nothing when it
+ * Why: cron runs this every 5 minutes (phase-1 §10), and /health's scheduler check is
+ * degraded once the last beat is more than 10 minutes old. It prints nothing when it
  * works, so cron sends no mail; when it can't write, it says why and exits 1, so cron's
  * mail reports it.
  *
@@ -26,7 +26,7 @@ final class RecordHeartbeat extends Command
     protected $signature = 'chapelcore:heartbeat';
 
     /** @var string */
-    protected $description = 'Records that cron is running (cron runs this every minute).';
+    protected $description = 'Records that cron is running (cron runs this every 5 minutes).';
 
     public function handle(HeartbeatFile $heartbeat, Clock $clock): int
     {

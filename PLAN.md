@@ -98,7 +98,7 @@ to that base.
 - Deploys are **atomic**: GitHub Actions builds, uploads a new release directory over
   SSH, runs `php artisan migrate --force`, switches a `current` symlink, polls
   `{apiBase}/health` until it reports the new release's id, and rolls back if it doesn't.
-- Background work runs from **one cPanel cron entry** (every minute) that invokes
+- Background work runs from **one cPanel cron entry** (every 5 minutes, the shortest interval the host's cPanel allows) that invokes
   the ChapelCore scheduler. The scheduler decides what is actually due (see Phase 3, release 0.4.0).
 - Host facts (verified in the hosting session, 2026-10-10 to 2026-10-16; details in
   [docs/runbooks/hosting.md](docs/runbooks/hosting.md)): **PHP 8.5** on both the command line
@@ -290,8 +290,8 @@ risks; this section is the summary. Each iteration gets its own branch
 - ✅ Let's Encrypt certificates on all five hostnames, auto-renewing (✅ D18)
 - ✅ Two databases (`utf8mb4_unicode_ci`, separate users) and the test deploy SSH key
 - ✅ Hosting spike: symlink switching, PHP version, LiteSpeed rewrites, GitHub Actions → server over SSH
-- ⏳ Production deploy key, test's ChapelCore cron entry and the server-side `.env` files (never in git): with the deploy pipeline (1.9). Production's cron entry and its `public_html/admin` link come with the first production deploy (1.10)
-- **First setup help articles** in `docs/help/setup/`, written while we do this together:
+- ✅ Production deploy key, test's ChapelCore cron entry and test's server-side `.env` (never in git), made with the deploy pipeline (1.9). ⏳ Production's `.env`, its cron entry and its `public_html/admin` link come with the first production deploy (1.10)
+- ✅ **First setup help articles** in `docs/help/setup/` (nine, with an index), written while we did this together:
   e.g. "Choose PHP 8.5 in cPanel", "Turn on SSH", "Set up automatic Let's Encrypt certificates", "Create an API subdomain on cPanel", "Create the
   database", "Add the ChapelCore cron job", "Add a deploy SSH key". Numbered steps, plain
   language, and links to the provider's own instructions. They read well on GitHub
@@ -403,7 +403,8 @@ Role checks are covered by e2e tests against the real API.
 
 **Scheduled tasks (system module; moved from Phase 6, ✅ D15)**
 
-- **Heartbeat vs schedule:** the single cPanel cron entry ticks every minute. That is
+- **Heartbeat vs schedule:** the single cPanel cron entry ticks every 5 minutes (the shortest
+  interval the host allows, phase-1 R49), so no task can be scheduled more finely than that. That is
   only the heartbeat. Each task's own schedule decides whether it runs on a tick.
 - Recurrence options (stored as data, defined in DOMAIN-MODEL):
   every N minutes/hours/days/weeks · N times per day/week · specific weekdays at a

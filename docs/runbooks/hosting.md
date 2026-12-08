@@ -1,7 +1,8 @@
 # Runbook — Hosting (Namecheap shared hosting, cPanel)
 
 > **Maintainer runbook** for the Libby deployment. It is also the raw material for the
-> setup help articles in `docs/help/setup/` and the Phase 12 new-church guide.
+> setup help articles in [docs/help/setup/](../help/setup/README.md) and the Phase 12 new-church guide.
+> How a release is deployed and rolled back is in [release.md](release.md).
 > **Last verified:** 2026-10-16 (hosting session, Phase 1 iteration 1.2); the server checks
 > marked "2026-12-04" were run in the iteration 1.9 server spike.
 > **Review:** at every release, and whenever the host changes something.
@@ -69,8 +70,7 @@ records and in the GitHub environment secrets.
 as that user (the test site, or a migration in a test release), can reach production's files,
 including its `.env`. One cPanel account can't separate the two environments; a second hosting
 account for test would, at extra cost (revisit before the directory data of Phase 9). What the
-pipeline built in iteration 1.9 does instead (the production key and the `restrict` lines don't
-exist yet; §9):
+pipeline built in iteration 1.9 does instead:
 
 - separate keys, so either can be revoked alone;
 - the key exists only in the deploy job, which runs nothing installed from npm or Composer;
@@ -96,8 +96,9 @@ Keys left the file unchanged, but **Deauthorize, then Authorize again** rewrote 
    ```bash
    grep -n 'chapelcore-deploy' ~/.ssh/authorized_keys | cut -d' ' -f1
    ```
-3. Check the key still runs a command (`ssh … true` succeeds). With `restrict`, a request for a
-   terminal is refused (seen in the 2026-12-04 spike); step 2 is the check to rely on.
+3. Check the key still runs a command (`ssh … true` succeeds) and still copies a file (`scp` a
+   small file to the server and delete it; the deploy uploads with `scp`). With `restrict`, a
+   request for a terminal is refused (seen in the 2026-12-04 spike); step 2 is the check to rely on.
 
 Nothing in the pipeline can enforce this, so `restrict` is defense in depth, not a guarantee.
 
@@ -191,9 +192,9 @@ On 2026-10-17 that key was replaced by `chapelcore-deploy-test` (fingerprint
 └── current → releases/<id>
 ```
 
-This is the layout iteration 1.9's deploy script builds. Until its first deploy (checkpoint 5),
-the server holds only the spike releases and the placeholder (last bullet), and the rules below
-are the design.
+This is the layout iteration 1.9's deploy script builds. Test has been deployed to by the
+workflow since 2026-12-07; production still holds only the placeholder (last bullet), and its
+first release comes in iteration 1.10.
 
 - **Switching releases** is one atomic rename:
   `ln -sfn releases/<new> current.next && mv -T current.next current`
@@ -202,11 +203,14 @@ are the design.
   notices changed files within about 2 seconds). A deploy therefore polls `/health` until the new
   **release id** answers (a version number can't tell two deploys apart), a rollback polls until
   the failed id no longer answers, and migrations must work with the previous release. Whether the lag really reaches two
-  minutes is measured in the first deploys of iteration 1.9.
+  minutes: in the first workflow deploy to test (2026-12-07) the poll saw the new id on its
+  first try, 0.76 s after the switch, so the lag didn't show. The poll still waits up to 3 minutes.
 - **Release ids** are `<UTC time>-<12-character commit>`, so they sort by time and stay unique
   when a commit is deployed again. The deploy script refuses any other name. It keeps the
-  newest five releases and never removes the one `current` points at or the one before it; other
-  folders (`placeholder`, `spike-1`, `spike-2`) are left alone.
+  newest five releases and never removes the one `current` points at, the one before it, or the one
+  the last switch replaced (recorded in `.deploy.lock/previous` while the deploy runs, so a rollback
+  still has somewhere to go when several failed releases are newer); other folders (such as
+  production's `placeholder`) are left alone.
 - **One deploy at a time:** the lock folder is created when a deploy starts and removed when it
   ends. A lock older than 30 minutes is reported, never broken silently. Before doing anything
   by hand in `~/chapelcore/<env>/`, check that `.deploy.lock` doesn't exist.
@@ -218,12 +222,19 @@ are the design.
 - **Headers through links** (checked 2026-12-04 with test files in a spike release): a
   `.htaccess` in the test site's `web/` folder applies to everything under `/admin` too, even
   though the admin's real files sit beside `web/` and are reached through the link
-  `web/admin → ../admin`; LiteSpeed picked the file up at once. Not yet tested: a path that
-  rewrites to `index.html` (the single-page fallback), and a `.htaccess` placed inside the link's
-  target. Checkpoint 5 of iteration 1.9 checks both with the real files.
-- **What is on the server now** (2026-12-04): `test/current → releases/spike-1`, with
-  `spike-1` and `spike-2`; `prod/current → releases/placeholder`. `shared/` doesn't exist on
-  either side yet.
+  `web/admin → ../admin`; LiteSpeed picked the file up at once. **With the real files**
+  (first deploy, 2026-12-07): `X-Robots-Tag: noindex` arrives on `/`, on `/admin/` and on a path
+  that doesn't exist (`/admin/anything-deep`). That path answers **404**: there is no fallback to
+  the admin's `index.html`, which is fine while the admin has one page. When the admin has routes
+  (Phase 3), its `.htaccess` needs a rewrite to `index.html` for paths that aren't files. Both
+  `web/.htaccess` and `admin/.htaccess` exist on test, so the header can't tell which one served
+  it.
+- **What is on the server now** (2026-12-07): `test/current` points at the release the last
+  successful workflow deploy made (`20261207T201741Z-450dfd81e8d9`), beside up to four
+  earlier releases, with `shared/` (`.env`, `.well-known`, `storage/`); the spike
+  releases are gone. `prod/current → releases/placeholder`, and `prod/shared/` doesn't exist yet.
+  How a release gets there, and how to roll one back by hand, is in
+  [release.md](release.md).
 
 ## 6. Databases
 
@@ -237,6 +248,12 @@ are the design.
   `shared/.env` on the server. Never into git, chat or CI logs.
 - Collation: phpMyAdmin → database → **Operations** → **Collation** → `utf8mb4_unicode_ci`
   → **Go**. Check it carefully: the neighboring entry (`utf8mb4_vietnamese_ci`) is easy to pick by mistake.
+- Storage engine: the host's default is **MyISAM**, which can't hold ChapelCore's keys in utf8mb4
+  (error 1071, "key was too long", checked 2026-12-07). Nothing to do by hand: the API's database
+  configuration makes every table with InnoDB. A table made before that, such as the `migrations`
+  table a failed first `migrate` leaves behind, must be dropped (`DROP TABLE migrations;` in
+  phpMyAdmin) so the next `migrate` makes it again. Check with `SHOW TABLE STATUS;`: the `Engine`
+  column says InnoDB.
 - Check users and privileges without passwords: `uapi Mysql list_databases`,
   `uapi Mysql get_privileges_on_database user=… database=…`
 
@@ -302,9 +319,16 @@ shows new dates, and so does the `openssl s_client` command above.
 | Entry | Purpose | Status |
 |---|---|---|
 | acme.sh (above) | Certificate renewal | ✅ installed 2026-10-16 |
-| `* * * * * /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1` | ChapelCore heartbeat (later the scheduler), one per environment | ⏳ test: after its first deploy (iteration 1.9); production: iteration 1.10 |
+| `*/5 * * * * /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1` | ChapelCore heartbeat (later the scheduler), one per environment | ✅ test: added 2026-12-07; ⏳ production: iteration 1.10 |
 
 Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
+
+- **Every 5 minutes is the shortest the host allows.** The Common Settings list starts at "Once Per
+  Five Minutes", and the minute box rejects `*` and `*/1` ("You did not format the date and time
+  settings correctly"). Choose **Once Per Five Minutes** and put only the command in the Command box:
+  the preset fills the five schedule boxes, and a schedule pasted into the command makes cPanel
+  fail with "bad command". The health check and the doctor therefore accept a heartbeat up to 10
+  minutes old (DOMAIN-MODEL §4).
 
 - **Use `/usr/local/bin/php`, not `php`.** Under cron, `php` is the `cgi-fcgi` build (§3). That
   `/usr/local/bin/php` itself runs under cron is confirmed when the first scheduler heartbeat
@@ -318,11 +342,10 @@ Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
 
 ## 9. Still to do (Phase 1)
 
-- [ ] Production deploy key `chapelcore-deploy-prod`, with `restrict` added after it is authorized (§2; iteration 1.9)
-- [ ] `restrict` on `chapelcore-deploy-test` (its line is currently in its original form, without it)
-- [ ] `shared/` folders and `.env` files on both environments (iteration 1.9). Production's `CHAPELCORE_CORS_ORIGINS` lists both origins and `CHAPELCORE_TRUSTED_PROXIES` stays empty (§1, §4); test's first release is deployed by hand
-- [ ] Test's cron entry, after its first deploy (iteration 1.9); production's in iteration 1.10 (§8)
+- ✅ Production deploy key `chapelcore-deploy-prod`, and `restrict` on it and on `chapelcore-deploy-test` (2026-12-07; §2)
+- [ ] Production's `shared/` folders and `.env` (iteration 1.10): `CHAPELCORE_CORS_ORIGINS` lists both origins and `CHAPELCORE_TRUSTED_PROXIES` stays empty (§1, §4). Test's are done
+- ✅ Test's cron entry (2026-12-07); production's in iteration 1.10 (§8)
 - [ ] `public_html/admin` link (iteration 1.10)
-- [ ] Remove test's `releases/spike-1` and `spike-2` (iteration 1.9). Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` (iteration 1.10); remove it by hand after that
+- ✅ Test's `releases/spike-1` and `spike-2` removed (2026-12-07). Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` (iteration 1.10); remove it by hand after that
 - [ ] After mid-December: confirm the three ChapelCore certificates renewed (§7)
 - [ ] Turn on cPanel **Two-Factor Authentication** for the owner's login (recommended)

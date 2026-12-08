@@ -7,7 +7,7 @@
  * is kept (a file, a database row) is the framework's business.
  *
  * How it connects: SchedulerProbe reads it; Laravel (1.5) implements it, and its
- * `chapelcore:heartbeat` command (run by cron every minute) records each beat.
+ * `chapelcore:heartbeat` command (run by cron every 5 minutes) records each beat.
  */
 
 declare(strict_types=1);

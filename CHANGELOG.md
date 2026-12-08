@@ -12,6 +12,18 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Release runbook and setup articles** (`docs/runbooks/release.md`, `docs/help/setup/`, iteration 1.9): the
+  release runbook covers how a push becomes a release, what each failure leaves and does, re-running after a
+  deploy got past `prepare` ("Re-run all jobs", never "Re-run failed jobs"), the deploy lock, the `shared/.env`
+  template, what to do when the doctor or a migration fails, and the manual deploy and rollback. Nine step-by-step
+  articles (PHP 8.5, SSH, Let's Encrypt certificates, an API subdomain, the database, a deploy SSH key, the cron
+  job, the doctor, finding an error by its reference code) plus an index
+- **Deploy workflow** (`.github/workflows/deploy.yml`, iteration 1.9): a push to `staging` deploys test and a
+  push to `main` deploys production (after approval); a branch run by hand deploys only from those two. A
+  build job with no secrets makes the release archive; a deploy job with the environment's SSH secrets uploads
+  it, runs `server.sh prepare` and `switch`, waits until `/health` reports the new release id, verifies the
+  frontends, and switches back to the previous release when a later step fails or the run is canceled. It
+  needs five environment secrets (`DEPLOY_SSH_HOST`, `_PORT`, `_USER`, `_KEY`, `_KNOWN_HOSTS`) and no variables
 - **Deploy check** (`scripts/deploy/check-deploy.mjs`, iteration 1.9): what the deploy job runs from outside the
   server after the switch, with `CHAPELCORE_API_BASE` and `CHAPELCORE_SITE_URL`. `poll <id>` waits (every 5
   seconds, up to 3 minutes) until `{apiBase}/health` answers 200 with that release id; `poll-gone <id>` waits
@@ -24,7 +36,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   a deploy. `server.sh prepare <env> <id>` takes a lock, unpacks the archive into `releases/<id>`, links
   `shared/` (`.env`, `storage`, `.well-known`), runs `chapelcore:doctor` and then `migrate --force` from the
   new release, and removes the release if either fails; `switch` prints the release `current` points at and
-  moves `current` in one rename, only to a prepared release; `finish` keeps the newest 5 releases and frees
+  moves `current` in one rename, only to a prepared release, and records the release it replaced in the lock; `finish` keeps the newest 5 releases (and the one the switch replaced) and frees
   the lock. `rollback.sh` points `current` back at the release a deploy replaced. `pnpm deploy:build` now also
   writes a copy of `server.sh` next to the archive and lists both in `checksums.sha256`, and CI checks the
   checksums
@@ -193,6 +205,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `apps/admin/.env.example` — previously missing
 
 ### Changed
+- **The scheduler check accepts a heartbeat up to 10 minutes old** (it was 5), and test's cron line runs every
+  5 minutes. The host's shortest cron interval is 5 minutes, so a 5-minute limit made `/health` and
+  `chapelcore:doctor` report `degraded` before nearly every heartbeat. The doctor's message now says "more than
+  10 minutes ago" (DOMAIN-MODEL §4)
 - Node 24.15 or a later 24.x is required (`engines` in `package.json`; jsdom 31 needs it)
 - Redaction of URL paths (DOMAIN-MODEL §5.8, Paths): rules 2a and 2b apply to the whole
   path, then all of rule 2 to each segment, so a long path such as
@@ -261,6 +277,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- **Tables are made with InnoDB** (`apps/api/laravel/config/database.php`): the connection's engine was the server's
+  default, and the host's default is MyISAM, whose 1,000-byte key limit rejected the cache table's
+  `varchar(255)` primary key in utf8mb4, so the first migration on the host failed (error 1071). A table a
+  failed first `migrate` left behind has to be dropped by hand; hosting.md §6 says how
 - npm dependencies: `minimatch` 11.0.10 for GHSA-3924-r96c-gp9w (a prototype key bypasses the
   cache-key weighting of minimatch's shared matcher cache), updated in `pnpm-lock.yaml` and the
   two `minimatch` overrides in `pnpm-workspace.yaml`; no other package changed

@@ -1,11 +1,10 @@
 // check-deploy.test.mjs — unit tests for scripts/deploy/check-deploy.mjs.
-// Why: after the switch, the deploy job trusts this script to say whether the new release is
-// really serving and whether it is the right one, and to decide whether the deploy is rolled
-// back (phase-1.md §6.7 "check-deploy"). Each thing it checks is shown failing on its own, and
-// a good deployment is shown passing, so a check can't silently stop checking.
+// Why: after the switch, the deploy job uses this script to decide whether the new release is
+// kept or switched back (phase-1.md §6.7 "check-deploy"). The tests state what makes `poll`,
+// `poll-gone` and `verify` pass, fail or refuse a call.
 // How it connects: run with Node's built-in test runner (`pnpm test:scripts`). The tests start
-// small local HTTP servers that play the API and the site, and change one thing at a time.
-// Nothing here needs PHP, Composer or the host.
+// small local HTTP servers that play the API and the site: a correct deployment passes, and
+// each other test changes one thing in it. Nothing here needs PHP, Composer or the host.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

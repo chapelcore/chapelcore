@@ -4,7 +4,7 @@
  * SchedulerHeartbeatProbeTest.php — tests the doctor's `scheduler.heartbeat` check.
  *
  * Why: the same rule as the public `scheduler` health check: a heartbeat in the last
- * 5 minutes (DOMAIN-MODEL §5.8). The doctor also says when the last one was, and points
+ * 10 minutes (DOMAIN-MODEL §5.8). The doctor also says when the last one was, and points
  * to the cron line that is usually missing. On a first deploy there is no heartbeat
  * yet, which is degraded and doesn't block the deploy.
  *
@@ -36,17 +36,17 @@ final class SchedulerHeartbeatProbeTest extends TestCase
         );
     }
 
-    public function testExactlyFiveMinutesIsStillOk(): void
+    public function testExactlyTenMinutesIsStillOk(): void
     {
-        self::assertSame(Status::Ok, (new SchedulerHeartbeatProbe(self::store('2026-10-25T11:55:00Z'), new FixedClock()))->check()->status);
+        self::assertSame(Status::Ok, (new SchedulerHeartbeatProbe(self::store('2026-10-25T11:50:00Z'), new FixedClock()))->check()->status);
     }
 
     public function testAnOldHeartbeatIsDegradedWithTheFix(): void
     {
-        $check = (new SchedulerHeartbeatProbe(self::store('2026-10-25T11:54:59Z'), new FixedClock()))->check();
+        $check = (new SchedulerHeartbeatProbe(self::store('2026-10-25T11:49:59Z'), new FixedClock()))->check();
 
         self::assertSame(
-            [Status::Degraded, 'Last heartbeat at 2026-10-25T11:54:59.000Z, more than 5 minutes ago', 'Add the cron line from the hosting runbook §8.'],
+            [Status::Degraded, 'Last heartbeat at 2026-10-25T11:49:59.000Z, more than 10 minutes ago', 'Add the cron line from the hosting runbook §8.'],
             [$check->status, $check->message, $check->fix],
         );
     }

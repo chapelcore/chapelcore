@@ -1083,3 +1083,74 @@ test('rollback: a target with a trailing slash or a path in front is refused', (
     assert.equal(rollback(w, ['test', target]).status, 2, target);
   }
 });
+
+/** The state a deploy of ID finds: C (day 2) is live, four rolled-back releases are newer, ID is prepared. */
+function deployAfterFailures(w) {
+  const old = releaseId(2);
+  for (const day of [1, 2, 3, 4, 5, 6]) {
+    seed(w, releaseId(day));
+  }
+  seed(w, ID);
+  rmSync(join(w.base, 'current'));
+  symlinkSync(`releases/${old}`, join(w.base, 'current'));
+  lockHeldBy(w, ID);
+  return old;
+}
+
+test('switch: records the release it replaced in the lock, and finish keeps it however many failed releases are newer', (t) => {
+  const w = world(t);
+  const old = deployAfterFailures(w);
+  ok(server(w, ['switch', 'test', ID]));
+  assert.equal(readFileSync(join(w.base, '.deploy.lock/previous'), 'utf8'), `releases/${old}\n`);
+  ok(server(w, ['finish', 'test', ID]));
+  const kept = names(join(w.base, 'releases'));
+  assert.ok(kept.includes(old), 'the release the deploy replaced was removed');
+  assert.deepEqual(
+    kept,
+    ['placeholder', ...[3, 4, 5, 6].map((day) => releaseId(day)), old, ID].sort(),
+  );
+  assert.equal(
+    existsSync(join(w.base, '.deploy.lock')),
+    false,
+    'the lock, with its record, is gone',
+  );
+});
+
+test('switch: leaves a lock held by another release without a record', (t) => {
+  const w = world(t);
+  seed(w, ID);
+  lockHeldBy(w, releaseId(11));
+  ok(server(w, ['switch', 'test', ID]));
+  assert.equal(existsSync(join(w.base, '.deploy.lock/previous')), false);
+});
+
+test('finish: a record in the lock that is not a plain releases/<name> protects nothing and breaks nothing', (t) => {
+  const w = world(t);
+  const ids = [1, 2, 3, 4, 5, 6, 7].map((day) => releaseId(day));
+  for (const id of ids) {
+    seed(w, id);
+  }
+  rmSync(join(w.base, 'current'));
+  symlinkSync(`releases/${ids[6]}`, join(w.base, 'current'));
+  lockHeldBy(w, ID);
+  writeFileSync(join(w.base, '.deploy.lock/previous'), 'releases/../shared\n');
+  ok(server(w, ['finish', 'test', ID]));
+  assert.deepEqual(names(join(w.base, 'releases')), ['placeholder', ...ids.slice(2)].sort());
+  assert.equal(existsSync(join(w.base, 'shared/.env')), true);
+});
+
+test('finish: works when sent over SSH as a script on stdin, with no server.sh uploaded', (t) => {
+  const w = world(t);
+  seed(w, ID);
+  lockHeldBy(w, ID);
+  upload(w, ID);
+  rmSync(join(w.base, 'incoming', ID, `${ID}.tar.gz`));
+  const result = spawnSync('sh', ['-s', '--', 'finish', 'test', ID], {
+    encoding: 'utf8',
+    input: readFileSync(SERVER),
+    env: { PATH: process.env.PATH, HOME: w.home },
+  });
+  ok(result);
+  assert.equal(existsSync(join(w.base, 'incoming', ID)), false);
+  assert.equal(existsSync(join(w.base, '.deploy.lock')), false);
+});

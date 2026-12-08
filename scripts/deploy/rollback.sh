@@ -6,9 +6,9 @@
 # the upload didn't), and the runbook gives the same two commands for a hand rollback
 # (phase-1.md §6.7 "Rollback").
 # How it connects: deploy.yml runs `ssh … "sh -s -- <env> <old target>" < rollback.sh`, where
-# <old target> is the line `server.sh switch` printed (`releases/<name>`, which may be
-# `releases/placeholder`). Afterwards the workflow polls until the failed release's id no
-# longer answers.
+# <old target> is where `current` pointed before the switch, which the workflow's `current`
+# step reads (`releases/<name>`, which may be `releases/placeholder`). Afterwards the
+# workflow polls until the failed release's id no longer answers.
 #
 #   rollback.sh test|prod releases/<name>
 set -eu

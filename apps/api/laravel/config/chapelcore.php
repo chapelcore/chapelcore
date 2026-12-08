@@ -28,7 +28,7 @@ return [
     // repository root, three folders above this app
     'version_path' => env('CHAPELCORE_VERSION_PATH', base_path('../../../version.json')),
 
-    // written by `php artisan chapelcore:heartbeat` (cron, every minute); in storage/, so
+    // written by `php artisan chapelcore:heartbeat` (cron, every 5 minutes); in storage/, so
     // it survives deploys (shared/storage) and a database outage (E1)
     'heartbeat_path' => storage_path('framework/chapelcore-heartbeat'),
 

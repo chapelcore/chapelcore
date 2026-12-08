@@ -3,10 +3,10 @@
 /**
  * SchedulerProbeTest.php — tests the `scheduler` health check.
  *
- * Why: cron runs the heartbeat every minute; if it hasn't been seen for more than 5
- * minutes, scheduled work has stopped and /health says degraded (DOMAIN-MODEL 0.4 §4).
- * The edges (exactly 5 minutes, never seen, a clock slightly behind) are where such
- * rules usually break.
+ * Why: cron runs the heartbeat every 5 minutes on the host; if it hasn't been seen for more
+ * than 10 minutes (one run was missed), scheduled work has stopped and /health says degraded
+ * (DOMAIN-MODEL 0.4 §4). The edges (a beat one run late, exactly 10 minutes, never seen, a
+ * clock slightly behind) are where such rules usually break.
  *
  * How it connects: tests src/Health/SchedulerProbe.php with a FixedClock and an
  * in-memory HeartbeatStore; Laravel (1.5) stores the real heartbeat.
@@ -30,9 +30,10 @@ final class SchedulerProbeTest extends TestCase
     public static function heartbeats(): iterable
     {
         yield 'just now' => ['2026-10-25T12:00:00Z', Status::Ok];
-        yield '4m59s ago' => ['2026-10-25T11:55:01Z', Status::Ok];
-        yield 'exactly 5 minutes ago' => ['2026-10-25T11:55:00Z', Status::Ok];
-        yield '5m01s ago' => ['2026-10-25T11:54:59Z', Status::Degraded];
+        yield 'exactly 5 minutes ago (the next cron run is due)' => ['2026-10-25T11:55:00Z', Status::Ok];
+        yield '9m59s ago (one run late)' => ['2026-10-25T11:50:01Z', Status::Ok];
+        yield 'exactly 10 minutes ago' => ['2026-10-25T11:50:00Z', Status::Ok];
+        yield '10m01s ago' => ['2026-10-25T11:49:59Z', Status::Degraded];
         yield 'yesterday' => ['2026-10-24T12:00:00Z', Status::Degraded];
         yield 'never seen' => [null, Status::Degraded];
         yield 'a second in the future (clock skew)' => ['2026-10-25T12:00:01Z', Status::Ok];

@@ -8,6 +8,9 @@
  * config/database.php rather than read from DB_CHARSET, so this class boots with
  * latin1 in the environment to prove it can't be changed.
  *
+ * Every table is made with InnoDB, because the host's default engine is MyISAM, whose key
+ * length limit of 1,000 bytes is too small for a `varchar(255)` key in utf8mb4.
+ *
  * Every connection also keeps query values out of its error messages (DOMAIN-MODEL §5.8).
  *
  * How it connects: tests config/database.php and AppServiceProvider against the real MariaDB. Table
@@ -36,6 +39,11 @@ final class DatabaseConnectionTest extends TestCase
             ['client' => 'utf8mb4', 'connection' => 'utf8mb4', 'results' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'],
             $session,
         );
+    }
+
+    public function test_tables_are_made_with_innodb_whatever_the_server_defaults_to(): void
+    {
+        $this->assertSame('InnoDB', config('database.connections.mariadb.engine'));
     }
 
     public function test_every_connection_keeps_query_values_out_of_error_messages(): void
