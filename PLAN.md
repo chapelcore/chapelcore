@@ -110,7 +110,7 @@ to that base.
 ### Release model
 
 ```
-feature/phase-N-* ──► dev ──(release PR, every 2 weeks)──► staging ──(after UI sign-off)──► main
+feature/phase-N-* ──► dev ──(promotion PR, every 2 weeks)──► staging ──(after UI sign-off)──► main
                        CI only                             test.libbynaz.org              libbynaz.org + git tag
 ```
 

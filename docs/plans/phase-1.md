@@ -51,7 +51,7 @@
 | §6.7, §10 | Checkpoint 5: `deploy.yml` writes the addresses in the workflow, with no environment variables (the server folder comes from the environment mapping); the SSH options sit in a generated config used with `-F`; the old-target check refuses a leading dot; the deploy job checks the artifact's three files against the checksum file's own SHA-256; the feature-branch trigger is `feature/phase-1-9-deploy-workflow`; the old target is read before the switch and a started switch is rolled back; concurrency is on the whole workflow; `finish` runs the checked-out `server.sh`; `switch` records the replaced release so `finish` never prunes it | Owner, 2026-12-06 |
 | §6.7, §11 (R44, R45) | Checkpoint 6: a run waiting for the Approve keeps the deploy slot, and a newer push waits behind it as pending (it does not replace it); R44 shown on test for a failed and a canceled deploy; R45's lag not seen again; test's spike releases removed | Owner, pending |
 | §6.7, §8.6, §10, §13, hosting.md, github-repository.md | Checkpoint 7: the feature-branch trigger is removed from `deploy.yml`, and `test` allows only `staging` and has no required reviewer (`production` keeps its Approve); the release runbook and the nine setup articles are written | Owner, pending |
-| §6.7, §8, §8.7, §11, §14, PLAN.md, CLAUDE.md | Iteration 1.10 detailed: decisions F1–F8 (§6.7), four checkpoints (§8.7), risks R50–R57, R7, R36 and R37 updated. Production's first deploy is by hand (F1), and the `main` merge is its first workflow run; the 1.9 "Done when" box about production now says what 1.9 did (the environment and key; the `.env` moved to 1.10); the release PR goes into `dev` (F3, CLAUDE.md's Git workflow); PLAN.md's cookie criterion says what can be tested now (F6) and its doctor list drops the mail settings check until Phase 3 | Owner, 2026-12-08 |
+| §6.7, §8, §8.7, §11, PLAN.md, CLAUDE.md, runbooks | Iteration 1.10 detailed: decisions F1–F8 (§6.7), four checkpoints (§8.7), risks R50–R57, R7, R36 and R37 updated. Production's first deploy is by hand (F1), and the `main` merge is its first workflow run; the 1.9 "Done when" box about production now says what 1.9 did (the environment and key; the `.env` moved to 1.10); the release PR goes into `dev` (F3, CLAUDE.md's Git workflow); PLAN.md's cookie criterion says what can be tested now (F6) and its doctor list drops the mail settings check until Phase 3; release.md §9, hosting.md §4 and github-repository.md say "promotion PR" or "release" where they meant the `staging` → `main` PR, and no longer offer a `www` redirect | Owner, 2026-12-08 |
 
 ---
 
@@ -608,7 +608,7 @@ claims the contract runs the same suite: PostgreSQL in Phase 3, a second backend
 ### 6.7 The deploy pipeline (iteration 1.9)
 GitHub Actions builds a release, uploads it over SSH, switches `current` in one rename, and
 waits until the API answers **from the new release**. A release that doesn't answer is
-switched back out. The server layout and document roots are in §10; the decisions are E1–E9
+switched back out. The server layout and document roots are in §10; the decisions are E1–E9 and F1–F8
 below; the risks are R33–R57 (§11). You type the PHP core's `ReleaseReader`, the `HealthStatus`
 change and the provider wiring (§8); everything else is plumbing, scripts and tests.
 
@@ -830,7 +830,7 @@ minutes and no new required check.
 | GitHub | Environment `production`: branch `main` only; **required reviewer `pj1227`**, self-review allowed; its secrets and variables | cp5 |
 | Your machine | Generate `chapelcore-deploy-prod` (ED25519, no passphrase). The private half goes straight into the `production` secret, the public half into cPanel → Import → Authorize | cp5 |
 | cPanel | `restrict` in front of both deploy keys in `~/.ssh/authorized_keys`, and again after any later Authorize ([hosting.md §2](../runbooks/hosting.md)) | cp5 |
-| Server | `shared/.env` for test (production's is made in 1.10, §8.7 cp1), mode 600, from the runbook's template: `APP_ENV=production`, `APP_DEBUG=false`, a new `APP_KEY`, `APP_URL`, the database settings, `CHAPELCORE_ENV`, `CHAPELCORE_CORS_ORIGINS` (production: both `https://libbynaz.org` and `https://www.libbynaz.org`), `CHAPELCORE_TLS_HOSTS`, and `CHAPELCORE_TRUSTED_PROXIES` left empty. Also `shared/.well-known/chapelcore-check.txt` | cp5 |
+| Server | `shared/.env` for test, mode 600, from the runbook's template: `APP_ENV=production`, `APP_DEBUG=false`, a new `APP_KEY`, `APP_URL`, the database settings, `CHAPELCORE_ENV`, `CHAPELCORE_CORS_ORIGINS` (production's, made in 1.10: both `https://libbynaz.org` and `https://www.libbynaz.org`), `CHAPELCORE_TLS_HOSTS`, and `CHAPELCORE_TRUSTED_PROXIES` left empty. Also `shared/.well-known/chapelcore-check.txt` | cp5 |
 | Server | **The first test deploy, by hand** (E8): upload a `pnpm deploy:build --env test` archive with `server.sh`, run `prepare` (the first migration) and read its output, then `switch` and `finish` | cp5 |
 | cPanel | Test's heartbeat cron line, with `/usr/local/bin/php` ([hosting.md §8](../runbooks/hosting.md)) | cp5, after that first deploy |
 | Server | Remove test's `releases/spike-1` and `spike-2`. Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` | cp6 (test's removed 2026-12-07) |
@@ -893,7 +893,7 @@ that were removed afterwards; details in [hosting.md](../runbooks/hosting.md))
   and the cron line, deploys by hand first (F1), and its `main` merge is the first workflow
   deploy, which you Approve (R37).
 
-**Decisions for the release** (owner, 2026-12-08, all as recommended; the checkpoints are §8.7)
+**Decisions for the release** (owner, 2026-12-08; the checkpoints are §8.7)
 
 - **F1 — Production's first deploy is by hand, then the workflow.** Your rule for first-time
   operations, and E8's choice for test. You run the first production migration and read its
@@ -938,7 +938,7 @@ that were removed afterwards; details in [hosting.md](../runbooks/hosting.md))
 - [ ] The broken commit rolls back by itself, and so does a canceled deploy (cp6)
 - [ ] `chapelcore:doctor` passes on test and reports a broken setting with its fix (cp6)
 - [ ] A forced error on test shows a reference code that finds the log entry, with no secrets in it (cp6)
-- [ ] `production` environment and its key ready; nothing deployed there yet. Its `.env` is made in 1.10 (E9)
+- [ ] `production` environment and its key ready (E9); production's `.env` and first deploy come in 1.10
 - [ ] The release runbook, the hosting runbook and the nine setup articles let someone repeat the setup
 - [ ] The feature-branch trigger and allowance removed
 - [ ] CI green with every job required; CHANGELOG, CLAUDE.md, PLAN.md and phase-1.md updated in the PR
@@ -1133,14 +1133,12 @@ hand-deployed release in cp2 (the rollback target).
 
 | # | Checkpoint | Reviewers | See it yourself |
 |---|---|---|---|
-| 0 | Docs PR: this section, F1–F8 (§6.7), R50–R57 (§11), the 1.9 box, CLAUDE.md's release line (F3), PLAN.md (F6, the doctor list) | 1 Opus | Read the PR |
-| 1 | Production setup and hand deploy, from `review/1.10-cp1/steps.md` | 2 Opus on the steps file, before you run it | `libbynaz.org/admin` in your browser |
+| 0 | Docs PR: this section, F1–F8 (§6.7), R50–R57 (§11), the 1.9 box, CLAUDE.md's release line (F3), PLAN.md (F6, the doctor list) | 1 reviewer | Read the PR |
+| 1 | Production setup and hand deploy, from `review/1.10-cp1/steps.md` | 2 reviewers on the steps file, before you run it | `libbynaz.org/admin` in your browser |
 | 2 | Promotion and production's first workflow run | none; the merge tree check, and the run watched together | Your UI check on test; the production UI check |
-| 3 | Release PR, second promotion, tag | 1 Opus on the PR | PLAN.md shows Phase 1 ✅; the tag on GitHub |
+| 3 | Release PR, second promotion, tag | 1 reviewer on the PR | PLAN.md shows Phase 1 ✅; the tag on GitHub |
 
-Each checkpoint is followed by its section in the walkthrough, with one Opus fact-check.
-
-**Checked on 2026-12-08, before the plan was written**
+**Checked on 2026-12-08**
 
 - The `staging` → `main` merge result is exactly `staging`'s tree (R51). `main` still holds the
   old FastAPI history (10 merge commits that aren't on `staging`, all inside the
@@ -1158,10 +1156,10 @@ decisions and risks it names, the 1.9 "Done when" box reworded to what 1.9 did, 
 workflow line (F3), and PLAN.md's cookie criterion (F6) and doctor list.
 
 **cp1 — Production server setup and the first deploy, by hand (E8, F1).** The exact commands are
-in `review/1.10-cp1/steps.md`, which two Opus reviewers check before you run anything. You run
+in `review/1.10-cp1/steps.md`, which two reviewers check before you run anything. You run
 them over SSH. The lines the file marks as secret never go into the chat or into a file in the
 repository folder: `APP_KEY`, the database password, the `.env` contents and your cPanel user
-name. `review/` is in `.git/info/exclude` (local only), so no `git add` picks it up.
+name. `review/` is listed in `.git/info/exclude` (local only), so no `git add` picks it up.
 
 1. **Look first, change nothing.**
    - `ls -la ~/public_html` (no `admin` yet); keep the listing for step 5.
@@ -1249,7 +1247,7 @@ with its reviewers, and your test UI check is repeated after the next `dev` → 
 8. The tag ruleset (F5), set by you in the GitHub settings before cp3's tag push.
 
 **cp3 — Release PR, second promotion, tag.** Branch `feature/phase-1-10-release` from `dev`.
-Docs only, and every line is already true:
+Docs only. Every line is already true when the PR merges, except the two tag boxes (1.10's and §14's): the tag is placed on the `main` merge commit that carries this PR, so those two are ticked in the PR and confirmed by the tag push (if the push fails, a follow-up PR unticks them):
 
 - **CHANGELOG.md:** `## [Unreleased]` becomes `## [0.1.0] — <date of this PR>`, with a fresh empty
   `## [Unreleased]` above it. The archived FastAPI build's sections move as F8 says. Entries are
@@ -1262,7 +1260,7 @@ Docs only, and every line is already true:
   say what is on production now; §8's production cron ✅; §9's production items ✅, and the
   certificate-renewal item ✅ with its dates (cp3 waits for it, R54). Two-factor sign-in moves out
   of "Still to do (Phase 1)" into a "Recommended" list, since it is an account choice, not a
-  Phase 1 deliverable. The `www` sentence that still offers a redirect follows F2.
+  Phase 1 deliverable.
 - **release.md:** "Last verified" adds production; §9 describes how production deploys now; §7's
   production note gets anything cp1 found.
 - **github-repository.md:** the tag ruleset (F5) and anything cp2 step 7 found.
@@ -1467,7 +1465,7 @@ the keys apart, not the environments (E7, [hosting.md §2](../runbooks/hosting.m
 | R34 | The three ChapelCore certificates (test, api.test, api) expire 2027-01-14 and renew around 2026-12-15/16, during this iteration; a release without the `.well-known` links would break renewal | `prepare` makes the links (tested); `verify` fetches a check file through each document root; after mid-December, `acme.sh --list` shows the new dates ([hosting.md §7](../runbooks/hosting.md)) |
 | R35 | `REMOTE_ADDR` might be the proxy's (everyone sharing one rate-limit count), or a forged header might be believed (the limit could be bypassed) | ✅ **Spike passed 2026-12-04**, with a forged `X-Forwarded-For`: `REMOTE_ADDR` is the real caller and the proxy replaces the header, so `CHAPELCORE_TRUSTED_PROXIES` stays empty (not tested: forged `X-Real-IP` or `Forwarded`, which Laravel ignores while no proxy is trusted) |
 | R36 | An admin opened on `www.libbynaz.org` is another CORS origin | **Spike 2026-12-04:** `www` answers 200 with no redirect, so production's `CHAPELCORE_CORS_ORIGINS` lists both `https://libbynaz.org` and `https://www.libbynaz.org`, with no redirect (F2). `verify` asks only from the apex, so 1.10 checks a preflight from `www` by hand |
-| R37 | The production path (admin only, the old-site check, Approve) first runs at the 0.1.0 release | Its differences are covered by the script tests. The production path runs by hand first (F1), then in the workflow, with the hand-deployed release as the rollback target; the workflow's first run is also the first use of the production secrets, and a failure before the switch changes nothing on the server. The run is watched, and rolls back like test |
+| R37 | The production path (admin only, the old-site check, Approve) first runs at the 0.1.0 release | Its differences are covered by the script tests. The production path runs by hand first (F1), then in the workflow, with the hand-deployed release as the rollback target; the workflow's first run is also the first use of the production secrets, and a failure before the switch leaves the old release serving. The run is watched, and rolls back like test |
 | R38 | cPanel may rewrite `authorized_keys` and drop `restrict` | **Spike 2026-12-04: it does.** Deauthorizing and authorizing a key again rewrote its line without `restrict` (opening the SSH Keys page didn't). The runbook has a step that re-adds and checks it after every Authorize ([hosting.md §2](../runbooks/hosting.md)); nothing in the pipeline can enforce it, so it is defense in depth |
 | R39 | A migration fails halfway | `prepare` stops before the switch, so the old release keeps serving; migrations stay backward compatible (§10); the runbook covers the fix |
 | R40 | Two deploys of one environment, or a deploy and a manual rollback, at once | `concurrency` per environment on the whole workflow; the server lock is held from `prepare` to `finish`, and the runbook's manual steps check it |
