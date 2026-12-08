@@ -26,10 +26,10 @@ toolchain), 1.3 (contract: schemas, fixtures, `openapi.json` and self-tests in
 placeholders in `apps/admin/nuxt` and `apps/web/nuxt`) and 1.8 (contract suite in
 `libs/shared/contract/suite` and end-to-end tests in `e2e/`, both in CI) done, and 1.9 (deploy
 pipeline in `scripts/deploy/` and `.github/workflows/deploy.yml`, with its runbook
-[docs/runbooks/release.md](docs/runbooks/release.md)) built, awaiting its merge. Its detailed plan is
+[docs/runbooks/release.md](docs/runbooks/release.md)) merged into `dev`. Its detailed plan is
 [docs/plans/phase-1.md](docs/plans/phase-1.md); hosting is set up (see
-[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); the workflow has deployed test from the 1.9
-branch and will deploy it from `staging` once merged, and production's first deploy is 1.10.
+[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); the workflow deployed test from the 1.9
+branch before the merge, the first deploy from `staging` is next, and production's first deploy is 1.10.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project is restarting as
 **Nuxt + Laravel**. The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
