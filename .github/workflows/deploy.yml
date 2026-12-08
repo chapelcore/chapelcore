@@ -14,7 +14,7 @@ name: Deploy
 
 on:
   push:
-    branches: [staging, main, feature/phase-1-9-deploy-workflow]
+    branches: [staging, main]
   workflow_dispatch:
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
               site_name=
               deploy_web=false
               ;;
-            refs/heads/staging | refs/heads/feature/phase-1-9-deploy-workflow)
+            refs/heads/staging)
               environment=test
               server_env=test
               api_base=https://api.test.libbynaz.org

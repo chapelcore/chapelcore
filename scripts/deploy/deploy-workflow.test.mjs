@@ -168,14 +168,14 @@ const DEPLOY_ENV = {
 
 // ---- what the file must say ------------------------------------------------------------
 
-test('it starts only on a push to staging, main or the feature branch, or by hand', () => {
+test('it starts only on a push to staging or main, or by hand', () => {
   const { text } = load();
   const block = text.slice(text.indexOf('\non:'), text.indexOf('\npermissions:'));
   const branches = /branches:\s*\[([^\]]*)\]/
     .exec(block)?.[1]
     .split(',')
     .map((b) => b.trim());
-  assert.deepEqual(branches, ['staging', 'main', 'feature/phase-1-9-deploy-workflow']);
+  assert.deepEqual(branches, ['staging', 'main']);
   assert.match(block, /^ {2}workflow_dispatch:/m);
   assert.doesNotMatch(block, /pull_request|schedule|workflow_run|issue_comment/);
 });
@@ -339,20 +339,12 @@ test('the rollback runs after a failure or a cancel once the switch was attempte
 
 // ---- the shell in its steps ------------------------------------------------------------
 
-test('target: staging and the feature branch deploy test; main deploys production', (t) => {
+test('target: staging deploys test; main deploys production', (t) => {
   const { jobs } = load();
   const source = script(stepById(jobs, 'build', 'target'));
   const cases = [
     [
       'refs/heads/staging',
-      'test',
-      'test',
-      'https://api.test.libbynaz.org',
-      'https://test.libbynaz.org',
-      'true',
-    ],
-    [
-      'refs/heads/feature/phase-1-9-deploy-workflow',
       'test',
       'test',
       'https://api.test.libbynaz.org',
@@ -387,6 +379,7 @@ test('target: any other branch, a tag or a pull request ref stops at once and sa
   for (const ref of [
     'refs/heads/dev',
     'refs/heads/feature/other',
+    'refs/heads/feature/phase-1-9-deploy-workflow',
     'refs/heads/staging-2',
     'refs/tags/v1.0.0',
     'refs/pull/7/merge',
