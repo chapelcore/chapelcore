@@ -1116,27 +1116,27 @@ promotion to `main`, the release docs and the tag. The decisions are F1–F8 (§
 R50–R57 (§11).
 
 If something needs a code fix (in cp1, or a failed production run in cp2), it goes through a
-`fix/` branch from `dev` with tests and two reviewers, promoted like any change, and the release
+`fix/` branch from `dev` with tests, promoted like any change, and the release
 waits. Until then production keeps serving what it had: the placeholder in cp1, your
 hand-deployed release in cp2 (the rollback target).
 
 ```
- cp0  docs PR → dev        this plan into phase-1.md                        (1 reviewer)
- cp1  production, by hand  checks, shared/, admin link, hand deploy, cron   (you; steps file: 2 reviewers)
+ cp0  docs PR → dev        this plan into phase-1.md
+ cp1  production, by hand  checks, shared/, admin link, hand deploy, cron   (you)
       ── freeze dev (F7) ──
  cp2  dev → staging        test deploys → your UI check on test
       staging → main       production's first workflow run, after your Approve → checks
- cp3  release PR → dev     CHANGELOG [0.1.0], every box ticked, runbooks    (1 reviewer)
+ cp3  release PR → dev     CHANGELOG [0.1.0], every box ticked, runbooks
       dev → staging → main second production run (docs only), Approve → tag v0.1.0 (you)
       ── freeze ends ──
 ```
 
-| # | Checkpoint | Reviewers | See it yourself |
-|---|---|---|---|
-| 0 | Docs PR: this section, F1–F8 (§6.7), R50–R57 (§11), the 1.9 box, CLAUDE.md's release line (F3), PLAN.md (F6, the doctor list) | 1 reviewer | Read the PR |
-| 1 | Production setup and hand deploy, from `review/1.10-cp1/steps.md` | 2 reviewers on the steps file, before you run it | `libbynaz.org/admin` in your browser |
-| 2 | Promotion and production's first workflow run | none; the merge tree check, and the run watched together | Your UI check on test; the production UI check |
-| 3 | Release PR, second promotion, tag | 1 reviewer on the PR | PLAN.md shows Phase 1 ✅; the tag on GitHub |
+| # | Checkpoint | See it yourself |
+|---|---|---|
+| 0 | Docs PR: this section, F1–F8 (§6.7), R50–R57 (§11), the 1.9 box, CLAUDE.md's release line (F3), PLAN.md (F6, the doctor list) | Read the PR |
+| 1 | Production setup and hand deploy, from `review/1.10-cp1/steps.md` | `libbynaz.org/admin` in your browser |
+| 2 | Promotion and production's first workflow run | Your UI check on test; the production UI check |
+| 3 | Release PR, second promotion, tag | PLAN.md shows Phase 1 ✅; the tag on GitHub |
 
 **Checked on 2026-12-08**
 
@@ -1156,8 +1156,7 @@ decisions and risks it names, the 1.9 "Done when" box reworded to what 1.9 did, 
 workflow line (F3), and PLAN.md's cookie criterion (F6) and doctor list.
 
 **cp1 — Production server setup and the first deploy, by hand (E8, F1).** The exact commands are
-in `review/1.10-cp1/steps.md`, which two reviewers check before you run anything. You run
-them over SSH. The lines the file marks as secret never go into the chat or into a file in the
+in `review/1.10-cp1/steps.md`. You run them over SSH. The lines the file marks as secret never go into the chat or into a file in the
 repository folder: `APP_KEY`, the database password, the `.env` contents and your cPanel user
 name. `review/` is listed in `.git/info/exclude` (local only), so no `git add` picks it up.
 
@@ -1218,8 +1217,8 @@ name. `review/` is listed in `.git/info/exclude` (local only), so no `git add` p
 
 **The freeze (F7).** From the end of cp1 to the tag, nothing merges into `dev` except cp3's
 release PR. Before it starts there is no open PR, Dependabot's included. The one exception is a
-security fix: if `audit` (a required job) turns red, its fix goes through `dev` as a `fix/` PR
-with its reviewers, and your test UI check is repeated after the next `dev` → `staging`.
+security fix: if `audit` (a required job) turns red, its fix goes through `dev` as a `fix/` PR,
+and your test UI check is repeated after the next `dev` → `staging`.
 
 **cp2 — Promotion and production's first workflow run.**
 
