@@ -162,7 +162,7 @@ On 2026-10-17 that key was replaced by `chapelcore-deploy-test` (fingerprint
 - **`www.libbynaz.org` doesn't redirect** to `libbynaz.org`: it answers 200 from LiteSpeed
   (checked 2026-12-04). An admin opened on `www` is a different browser origin, so production's
   `CHAPELCORE_CORS_ORIGINS` lists **both** `https://libbynaz.org` and `https://www.libbynaz.org`
-  (or iteration 1.10 adds a `www` → apex redirect first, and then only the apex is needed).
+  (no redirect: it would change the old site's `.htaccess` rules; revisit at the cutover, 1.0.0).
 - **`public_html/.htaccess`** (checked 2026-12-04) holds only cPanel's HTTPS-forcing block,
   repeated three times: no other rewrite, no single-page fallback and no rule for `/admin`. There
   is no `admin` entry in `public_html` yet; a real folder or link with that name is served

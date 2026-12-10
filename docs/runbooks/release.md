@@ -261,8 +261,9 @@ are not undone (§2).
 
 ## 9. Production
 
-Production's first deploy is iteration 1.10: it adds the `public_html/admin` link and the cron
-line, and its `main` merge is the first run. It needs the `production` environment, its SSH key,
+Production's first deploy is iteration 1.10: it makes production's `shared/` folder and `.env`,
+the `public_html/admin` link and the cron line, deploys by hand first (§7), and its `main` merge
+is the first workflow run. It needs the `production` environment, its SSH key,
 `restrict` on that key, five secrets and `shared/.env`
 ([github-repository.md P1](github-repository.md), [hosting.md §2](hosting.md), §6 above) in place
 first. Until `current` has been replaced, it points at `releases/placeholder`, which answers 503.
