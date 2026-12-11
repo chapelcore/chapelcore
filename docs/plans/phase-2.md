@@ -191,9 +191,12 @@ may drop the underline.
 
 **More tokens the components need** (added in 2.2 with their pairs, so no component improvises):
 `topbar-bg` (= `surface-raised`), `nav-current-text` and `nav-current-marker` (current sidebar
-item: `text` with an `accent` bar), `ghost-hover-bg` (= `surface`), `placeholder` (= `text-muted`,
-held to 4.5:1 on `surface-raised`), `selection-bg` / `selection-text`. Disabled controls are exempt
-from contrast (WCAG 1.4.3) and are the only place `opacity` is allowed.
+item: `text` with a gold bar drawn as its start border; the bar shows which item is current, so it
+is a `ui` token, gold-600 / gold-400, 3.77 / 6.82 on `surface-raised`, where `accent` would be
+2.51:1), `ghost-hover-bg` (= `surface`), `placeholder` (= `text-muted`, held to 4.5:1 on
+`surface-raised`), `selection-bg` / `selection-text` (kootenai-200 with `text` in light mode, 8.21;
+kootenai-700 with `text` in dark mode, 8.33). Disabled controls are exempt from contrast
+(WCAG 1.4.3) and are the only place `opacity` is allowed.
 
 ### 4.4 Other tokens (carried over from the original)
 
