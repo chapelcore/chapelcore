@@ -1,7 +1,7 @@
 # Phase 2 plan — Design system (theme restoration) → 0.2.0
 
 > **Status: APPROVED** by the owner 2026-12-11, with the decisions in §16 (every recommendation
-> except G12 and Q1, where the alternatives were chosen for now).
+> except G12, where the alternative was chosen for now, and Q1, where no credit line is used).
 
 This plan expands [PLAN.md → Phase 2](../../PLAN.md) the way
 [phase-1.md](phase-1.md) expanded Phase 1. It owns the iterations, tests,
@@ -221,7 +221,7 @@ libs/shared/theme/                         @chapelcore/theme (CSS and data only,
     ├── tokens.css                         generated: semantic tokens only, no palette variables
     ├── pairs.json                         generated: every approved pair with its ratio (for /design)
     ├── fonts.css                          @font-face for Cinzel, Lora, DM Sans
-    └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark), favicons from the plain seal
+    └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark, artwork terms), favicons from the plain seal
 libs/shared/fonts/                         upstream font files, unmodified, one folder per family with its OFL.txt; SOURCES.md with checksums (G8)
 libs/ts/vue/ui/                            @chapelcore/vue-ui: .vue source, no build; Vitest + jsdom tests
 ├── src/components/                        CcButton, CcCard, CcBadge, CcField, CcScripture, CcContainer, CcSection, CcSchemeSwitch
@@ -456,12 +456,10 @@ after load.
 - **`NOTICE.md`** in that folder: the Church of the Nazarene logo inside the seal is a registered
   trademark of the Church of the Nazarene, Inc., used by Libby Church of the Nazarene under the
   denomination's style guide; it isn't covered by the repository's license and may not be reused
-  by others. **A credit line names the artwork's makers (Q1, chosen for now):** the mountains from
-  your sketch; the river waves drawn by the artist you commissioned for this logo, who knew its
-  purpose before drawing and has agreed to their use (2026-12-11); the open-circle layout from a
-  friend's draft. The artwork is used by permission for Libby's theme only and isn't covered by
-  the repository's license either. Still needed before 2.3 (§16): the names and how each wants to
-  be credited, and the friend's agreement.
+  by others. The seal and mark artwork (mountains, river, the open-circle layout) is used for
+  Libby's theme only; it isn't covered by the repository's license either and may not be reused
+  by others. No credit line (Q1). Still
+  needed before 2.3 (§16): the friend's agreement to the use of the open-circle layout.
 - **Favicons** from the plain seal: `favicon.svg` (color, with the dark version under
   `prefers-color-scheme`), `favicon.ico` (16, 32, 48), `apple-touch-icon.png`, `icon-192.png`,
   `icon-512.png` and `site.webmanifest`. Made outside the repository the way the brand kits are:
@@ -568,7 +566,7 @@ shown and written (or typed by you).
 |---|---|---|---|
 | 2.1 | **Docs PR** | This plan as `docs/plans/phase-2.md`; PLAN.md Phase 2 summary and decisions D22–D23 (§13) | Review; merging after `v0.1.0` |
 | 2.2 | **Theme tokens + contrast gate** | `libs/shared/theme` with `libby/tokens.json` and the generated files; `contrast.mjs`, `build-theme`, `check-contrast`, the rewritten `check-colors`; the `contrast` job; CLAUDE.md step 8 and "Design system" | Typing the contrast math, the CSS writer and the property rule |
-| 2.3 | **Fonts and logos** | `libs/shared/fonts/` with licenses and checksums, `fonts.css`; the 12 logo files, `NOTICE.md` with the credit line, favicons; the old logo docs removed; the brand README's font item closed | Approving each font file's source (§10); the favicon preview; the credit line's names and the friend's agreement (§16) |
+| 2.3 | **Fonts and logos** | `libs/shared/fonts/` with licenses and checksums, `fonts.css`; the 12 logo files, `NOTICE.md`, favicons; the old logo docs removed; the brand README's font item closed | Approving each font file's source (§10); the favicon preview; the friend's agreement (§16) |
 | 2.4 | **`libs/ts/vue/ui`** | The package, `base.css` and `components.css`, the eight components and `useColorScheme()`, each tested | Typing `useColorScheme()` and `CcField`'s script; approving the dev dependencies |
 | 2.5 | **The apps** | Site name and logo settings; the admin shell, badge, favicons and restyled status page; the web's coming-soon page and `/design`; axe and focus checks in the e2e suite; system colors leave the allow-list | Typing the menu button, head script and badge; approving `@axe-core/playwright`; looking at it in the browser |
 | 2.6 | **Visual drift check** | `visual.spec.ts`, `visual-baselines.yml`, the first baselines, the Dependabot group, the runbook section | Looking at the first baselines |
@@ -744,9 +742,9 @@ output, the components package, remaking visual baselines); the theme README (re
 
 ## 16. Decisions
 
-Answered by the owner on 2026-12-11: every recommendation except G12 and Q1, where the
-alternatives were chosen for now. The waves' artist, commissioned for this logo, agreed to their
-use.
+Answered by the owner on 2026-12-11: every recommendation except G12, where the alternative was
+chosen for now, and Q1, where no credit line is used. The waves' artist, commissioned for this
+logo, agreed to their use.
 
 | # | Decision | Recommendation | Alternatives | Owner, 2026-12-11 |
 |---|---|---|---|---|
@@ -766,10 +764,9 @@ use.
 | **G14** | Accessibility rules | axe, WCAG 2.0–2.2 A and AA plus landmark best practices, zero violations, `incomplete` contrast failing, both browsers and modes; explicit focus assertions | Chromium only | ✅ Recommendation |
 | **G15** | Components package | `.vue` source compiled by the apps; no library build | A Vite library build (another config and output to keep in sync) | ✅ Recommendation |
 | **G16** | Site name and logo | `deploy.yml` names "Libby Church of the Nazarene" for test and production, the admin gets the name too, and a `CHAPELCORE_SITE_LOGO=libby` setting shows the logo | The logo always on in Libby's theme (it would also show in CI builds named "ChapelCore") | ✅ Recommendation |
-| **Q1** | The artwork's rights: may `NOTICE.md` say "all rights reserved by Libby Church of the Nazarene", with the agreement of the artist who drew the waves and the friend whose layout was used? | All rights reserved by Libby Church of the Nazarene | A credit line naming them | ✅ **Alternative:** a credit line naming them (§6.6); the waves' artist agreed |
+| **Q1** | The artwork's rights and credit: what may `NOTICE.md` say about the artwork, with the agreement of the artist who drew the waves and the friend whose layout was used? | All rights reserved by Libby Church of the Nazarene | A credit line naming them | ✅ No credit line ("No need for credits on anything"); `NOTICE.md` says the artwork isn't covered by the repository's license (§6.6); the waves' artist agreed |
 
 **Still open (yours), before 2.3:**
-- [ ] The names for the credit line, and how the waves' artist and the friend want to be credited
 - [ ] The friend's agreement to the use of the open-circle layout
 
 Sources for the font licenses: each project's `OFL.txt` in `google/fonts` and upstream
