@@ -277,6 +277,14 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   variable names the code actually reads
 
 ### Fixed
+- Laravel API: `laravel/framework` 13.46.0 for ten advisories (GHSA-4829-mfp9-g3rr,
+  GHSA-mgcq-m6gm-6rf9, GHSA-95r9-r7qm-3h5q, GHSA-584h-q53v-xhgf, GHSA-ghf7-h74p-xxrm,
+  GHSA-fm9p-5jp3-v552, GHSA-hr84-34m6-4g4j, GHSA-c7rh-m4h3-jw44, GHSA-jrc9-gpx2-4p3r,
+  GHSA-w89r-9vfr-qfrm: operator injection in query helpers, `X-Forwarded-Prefix` and client IP
+  handling behind trusted proxies, an open redirect check, `distinct` validation bypasses and
+  denial of service, and memory exhaustion in validation messages), updated in `composer.json`
+  and `composer.lock`. The same lock update brings the API's `opis/json-schema` (a test-only
+  package) to 2.6.3, the version the contract requires; no other package changed
 - **Tables are made with InnoDB** (`apps/api/laravel/config/database.php`): the connection's engine was the server's
   default, and the host's default is MyISAM, whose 1,000-byte key limit rejected the cache table's
   `varchar(255)` primary key in utf8mb4, so the first migration on the host failed (error 1071). A table a
