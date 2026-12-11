@@ -1,7 +1,7 @@
 # Runbook — GitHub repository settings
 
 > **Maintainer runbook** for `chapelcore/chapelcore` (formerly `pj1227/churchos`). It is not part of the ChapelCore product docs.
-> **Owner:** Joel Cossins · **Last reviewed:** 2026-10-18 (Phase 1 iteration 1.1, P2–P6)
+> **Owner:** Joel Cossins · **Last reviewed:** 2026-12-11 (release 0.1.0, §4)
 > **Review:** at every release (the `staging` → `main` promotion), and in full once a quarter.
 > Update "Current state" and tick items as you go, and note the date of each review in
 > the log at the bottom.
@@ -12,7 +12,7 @@ from outside (Railway, Cloudflare).
 
 ---
 
-## 1. Current state (audit 2026-10-09)
+## 1. State at the first audit (2026-10-09; fixed by N0–N8 and P1–P7; the latest review is in §5)
 
 | Area | Setting today | Problem |
 |---|---|---|
@@ -92,8 +92,8 @@ Each item says what to change, what it does, and where to find it.
 
 ### ☑ N4 — Automatically delete merged branches — done 2026-10-09 (rebase merging also turned off)
 - **What it does:** deletes a feature branch once its PR merges, so nothing is left behind.
-  `dev` and `staging` are safe because their rulesets block deletion. Confirm on the
-  first `dev` → `staging` promotion PR that `dev` survives.
+  `dev` and `staging` are safe because their rulesets block deletion. Confirmed on the
+  first `dev` → `staging` promotion PR (#139): `dev` survives.
 - **Where:** Settings → General → Pull Requests → tick **Automatically delete head branches**.
 
 ### ☑ N5 — Turn on the free security features — done 2026-10-09 (plus private vulnerability reporting)
@@ -211,6 +211,15 @@ Each item says what to change, what it does, and where to find it.
   `fix/rls-recursion-and-site-config`), each verified to point at its branch tip. Then
   32 branches deleted on GitHub and 32 locally.
 
+### ☑ P7 — Protect release tags — done 2026-12-11 (owner, iteration 1.10)
+- Settings → Rules → Rulesets → **New ruleset → New tag ruleset**: name `protect-tags`
+  (id 29293266), enforcement **Active**, no bypass list, target **Include by pattern** `v*`
+  (`refs/tags/v*`).
+- Rules: **Restrict updates** and **Restrict deletions** only. Not **Restrict creations**, or
+  your own `git push origin vX.Y.Z` is refused. So anyone who can push may create a `v*` tag,
+  and once pushed it can't be moved or deleted.
+- Check: `gh api repos/<owner>/<repo>/rulesets` lists it with target `tag`.
+
 ---
 
 ## 3a. Repository home (2026-10-18)
@@ -229,7 +238,7 @@ Each item says what to change, what it does, and where to find it.
 
 ## 4. Review checklist (every release)
 
-- [ ] Required checks in all three rulesets match the CI job names
+- [ ] Required checks in all three branch rulesets match the CI job names; `protect-tags` (P7) is active
 - [ ] No new secrets or environments you don't recognize
 - [ ] No new outside integrations (Settings → GitHub Apps / Integrations)
 - [ ] Dependabot and secret-scanning alerts are empty or handled
@@ -248,3 +257,4 @@ Each item says what to change, what it does, and where to find it.
 | 2026-10-09 | Owner | N3 done (classic protection removed from `main` and `staging`, verified via API). N0b done: Cloudflare Workers and Pages app uninstalled (`churchos` was its only repo) |
 | 2026-10-09 | Owner + Claude Code | N1 + N2 done: rulesets re-imported (new ids `protect-dev` 24813168, `protect-staging` 24813175, `protect-main` 24813187); both CI checks required from GitHub Actions (app 15368), merge methods squash → `dev`, merge commit → `staging`/`main`. Verified via API; PR #80 mergeable and clean. N6 was already read-only. Ruleset JSON exports kept in the owner's `Documents/GitHub/churchos` folder (`*.original.json` = before) |
 | 2026-10-09 | Owner | N0 done: Railway source disconnected (project `f4a80fcb-…`); `churchos` removed from the Railway GitHub App's repository access, `devfolio` kept. The old Railway API service is still running (unused) |
+| 2026-12-11 | Owner + Claude Code | Release 0.1.0 review (§4): the three branch rulesets require the 9 CI jobs and allow only merge commits on `staging` and `main`, no bypass; environments `test` ← `staging` and `production` ← `main` (reviewer `pj1227`); no repository or Dependabot secrets; no Dependabot or secret-scanning alerts; only `dev`, `staging` and `main`; the `main` merge (PR #145) created only our workflow's deployments. P7 (`protect-tags`) added by the owner |

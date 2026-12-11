@@ -11,7 +11,19 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ## [Unreleased]
 
+## [0.1.0] — YYYY-MM-DD
+
+The first release of ChapelCore as Nuxt + Laravel (Phase 1, Foundation): an API that reports its
+health, an admin status page that reads it, and a pipeline that tests, deploys and rolls back. Test
+runs at `https://test.libbynaz.org`; production runs the API at `https://api.libbynaz.org` and the
+admin at `https://libbynaz.org/admin`, while the old site at `https://libbynaz.org/` is unchanged.
+
 ### Added
+- **Production** (iteration 1.10): `https://api.libbynaz.org`, and the admin at
+  `https://libbynaz.org/admin` and `https://www.libbynaz.org/admin` through the link
+  `public_html/admin`, with `X-Robots-Tag: noindex`. A merge to `main` deploys it after the
+  owner's Approve. Production's API allows both site origins (`https://libbynaz.org` and
+  `https://www.libbynaz.org`) for CORS, and its heartbeat runs from cron every 5 minutes
 - **Release runbook and setup articles** (`docs/runbooks/release.md`, `docs/help/setup/`, iteration 1.9): the
   release runbook covers how a push becomes a release, what each failure leaves and does, re-running after a
   deploy got past `prepare` ("Re-run all jobs", never "Re-run failed jobs"), the deploy lock, the `shared/.env`
@@ -58,7 +70,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - **End-to-end tests** (`e2e/`, `@chapelcore/e2e`, iteration 1.8): Playwright 1.65.1 drives
   Chromium and Firefox against the built admin and site, a real Laravel API and a real MariaDB
   (`chapelcore_test`): the admin's status page (healthy, and with the database port closed),
-  error reporting with its CORS preflight (closes R19), and the site with JavaScript off and
+  error reporting with its CORS preflight, and the site with JavaScript off and
   on. `pnpm e2e` builds, prepares and runs everything on ports 8100–8101 and 3100–3102 (the contract suite adds 8102);
   nothing touches your own dev servers or `apps/api/laravel/storage`. 24 tests; CI's `e2e`
   job runs them and keeps the report and logs when one fails
@@ -178,31 +190,20 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `pnpm check:pins` (`scripts/check-pins.mjs`): fails CI if any dependency isn't an exact
   stable version or any GitHub Action isn't pinned to a commit SHA
 - New CI (`.github/workflows/ci.yml`) with the jobs `lint`, `static-analysis`,
-  `test-php (8.5)`, `test-php (8.4)`, `test-js`, `contract`, `e2e`, `contrast`, `audit`.
-  `contract`, `e2e`, `contrast` and the PHP steps are placeholders until their iterations
+  `test-php (8.5)`, `test-php (8.4)`, `test-js`, `contract`, `e2e`, `contrast`, `audit`
 - `.github/actions/setup-js`: shared Node + pnpm setup for CI jobs
 - Dependabot version updates for npm and GitHub Actions (weekly, grouped, into `dev`,
   7-day cooldown)
 - Workspace root: Node 24 (`.nvmrc`), pnpm 12.14.0, Turborepo 2.11.9, Prettier 3.9.10,
   `.editorconfig`, `.gitattributes`
 - `docs/runbooks/development.md`: local setup
-- `docs/plans/phase-1.md`: approved detailed plan for Phase 1 (foundation), updated with
-  the hosting session's findings
+- `docs/plans/phase-1.md`: the detailed plan for Phase 1 (foundation)
 - `docs/runbooks/hosting.md`: how the Namecheap hosting is set up (SSH, PHP 8.5, domains,
   folder layout, databases, Let's Encrypt certificates, cron)
 - Hosting (no code): `test.libbynaz.org`, `api.test.libbynaz.org` and `api.libbynaz.org`
   set up; Let's Encrypt certificates via `acme.sh` on all five hostnames, renewing
   automatically (PLAN D18)
-- RLS migration `h8i9j0k1l2m3` — enables RLS on `site_config` (admin-only),
-  `announcements` and `pages` (public read published / staff write), and
-  `sermon_sync_logs` (staff read only)
-- `tests/test_rls_migration.py` — 17 contract tests asserting the RLS migration
-  SQL grants and policies
 - Branding assets: `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`
-- `CLAUDE.md` — "Commands", "Environment variables", "Versioning", "PR flow",
-  and "CI/CD" sections; per-app env var tables sourced from `app/config.py` and
-  both `nuxt.config.ts` files
-- `apps/admin/.env.example` — previously missing
 
 ### Changed
 - **The scheduler check accepts a heartbeat up to 10 minutes old** (it was 5), and test's cron line runs every
@@ -221,8 +222,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   errors without a code of their own; redaction gives `[unredactable]` when a pattern
   can't be applied (never a partly redacted or empty string), rule 2g keeps all-lowercase
   and all-uppercase UUIDs whole, and new rule 2h removes a database's own error message
-  (which can quote the rejected value) after its SQLSTATE and error code. The code follows
-  in its own fix PR
+  (which can quote the rejected value) after its SQLSTATE and error code
 - CLAUDE.md: SQL values are always bound, never typed into the SQL; PLAN Phase 3 notes on
   PostgreSQL error messages, failed queue jobs and runtime connections
 - CLAUDE.md: everything is written in American English; British spellings in the docs
@@ -235,12 +235,11 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   server never trims
 - DOMAIN-MODEL 0.4 amended: redaction rule 2b removes the password from URLs such as
   `mysql://user:password@host` (the user and host are kept); shared case `text-url-password`
-- Phase 1 plan: the core's own `JsonLogger` replaces the planned `RedactingLogger`
-  decorator, and Laravel will use it as a log channel; checkpoints 4 and 5 were split in two
+- Phase 1 plan: logging uses the core's own `JsonLogger`, which Laravel uses as a log channel
 - Contract fixture `doctor-check/missing-extension` now uses the doctor's real wording
   (cPanel → PHP Tweaks)
 - Dependabot no longer proposes major upgrades of `@types/node` (it follows the Node
-  line in `.nvmrc`) or `typescript` (TypeScript 7 gets its own reviewed PR)
+  line in `.nvmrc`) or `typescript` (TypeScript 7 is upgraded on its own)
 - Contract: a `HealthCheck` whose status is `ok` must have a `null` message
 - Workflow (CLAUDE.md step 4): from iteration 1.4 on, code is reviewed per checkpoint
   (one commit each, tests first)
@@ -254,27 +253,20 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   with a registered US trademark and other church software. Docs, package names
   (`@chapelcore/*`, `chapelcore/*`), the session cookie name, the `chapelcore:doctor` /
   `chapelcore:heartbeat` commands, server folders, database names and deploy-key names
-  updated; the repository moves to `chapelcore/chapelcore`
+  updated; the repository is now `chapelcore/chapelcore`
 - PHP target is **8.5** (8.4 minimum supported) in PLAN.md, CLAUDE.md and DOMAIN-MODEL.md
 - DOMAIN-MODEL 0.2: error-code table, reference-code format, health HTTP status and check
   names, public-health vs doctor rule, `ClientErrorReport`
-- PLAN: D14 adjusted (doctor details never public); D18 (certificates) approved; D19
-  (project name) recorded as open
-- **Project restart (approved 2026-10-09):** ChurchOS is being re-planned as
+- PLAN: D14 (the doctor's details are never public) and D18 (Let's Encrypt certificates
+  renewed by `acme.sh`)
+- **Project restart (2026-10-09):** ChurchOS was re-planned as
   Nuxt + Laravel with plain-language core libraries, a module system, and
   test → production releases. The FastAPI + Supabase build is preserved at tag
   `archive/fastapi-0.x`. `PLAN.md` and `CLAUDE.md` rewritten;
   `docs/design/DOMAIN-MODEL.md` added. Decisions D1–D15 recorded in `PLAN.md`
   (layout, hosting, releases, auth contract, help, diagnostics, scheduler)
-- `CLAUDE.md` is now the single source of truth for project conventions;
-  `churchos-cowork-instructions.md` reduced to a pointer, with its roadmap
-  content folded into `PLAN.md`
-- Design system section now defers to `packages/config/src/tokens.css` instead
-  of restating hex values
-- Test-suite tables corrected against actual runs: API 137 tests (10 files),
-  admin 91 (10 files), web 53, `packages/ui` 33
-- `apps/api/.env.example` and `apps/web/.env.example` rewritten to match the
-  variable names the code actually reads
+- `CLAUDE.md` is the single source of truth for project conventions; the roadmap from the old
+  `churchos-cowork-instructions.md` is folded into `PLAN.md`
 
 ### Fixed
 - Laravel API: `laravel/framework` 13.46.0 for ten advisories (GHSA-4829-mfp9-g3rr,
@@ -336,6 +328,43 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   [GHSA-9vw2-f4vp-x7gf](https://github.com/sebastianbergmann/phpunit/security/advisories/GHSA-9vw2-f4vp-x7gf)
   (code execution by other local users through a shared temporary folder; fixed in
   13.4.4, and 13.4.5 corrects 13.4.4's temporary-folder change). `composer audit` passes again
+- `version.json`: no codename for 0.1.0. Versions 0.1–0.4 are pre-release (PLAN §2,
+  D4); "Kootenai" belongs to 1.0.0, the cutover, so `GET /health` no longer shows it early
+
+### Removed
+- The FastAPI + Supabase tree (`apps/`, `packages/`, old guides) and its Cloudflare and
+  Railway deploy workflows; preserved at git tag `archive/fastapi-0.x`
+
+---
+
+## Archived FastAPI build (tag `archive/fastapi-0.x`, never released)
+
+The FastAPI + Supabase build that came before the restart. Its code is in the git tag
+`archive/fastapi-0.x`; the changes after 0.4.0 to `requirements.txt` and the `.env.example` files
+were made later and are only in `dev`'s history (commit `9a9d646`). None of it is in 0.1.0 or later.
+
+### FastAPI, after 0.4.0 (not versioned)
+
+#### Added
+- RLS migration `h8i9j0k1l2m3` — enables RLS on `site_config` (admin-only),
+  `announcements` and `pages` (public read published / staff write), and
+  `sermon_sync_logs` (staff read only)
+- `tests/test_rls_migration.py` — 17 contract tests asserting the RLS migration
+  SQL grants and policies
+- `CLAUDE.md` — "Commands", "Environment variables", "Versioning", "PR flow",
+  and "CI/CD" sections; per-app env var tables sourced from `app/config.py` and
+  both `nuxt.config.ts` files
+- `apps/admin/.env.example` — previously missing
+
+#### Changed
+- Design system section now defers to `packages/config/src/tokens.css` instead
+  of restating hex values
+- Test-suite tables corrected against actual runs: API 137 tests (10 files),
+  admin 91 (10 files), web 53, `packages/ui` 33
+- `apps/api/.env.example` and `apps/web/.env.example` rewritten to match the
+  variable names the code actually reads
+
+#### Fixed
 - CI: pinned `ruff==0.15.15` in `apps/api/requirements.txt`. The unpinned `ruff>=0.4.0`
   resolved to 0.16.10, whose new default rules failed 176 checks in the archived code
 - Tailwind v4 dark mode — added the explicit
@@ -344,23 +373,19 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   instead of the OS `prefers-color-scheme` media query
 - `CoCard` / `CoCardFeatured` — card titles now use dark-mode-aware colors
 - `test_rls_migration.py` — removed unused imports flagged by ruff (F401)
-- `version.json`: no codename for 0.1.0. Versions 0.1–0.4 are pre-release (PLAN §2,
-  D4); "Kootenai" belongs to 1.0.0, the cutover, so `GET /health` no longer shows it early
 
-### Removed
-- The FastAPI + Supabase tree (`apps/`, `packages/`, old guides) and its Cloudflare and
-  Railway deploy workflows; preserved at git tag `archive/fastapi-0.x`
+#### Removed
 - Stale env vars from `.env.example` files that nothing reads:
   `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `REDIS_URL`, `CHURCH_NAME`,
   `ENVIRONMENT`, `GLOO_*` (now stored in `site_config`, not env)
 
 ---
 
-## [0.4.0] — 2026-06-01 "Kootenai" pre-release
+### FastAPI 0.4.0 — 2026-06-01
 
-### Phase 7 — Gloo AI Integration
+#### Phase 7 — Gloo AI Integration
 
-#### Added
+##### Added
 - `connectors/base/ai.py` — `AiConnector` ABC with `moderate(body)` abstract method
 - `connectors/providers/ai/gloo.py` — `GlooAiConnector`: OAuth2 client credentials flow to `https://api.gloo.chat/oauth/token`; sends prayer text + tradition context to `/v1/moderate`; fail-open on any exception
 - `connectors/providers/ai/grok.py` — `GrokAiConnector`: xAI `grok-3-mini` via OpenAI-compatible endpoint `https://api.x.ai/v1/chat/completions`; church-context system prompt; fail-open if no API key
@@ -370,18 +395,18 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `site_config` keys: `ai_provider`, `gloo_client_id`, `gloo_client_secret`, `gloo_tradition`, `grok_api_key`
 - `tests/test_ai_connectors.py` — tests for Grok, Gloo, fallback chain, and `ai_moderation` dependency
 
-#### Architecture
+##### Architecture
 - AI moderation is now fully provider-swappable via `site_config` with no code changes
 - Fail-open at every level: Gloo exception → try Grok; Grok exception → approve submission; Redis unavailable → skip rate limit
 - `@pinia/nuxt 0.11.3` pinned for Nuxt 4 compatibility (admin app is `ssr: false`)
 
 ---
 
-## [0.3.0] — 2026-06-01 "Kootenai" pre-release
+### FastAPI 0.3.0 — 2026-06-01
 
-### Phase 6 — Connector Framework
+#### Phase 6 — Connector Framework
 
-#### Added
+##### Added
 - `connectors/base/email.py` — `EmailConnector` ABC with `send_email()` and `send_prayer_notification()` abstract methods
 - `connectors/providers/email/smtp.py` — `SmtpEmailConnector` (default; env-var driven: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`)
 - `connectors/providers/email/ms365.py` — `Ms365EmailConnector`: Microsoft Graph API, OAuth2 client credentials
@@ -391,17 +416,17 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - RLS policies added via migration `h8i9j0k1l2m3`: `site_config` (admin-only), `announcements` + `pages` (public read published / staff write), `sermon_sync_logs` (staff read only)
 - `tests/test_connectors.py` — 14 tests covering EmailConnector ABC, SMTP, MS365, and registry fallback behavior
 
-#### Architecture
+##### Architecture
 - Email delivery is now provider-swappable via `site_config` with no code changes
 - Unknown or misconfigured provider always silently falls back to SMTP — email delivery is never interrupted by a config error
 
 ---
 
-## [0.2.1] — 2026-05-29 "Kootenai" pre-release
+### FastAPI 0.2.1 — 2026-05-29
 
-### Phase 5b — Prayer Board Completion
+#### Phase 5b — Prayer Board Completion
 
-#### Added
+##### Added
 - Admin Settings page (`pages/settings/index.vue`) — Prayer chain email configuration; save/load via `GET|PATCH /site-config`
 - `GET /prayer-requests/public` endpoint — approved requests only; PII stripped via `PrayerRequestPublic` schema
 - Public prayer board at `apps/web/app/pages/prayer/board.vue` — displays approved, unanswered requests; no login required
@@ -411,11 +436,11 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ---
 
-## [0.2.0] — 2026-05-29 "Kootenai" pre-release
+### FastAPI 0.2.0 — 2026-05-29
 
-### Phase 5 — Prayer Board
+#### Phase 5 — Prayer Board
 
-#### Added
+##### Added
 - `public.prayer_requests` table — UUID PK, canonical schema (body, name, email, ai_score, ai_reason, moderated_at/by, is_answered, prayer_count, expires_at); RLS enabled
 - `public.church_events` — migrated PK from VARCHAR to UUID
 - API: `POST /prayer-requests` (public, rate-limited 3/hr/IP, Grok AI moderated)
@@ -426,17 +451,17 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `apps/admin/app/pages/prayer/index.vue` — staff moderation queue; Prayer added to admin sidebar
 - 52 new tests (20 API + 10 web + 12 admin + layout updates); all passing
 
-#### Architecture
+##### Architecture
 - Documented ChurchOS as single-tenant portable CMS (Phase 9 = portability, not multi-tenancy)
 - UUID PK convention established for all new tables going forward
 
 ---
 
-## [0.1.0] — 2026-05-28 "Kootenai" pre-release
+### FastAPI 0.1.0 — 2026-05-28
 
-### Phase 4 — Admin Dashboard
+#### Phase 4 — Admin Dashboard
 
-#### Added
+##### Added
 - `apps/admin` — Full admin dashboard Nuxt 4 application
 - `layouts/default.vue` — Persistent sidebar with ChurchOS brand, nav, version badge; topbar with user identity and sign-out
 - `pages/index.vue` — Dashboard landing page with quick-nav cards to Sermons and Events
@@ -449,13 +474,13 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - Alembic migrations for `sermons` and `church_events` tables
 - `CHURCH_ID` env var support; guard returns `[]` when not configured
 
-#### Fixed
+##### Fixed
 - Replaced `python-jose` with `PyJWT>=2.8.0` (incompatible with `cryptography>=42` on Railway Python 3.13)
 - Removed unused `import pytest` flagged by ruff F401
 - `pnpm-lock.yaml` stale `@railway/cli` specifier removed
 - `IndexError` in `main.py` when resolving parent paths in Railway container
 
-#### Infrastructure
+##### Infrastructure
 - Railway env vars configured: `CHURCH_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_JWT_SECRET`
 - API live: https://churchos-production-c6ae.up.railway.app
 - `/sermons` returning live Logos-synced data in production
@@ -463,9 +488,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ---
 
-### Phase 3 — Supabase Auth & Database
+#### Phase 3 — Supabase Auth & Database
 
-#### Added
+##### Added
 - Supabase Auth integration with JWT verification (PyJWT, HS256)
 - `public.profiles` table with RBAC roles
 - `public.churches` table (`id: "default"`, name: "Libby Church of the Nazarene")
@@ -476,18 +501,18 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ---
 
-### Phase 2 — Public Website
+#### Phase 2 — Public Website
 
-#### Added
+##### Added
 - Public-facing Nuxt 4 site: homepage, sermons, about, contact
 - Static generation via Cloudflare Pages (Nitro cloudflare-pages preset)
 - Currently uses mock sermon/event data (live API wiring deferred to Phase 10)
 
 ---
 
-### Phase 1 — Design System
+#### Phase 1 — Design System
 
-#### Added
+##### Added
 - Tailwind CSS v4 design tokens: forest, kootenai, gold, charcoal, stone palettes
 - Font stack: Cinzel (display), Lora (body/scripture), DM Sans (UI)
 - Shared component classes: btn-primary, btn-secondary, btn-ghost, co-card, etc.
@@ -496,9 +521,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ---
 
-### Phase 0 — Repo & Tooling
+#### Phase 0 — Repo & Tooling
 
-#### Added
+##### Added
 - pnpm workspaces + Turborepo monorepo scaffold
 - GitHub Actions CI: turbo pipeline + pytest pipeline
 - Cloudflare Pages deployment (production + staging)

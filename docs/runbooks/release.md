@@ -4,8 +4,8 @@
 > wrong, and how to do each step by hand. The server's layout, keys, PHP and cron are in
 > [hosting.md](hosting.md); the GitHub settings (environments, secrets, rulesets) are in
 > [github-repository.md](github-repository.md).
-> **Last verified:** 2026-12-07 on test (iteration 1.9). Production has not been deployed to yet
-> (iteration 1.10), so its steps are written from the same scripts but not yet run.
+> **Last verified:** 2026-12-07 on test (iteration 1.9), and on production with the hand deploy
+> of 2026-12-09 and the first workflow deploy of 2026-12-11 (iteration 1.10).
 > **Review:** at every release, and whenever the deploy workflow or the scripts change.
 
 **Your ChapelCore folder** means the folder you cloned the repository into. `<env>` is `test` or
@@ -45,7 +45,7 @@ see what is live: `curl -s https://api.test.libbynaz.org/health` shows the `rele
 | Where it fails | What the server is left with | What the workflow does |
 |---|---|---|
 | `build` (tests, archive checks) | Nothing changed | Stops; fix and push again |
-| Upload or checksum | Nothing changed (only `incoming/<id>/`) | Removes `incoming/<id>/` |
+| Upload or checksum, including an SSH connection that times out | Nothing changed (at most `incoming/<id>/`) | Removes `incoming/<id>/` when it can still connect. Safe to re-run (§3) |
 | `prepare`: the doctor reports `down`, or a migration fails | The new release is removed, `current` unchanged | Stops, then runs `finish`. The log has the doctor's lines and their fixes (§5) |
 | After `switch`: the poll or `verify` fails, or the run is **canceled** | `current` points at the new release | Runs `rollback.sh`, which points `current` back at the release it read before the switch, and waits until the failed id no longer answers. The job is red |
 | The `switch` SSH connection drops | Either release may be live | Same rollback (it is safe when the switch never happened) |
@@ -61,7 +61,10 @@ before it (backward compatible, [PLAN.md](../../PLAN.md)).
 
 - **After a deploy got past `prepare`, use "Re-run all jobs", never "Re-run failed jobs".** The
   server refuses a finished release with the same id, and "Re-run failed jobs" reuses the old
-  build. "Re-run all jobs" builds a new archive with a new id.
+  build. "Re-run all jobs" builds a new archive with a new id (the time in the id changes), so
+  the release that goes live has a different id from the failed attempt's.
+- **A run that failed at the upload or checksum** (for example `ssh: connect … Connection timed
+  out`) changed nothing on the server: run it again with "Re-run all jobs".
 - A run that waits for **Approve** keeps its slot: a newer push to the same branch waits behind
   it as pending, and a still newer push replaces that pending one. Approve or cancel the waiting
   run to let the next start. Don't cancel a waiting run you didn't start without asking its owner.
@@ -100,8 +103,7 @@ before it (backward compatible, [PLAN.md](../../PLAN.md)).
   ```
 
   Then remove any `releases/*.partial` folder and any folder named like a release id
-  (`<UTC time>-<commit>`) that has no `.prepared` file. Never remove `placeholder` or the folder
-  `current` points at.
+  (`<UTC time>-<commit>`) that has no `.prepared` file. Never remove the folder `current` points at.
 - Before doing anything else by hand in `~/chapelcore/<env>/`, check that `.deploy.lock` doesn't exist.
 
 ## 5. When the doctor or a migration fails during `prepare`
@@ -207,7 +209,8 @@ pnpm deploy:check dist/deploy/$ID.tar.gz
 ```
 
 (For production use the production address, set `CHAPELCORE_DEPLOY_WEB=false`, pass
-`--env production`, and use `prod` in the folder and `server.sh` arguments below.) Upload, using your own SSH alias for the server (here `cc-host`):
+`--env production`, and use `prod` in the folder and `server.sh` arguments below. Production's
+archive holds no `web/`, since the old site keeps `/`.) Upload, using your own SSH alias for the server (here `cc-host`):
 
 ```bash
 ssh cc-host "mkdir -p 'chapelcore/test/incoming/$ID'"
@@ -226,12 +229,19 @@ Switch. It prints the old target (for example `releases/20261207T182843Z-7193fd3
 ssh cc-host "sh 'chapelcore/test/incoming/$ID/server.sh' switch test $ID"
 ```
 
-Wait until the new id answers (up to a few minutes), then finish:
+Wait until the new id answers (up to a few minutes), check the frontends the way the workflow
+does, then finish:
 
 ```bash
-curl -s https://api.test.libbynaz.org/health | grep -o '"release":"[^"]*"'
+export CHAPELCORE_SITE_URL=https://test.libbynaz.org
+node scripts/deploy/check-deploy.mjs poll $ID
+node scripts/deploy/check-deploy.mjs verify $ID --env test
 ssh cc-host "sh 'chapelcore/test/incoming/$ID/server.sh' finish test $ID"
 ```
+
+(For production, `CHAPELCORE_SITE_URL=https://libbynaz.org` and `--env production`: `verify` then
+also checks that the old home page still answers and isn't a ChapelCore page.) If `poll` or
+`verify` fails, roll back (§8) before `finish`.
 
 To check the result, `ls -l chapelcore/test` should show `current -> releases/<id>` and no
 `.deploy.lock`.
@@ -261,9 +271,18 @@ are not undone (§2).
 
 ## 9. Production
 
-Production's first deploy is iteration 1.10: it makes production's `shared/` folder and `.env`,
-the `public_html/admin` link and the cron line, deploys by hand first (§7), and its `main` merge
-is the first workflow run. It needs the `production` environment, its SSH key,
-`restrict` on that key, five secrets and `shared/.env`
-([github-repository.md P1](github-repository.md), [hosting.md §2](hosting.md), §6 above) in place
-first. Until `current` has been replaced, it points at `releases/placeholder`, which answers 503.
+Production deploys like test, from `main` instead of `staging`, and only after your **Approve** on
+the `production` environment (§1). It serves the API at `https://api.libbynaz.org` and only the
+admin, at `https://libbynaz.org/admin` through the link `public_html/admin`
+([hosting.md §4](hosting.md)); the old site keeps `/`, and `verify` checks on every production
+deploy that its home page still answers and isn't a ChapelCore page.
+
+A release reaches production in three PRs: the release PR into `dev` (CHANGELOG, `version.json`),
+then `dev` → `staging` (test deploys; you check it in the browser), then `staging` → `main` (you
+Approve, production deploys). The `main` merge commit is tagged `vX.Y.Z`.
+
+It needs: the `production` environment, its SSH key with `restrict` and five secrets
+([github-repository.md P1](github-repository.md), [hosting.md §2](hosting.md)); `shared/.env`
+(§6, with both site origins in `CHAPELCORE_CORS_ORIGINS`); the admin link
+([hosting.md §4](hosting.md)); and the cron line ([hosting.md §8](hosting.md)). The first deploy
+of a new environment is a hand deploy (§7), which runs its first migration.

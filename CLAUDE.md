@@ -19,19 +19,17 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (2026-12-08):** Phase 1 in progress; iterations 1.1 (repo reset and
-toolchain), 1.3 (contract: schemas, fixtures, `openapi.json` and self-tests in
-`libs/shared/contract`), 1.4 (PHP core in `libs/php/native/core`), 1.5 (Laravel API in
-`apps/api/laravel`), 1.6 (TypeScript core in `libs/ts/native/core`) and 1.7 (admin and web
-placeholders in `apps/admin/nuxt` and `apps/web/nuxt`) and 1.8 (contract suite in
-`libs/shared/contract/suite` and end-to-end tests in `e2e/`, both in CI) done, and 1.9 (deploy
-pipeline in `scripts/deploy/` and `.github/workflows/deploy.yml`, with its runbook
-[docs/runbooks/release.md](docs/runbooks/release.md)) merged into `dev`. Its detailed plan is
-[docs/plans/phase-1.md](docs/plans/phase-1.md); hosting is set up (see
-[docs/runbooks/hosting.md](docs/runbooks/hosting.md)); the workflow deploys test from `staging`
-(its first run was on 2026-12-08), and production's first deploy is 1.10.
-The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project is restarting as
-**Nuxt + Laravel**. The previous FastAPI + Supabase build is preserved at git tag
+**State of the repo (YYYY-MM-DD):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
+the contract (`libs/shared/contract`, with its suite), the PHP core (`libs/php/native/core`), the
+Laravel API (`apps/api/laravel`), the TypeScript core (`libs/ts/native/core`), the admin and site
+placeholders (`apps/admin/nuxt`, `apps/web/nuxt`), end-to-end tests (`e2e/`) and the deploy
+pipeline (`scripts/deploy/`, `.github/workflows/deploy.yml`). Its plan is
+[docs/plans/phase-1.md](docs/plans/phase-1.md). The workflow deploys test from `staging` and
+production from `main` (after the owner's Approve); production serves the API and the admin, and
+the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/runbooks/release.md),
+[docs/runbooks/hosting.md](docs/runbooks/hosting.md)). **Phase 2** (design system → 0.2.0) is next.
+The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
+**Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
 Restore pieces from the tag only when a phase plan says so:
 
@@ -145,8 +143,8 @@ labels, and quoted text (for example PHPStan's `analyse` command, which our
 | CI/CD | GitHub Actions → SSH deploy to Namecheap |
 | Hosting | Namecheap Stellar Business (cPanel, PHP selector, MariaDB, SSH, cron) |
 
-The API (iteration 1.5) and placeholder versions of the public site and the admin (1.7) are
-built; Phase 1 builds the rest.
+The API and placeholder versions of the public site and the admin are built (Phase 1, 0.1.0); the
+later phases build the rest.
 
 ---
 
@@ -168,7 +166,7 @@ See [PLAN.md §2](PLAN.md#2-architecture-at-a-glance). Two rules:
 |---|---|---|---|
 | dev | `localhost` | `localhost:8000` | working branch |
 | test | `https://test.libbynaz.org` | `https://api.test.libbynaz.org` | `staging` (automatic) |
-| prod | `https://libbynaz.org` | `https://api.libbynaz.org` | `main` (automatic) |
+| prod | `https://libbynaz.org` | `https://api.libbynaz.org` | `main` (after the owner's Approve) |
 
 Per environment: `/` = public site, `/admin` = admin. The API runs on an `api.`
 subdomain (Libby) or at `/api` on the same domain; the layout is configuration
@@ -187,9 +185,9 @@ files and GitHub Actions secrets, never in git.
 - `feature/*` → `dev` (CI) → `staging` (test, every two weeks) → `main` (prod, after owner sign-off)
 - `main`, `staging`, `dev` are protected: PRs only, all CI jobs required
 - Hotfix: `fix/*` from `main`, merged back into `staging` and `dev`
-- Release: a PR into `dev` bumps `version.json` and finalizes CHANGELOG. `staging` and `main` take
-  A promotion PR (`dev` → `staging` → `main`) can't carry a commit of its own, so the promotions
-  carry that result unchanged, and the merge commit on `main` is tagged `vX.Y.Z`
+- Release: a PR into `dev` bumps `version.json` and finalizes CHANGELOG. A promotion PR (`dev` →
+  `staging` → `main`) can't carry a commit of its own, so the promotions carry that result
+  unchanged; the merge commit on `main` is tagged `vX.Y.Z`
 - No orphan work: every branch is merged, or deleted with a note in its PR
 
 Commit messages: Conventional Commits (`feat(prayer): …`, `fix(api): …`, `docs: …`).
