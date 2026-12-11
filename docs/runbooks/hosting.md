@@ -4,7 +4,8 @@
 > setup help articles in [docs/help/setup/](../help/setup/README.md) and the Phase 12 new-church guide.
 > How a release is deployed and rolled back is in [release.md](release.md).
 > **Last verified:** 2026-10-16 (hosting session, Phase 1 iteration 1.2); the server checks
-> marked "2026-12-04" were run in the iteration 1.9 server spike.
+> marked "2026-12-04" were run in the iteration 1.9 server spike, and production's setup
+> (§4, §5, §8) was checked on 2026-12-09 and 2026-12-11 (iteration 1.10).
 > **Review:** at every release, and whenever the host changes something.
 
 Values that identify the account (cPanel username, server IP and server name) are written as
@@ -63,7 +64,7 @@ records and in the GitHub environment secrets.
 |---|---|---|
 | `pj-ws1` | Owner's own access (and Claude Code, with the owner's approval per command) | Owner's machine |
 | `chapelcore-deploy-test` | GitHub Actions deploys to **test** | GitHub environment `test` (from iteration 1.9) |
-| *(to create)* `chapelcore-deploy-prod` | GitHub Actions deploys to **production** | GitHub environment `production` |
+| `chapelcore-deploy-prod` | GitHub Actions deploys to **production** (key added 2026-12-07) | GitHub environment `production` |
 
 **What separate keys do and don't do.** Both keys log in as the same cPanel user, who owns
 `~/chapelcore/prod` and `public_html` as well as test. So a leaked test key, or any PHP running
@@ -131,9 +132,8 @@ On 2026-10-17 that key was replaced by `chapelcore-deploy-test` (fingerprint
   **Under cron, `php` is `/usr/bin/php`, the `cgi-fcgi` build**, with `PATH=/usr/bin:/bin`
   (checked 2026-12-04 with a one-off cron line). So every cron line names
   `/usr/local/bin/php` by its full path (§8). The deploy script and `chapelcore:doctor` run
-  from SSH, where an interactive shell's `php` is the right build (whether a non-interactive
-  `ssh host command`, as the workflow runs it, gets it too is confirmed by the first workflow
-  deploy).
+  from SSH, where an interactive shell's `php` is the right build (a non-interactive
+  `ssh host command`, as the workflow runs it, gets it too).
 - cPanel keeps empty `.ea-php-cli.cache` files under `~/.cpanel/ea-php-cli/` for each
   document-root path. They are cPanel's, the PHP version is account-wide, and new release
   folders need nothing.
@@ -145,10 +145,10 @@ On 2026-10-17 that key was replaced by `chapelcore-deploy-test` (fingerprint
 
 | Hostname | Document root (relative to home) | Serves |
 |---|---|---|
-| `libbynaz.org`, `www.libbynaz.org` | `public_html` | The current live site; ChapelCore admin will appear at `/admin`, through a link `public_html/admin` created at the first production deploy (iteration 1.10) |
+| `libbynaz.org`, `www.libbynaz.org` | `public_html` | The current live site, and the ChapelCore admin at `/admin` through the link `public_html/admin → ../chapelcore/prod/current/admin` (since 2026-12-09) |
 | `test.libbynaz.org` | `chapelcore/test/current/web` | ChapelCore test site (and `/admin`) |
 | `api.test.libbynaz.org` | `chapelcore/test/current/api/public` | ChapelCore test API |
-| `api.libbynaz.org` | `chapelcore/prod/current/api/public` | ChapelCore production API (placeholder "not deployed yet", 503, until 0.1.0) |
+| `api.libbynaz.org` | `chapelcore/prod/current/api/public` | ChapelCore production API |
 
 - **Create:** cPanel → **Domains** → **Create A New Domain** → **Registered Domain** → enter
   the hostname → **untick "Share document root"** → document root *relative to home* (don't
@@ -164,10 +164,16 @@ On 2026-10-17 that key was replaced by `chapelcore-deploy-test` (fingerprint
   `CHAPELCORE_CORS_ORIGINS` lists **both** `https://libbynaz.org` and `https://www.libbynaz.org`
   (no redirect: it would change the old site's `.htaccess` rules; revisit at the cutover, 1.0.0).
 - **`public_html/.htaccess`** (checked 2026-12-04) holds only cPanel's HTTPS-forcing block,
-  repeated three times: no other rewrite, no single-page fallback and no rule for `/admin`. There
-  is no `admin` entry in `public_html` yet; a real folder or link with that name is served
-  directly, before any fallback, so the admin link will pass through. The old site is static (an
-  `index.html`, `200.html` and `_nuxt/`), and `public_html/.well-known` exists.
+  repeated three times: no other rewrite, no single-page fallback and no rule for `/admin`. The
+  old site is static (an `index.html`, `200.html` and `_nuxt/`), and `public_html/.well-known`
+  exists. `public_html/.ssl-manager/` belongs to Namecheap's own SSL tool (§8).
+- **The admin link** (made 2026-12-09, the only ChapelCore entry in `public_html`):
+  `ln -sT ../chapelcore/prod/current/admin ~/public_html/admin`. It is relative, so it holds no
+  user name, and `-T` makes it fail if anything named `admin` already exists (plain `ln -s` would
+  put a link inside an existing `admin` folder). LiteSpeed serves it directly: `/admin` answers
+  301 to `/admin/`, and `/admin/` 200 with `X-Robots-Tag: noindex` from the admin's own
+  `.htaccess`. Keep a `public_html` backup (`tar czf ~/public_html-<date>.tar.gz -C ~ public_html`)
+  before changing anything there.
 - cPanel sets document-root folders to owner `<cpanel-user>`, group `nobody`, mode `750`.
 - **Removing a domain** never deletes its files.
 - The old 2025 test site is still in `~/test.libbynaz.org/`, unused.
@@ -192,9 +198,9 @@ On 2026-10-17 that key was replaced by `chapelcore-deploy-test` (fingerprint
 └── current → releases/<id>
 ```
 
-This is the layout iteration 1.9's deploy script builds. Test has been deployed to by the
-workflow since 2026-12-07; production still holds only the placeholder (last bullet), and its
-first release comes in iteration 1.10.
+This is the layout iteration 1.9's deploy script builds. The workflow has deployed test since
+2026-12-07 and production since 2026-12-11 (production's first release was a hand deploy on
+2026-12-09).
 
 - **Switching releases** is one atomic rename:
   `ln -sfn releases/<new> current.next && mv -T current.next current`
@@ -209,8 +215,8 @@ first release comes in iteration 1.10.
   when a commit is deployed again. The deploy script refuses any other name. It keeps the
   newest five releases and never removes the one `current` points at, the one before it, or the one
   the last switch replaced (recorded in `.deploy.lock/previous` while the deploy runs, so a rollback
-  still has somewhere to go when several failed releases are newer); other folders (such as
-  production's `placeholder`) are left alone.
+  still has somewhere to go when several failed releases are newer); folders with other names are
+  left alone.
 - **One deploy at a time:** the lock folder is created when a deploy starts and removed when it
   ends. A lock older than 30 minutes is reported, never broken silently. Before doing anything
   by hand in `~/chapelcore/<env>/`, check that `.deploy.lock` doesn't exist.
@@ -229,12 +235,13 @@ first release comes in iteration 1.10.
   (Phase 3), its `.htaccess` needs a rewrite to `index.html` for paths that aren't files. Both
   `web/.htaccess` and `admin/.htaccess` exist on test, so the header can't tell which one served
   it.
-- **What is on the server now** (2026-12-07): `test/current` points at the release the last
-  successful workflow deploy made (`20261207T201741Z-450dfd81e8d9`), beside up to four
-  earlier releases, with `shared/` (`.env`, `.well-known`, `storage/`); the spike
-  releases are gone. `prod/current → releases/placeholder`, and `prod/shared/` doesn't exist yet.
-  How a release gets there, and how to roll one back by hand, is in
-  [release.md](release.md).
+- **What is on the server now:** in each environment, `current` points at the release the last
+  successful deploy made (its `/health` shows the id), beside the
+  earlier releases `finish` keeps (see "Release ids" above), with `shared/` (`.env`, `.well-known`, `storage/`). Production has no
+  `web/` (the old site keeps `/`). The spike releases and production's `placeholder` are gone.
+  In `prod/`, `shared/` and `incoming/` are mode `775` (made over SSH, whose umask is `002`; their
+  group is the account's own); `shared/.env` is `600`. How a release gets there, and how to roll one back
+  by hand, is in [release.md](release.md).
 
 ## 6. Databases
 
@@ -297,12 +304,17 @@ It renews about 30 days before expiry, choosing the date from Let's Encrypt's su
 **Check:** `~/.acme.sh/acme.sh --list`, and from anywhere:
 `echo | openssl s_client -connect <host>:443 -servername <host> | openssl x509 -noout -issuer -enddate`
 
-| Hostname | Issued | Expires | Renews |
+| Hostname | First issued | First renewal | Expires |
 |---|---|---|---|
-| `test.libbynaz.org` | 2026-10-16 | 2027-01-14 | ~2026-12-16 |
-| `api.test.libbynaz.org` | 2026-10-16 | 2027-01-14 | ~2026-12-15 |
-| `api.libbynaz.org` | 2026-10-16 | 2027-01-14 | ~2026-12-16 |
-| `libbynaz.org` + `www` | 2026-10-16 | 2027-01-14 | ~2026-12-16 |
+| `test.libbynaz.org` | 2026-10-16 | RENEWED-TEST | EXPIRES-TEST |
+| `api.test.libbynaz.org` | 2026-10-16 | RENEWED-API-TEST | EXPIRES-API-TEST |
+| `api.libbynaz.org` | 2026-10-16 | RENEWED-API | EXPIRES-API |
+| `libbynaz.org` + `www` | 2026-10-16 | RENEWED-APEX | EXPIRES-APEX |
+
+**Where `acme.sh` renews into:** `grep -H Le_Webroot ~/.acme.sh/*/*.conf` shows the webroot stored
+for each certificate. Each must be that name's document root (§4); for the ChapelCore names the
+validation file then lands in `shared/.well-known` (§5). All four were right when checked on
+2026-12-09.
 
 **Checked from the host on 2026-12-04** (PHP opening `ssl://<host>:443` with peer and name
 verification, the check `chapelcore:doctor` makes): it succeeds for all four names, so the
@@ -311,15 +323,16 @@ doctor can run on the server itself. `test.libbynaz.org`, `api.test.libbynaz.org
 presented a **Sectigo** certificate expiring 2027-06-06, not the Let's Encrypt one in the table
 above.
 
-**After mid-December**, confirm the three ChapelCore names renewed: `~/.acme.sh/acme.sh --list`
-shows new dates, and so does the `openssl s_client` command above.
+**The first renewals** (RENEWAL-DATES): `~/.acme.sh/acme.sh --list` and the `openssl s_client`
+command above showed the new dates for the three ChapelCore names. SECTIGO-OUTCOME
 
 ## 8. Cron
 
 | Entry | Purpose | Status |
 |---|---|---|
 | acme.sh (above) | Certificate renewal | ✅ installed 2026-10-16 |
-| `*/5 * * * * /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1` | ChapelCore heartbeat (later the scheduler), one per environment | ✅ test: added 2026-12-07; ⏳ production: iteration 1.10 |
+| `*/5 * * * * /usr/local/bin/php ~/chapelcore/<env>/current/api/artisan chapelcore:heartbeat > /dev/null 2>&1` | ChapelCore heartbeat (later the scheduler), one per environment | ✅ test: added 2026-12-07; ✅ production: added 2026-12-09 |
+| `*/5 * * * * ~/bin/ssl-manager cron` (as cPanel lists it) | Namecheap's own SSL tool (its files are in `public_html/.ssl-manager/`). Not ChapelCore's: leave it alone | Found 2026-12-09; not added by us |
 
 Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
 
@@ -330,22 +343,24 @@ Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
   fail with "bad command". The health check and the doctor therefore accept a heartbeat up to 10
   minutes old (DOMAIN-MODEL §4).
 
-- **Use `/usr/local/bin/php`, not `php`.** Under cron, `php` is the `cgi-fcgi` build (§3). That
-  `/usr/local/bin/php` itself runs under cron is confirmed when the first scheduler heartbeat
-  arrives on test.
+- **Use `/usr/local/bin/php`, not `php`.** Under cron, `php` is the `cgi-fcgi` build (§3).
+  `/usr/local/bin/php` runs under cron: the first heartbeats arrived on test (2026-12-07) and
+  production (2026-12-09).
 - `> /dev/null 2>&1` keeps console output out of cPanel's cron emails. The command logs its own
   errors through ChapelCore's redacting logger, but if PHP itself fails to start the output is
   discarded, and the signs are the `scheduler` check in `/health` turning `degraded` and the
   doctor's `scheduler.heartbeat` check.
-- Production's line waits for the first production deploy, because until then `prod/current`
-  is the placeholder.
 
-## 9. Still to do (Phase 1)
+## 9. Phase 1 setup (done)
 
 - ✅ Production deploy key `chapelcore-deploy-prod`, and `restrict` on it and on `chapelcore-deploy-test` (2026-12-07; §2)
-- [ ] Production's `shared/` folders and `.env` (iteration 1.10): `CHAPELCORE_CORS_ORIGINS` lists both origins and `CHAPELCORE_TRUSTED_PROXIES` stays empty (§1, §4). Test's are done
-- ✅ Test's cron entry (2026-12-07); production's in iteration 1.10 (§8)
-- [ ] `public_html/admin` link (iteration 1.10)
-- ✅ Test's `releases/spike-1` and `spike-2` removed (2026-12-07). Production's `releases/placeholder` stays until the first production deploy has replaced it as `current` (iteration 1.10); remove it by hand after that
-- [ ] After mid-December: confirm the three ChapelCore certificates renewed (§7)
-- [ ] Turn on cPanel **Two-Factor Authentication** for the owner's login (recommended)
+- ✅ Production's `shared/` folders and `.env` (2026-12-09): `CHAPELCORE_CORS_ORIGINS` lists both origins and `CHAPELCORE_TRUSTED_PROXIES` stays empty (§1, §4). Test's since 2026-12-07
+- ✅ Test's cron entry (2026-12-07); production's (2026-12-09) (§8)
+- ✅ `public_html/admin` link (2026-12-09; §4)
+- ✅ Test's `releases/spike-1` and `spike-2` removed (2026-12-07); production's `releases/placeholder` removed (PLACEHOLDER-DATE), once `current` pointed at a workflow release
+- ✅ The three ChapelCore certificates renewed (RENEWAL-DATES; §7)
+
+**Recommended**
+
+- [ ] Turn on cPanel **Two-Factor Authentication** for the owner's login. It is an account
+  setting, not part of ChapelCore.
