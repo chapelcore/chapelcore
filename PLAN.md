@@ -44,7 +44,8 @@ chapelcore/
 │   ├── shared/                   no language
 │   │   ├── contract/             JSON Schemas + openapi.json (enforces the domain model)
 │   │   ├── theme/                Design tokens + component CSS (any frontend)
-│   │   └── brand/                ChapelCore's own logos, icons, tokens; one folder per kit (plain files, not a package)
+│   │   ├── brand/                ChapelCore's own logos, icons, tokens; one folder per kit (plain files, not a package)
+│   │   └── fonts/                Self-hosted font files with their OFL texts and checksums (plain files, not a package)
 │   ├── php/
 │   │   ├── native/core/          Plain PHP: domain objects, ports, services, adapters   chapelcore/core
 │   │   └── laravel/…             Only when Laravel code must be shared between apps
@@ -314,42 +315,50 @@ risks; this section is the summary. Each iteration gets its own branch
 **Goal:** Restore the original Kootenai theme, make contrast failures impossible to
 merge, and give both apps the shared look.
 
-- **Drift analysis first.** Compare the original palette
-  (`churchos-v7-archive/packages/config/tailwind.config.ts`: full 50–950 scales, a
-  teal-tinted charcoal, stone-100 background) with the archived `tokens.css` (charcoal
-  50–600 and stone 300–950 dropped; charcoal-700 and stone-100 shifted). Present
-  findings and a proposed palette for approval.
-- `libs/shared/theme`: tokens + **semantic** tokens (`surface`, `surface-raised`,
-  `text`, `text-muted`, `card-header-bg`, `card-header-text`, …) for light and dark.
-  Components use semantic tokens only.
-- **Contrast gate in CI:** every approved foreground/background pair is checked
-  against WCAG AA (4.5:1 body text, 3:1 large text and UI). Plus accessibility checks
-  on rendered pages in the e2e suite.
-- **Visual drift check:** Playwright screenshots of `/design` and the admin shell,
-  compared on every PR. An unintended theme change shows up as a failed comparison to
-  review, not a surprise later.
-- `libs/ts/vue/ui`: Vue components (button, card, badge, form controls, scripture
-  callout, container, section), each tested
-- Fonts: Cinzel / Lora / DM Sans for Libby's theme, plus the project brand's Source Serif 4
-  and Atkinson Hyperlegible Next (D21). Self-hosted vs Google Fonts is a privacy and
-  performance decision to make at plan review. Self-hosted files ship with their SIL Open
-  Font License text, and a subset Source Serif must not be named "Source" (Reserved Font Name).
+**Detailed plan:** [docs/plans/phase-2.md](docs/plans/phase-2.md) (✅ approved 2026-12-11). It
+owns the drift analysis, the tokens, the iterations (2.1–2.7), tests, dependencies and risks;
+this section is the summary. Each iteration gets its own branch
+(`feature/phase-2-N-description`) and PR.
+
+- **Drift analysis** (phase-2.md §3): the archived `tokens.css` dropped whole steps (charcoal
+  50–600, stone 300–950 and every 950), re-derived the golds, and moved the dark and light
+  backgrounds one step each. The original palette
+  (`churchos-v7-archive/packages/config/tailwind.config.ts`) is restored exactly, plus a small
+  red ("Ember") for errors.
+- `libs/shared/theme`: Libby's theme in `libby/tokens.json`: the palette and **semantic** tokens
+  (`surface`, `surface-raised`, `text`, `text-muted`, `card-header-bg`, `card-header-text`, …)
+  for light and dark, each with its role and the backgrounds it may sit on. The generated CSS
+  holds only the semantic tokens (✅ D22). Components use semantic tokens only.
+- **Contrast gate in CI** (the `contrast` job): every approved foreground/background pair is
+  checked against WCAG AA (4.5:1 text, 3:1 UI: control borders and focus), each token may appear only in
+  its kind of property, and no color is written outside the theme. Plus accessibility checks
+  (axe, focus visibility) on rendered pages in the e2e suite, in both browsers, light and dark.
+- **Visual drift check:** Playwright screenshots of `/design` and the admin shell (Chromium,
+  baselines made in CI), compared on every PR. An unintended theme change shows up as a failed
+  comparison to review, not a surprise later.
+- `libs/ts/vue/ui`: Vue components (button, card, badge, form field, scripture callout,
+  container, section, color-scheme switch), each tested
+- **Fonts** (✅ D23): Cinzel / Lora / DM Sans for Libby's theme and Atkinson Hyperlegible Next
+  for the project brand's version badge, self-hosted in `libs/shared/fonts/` from each project's
+  unmodified files, with their SIL Open Font License text. Source Serif 4 (Reserved Font Name
+  "Source") waits until a screen sets text in it.
 - **Project brand in the admin** (D21): the graphite favicons and app icons, and the brand
   tokens for the version badge, from `libs/shared/brand/graphite/`. They wait for this phase
   because 1.7's color check (E6) allows only system colors and also scans `.svg` files.
 - **Libby church logo** (final 2026-11-23; kept outside the repository in
-  `docs/proposals/branding/libby-church/` until this phase): into Libby's theme (suggested
-  `libs/shared/theme/libby/logo/`, decided at plan review). Includes a notice that the
-  official Church of the Nazarene logo in the seal is the denomination's registered
-  trademark, used under its style guide and excluded from the project license; favicons and
-  app icons from the plain seal; `alt="Libby Church of the Nazarene"` on every seal image
-  (empty `alt` when the name is right beside it); optionally, asking the General Secretary's
-  office to confirm the seal layout. It supersedes `docs/libby-logo-v3.svg` and
-  `docs/inkscape-logo-instructions.md`, which are removed then.
-- `/design` reference page (noindex); admin shell layout (sidebar, topbar, version badge)
+  `docs/proposals/branding/libby-church/` until this phase): all 12 files into
+  `libs/shared/theme/libby/logo/`, with a notice that the official Church of the Nazarene logo
+  in the seal is the denomination's registered trademark, used under its style guide and
+  excluded from the project license, and a credit line for the artwork's makers; favicons and
+  app icons from the plain seal; an empty `alt` where the church's name is right beside the
+  seal, `alt="Libby Church of the Nazarene"` elsewhere. It appears only in builds that set
+  `CHAPELCORE_SITE_LOGO=libby`, together with the church's name. It supersedes
+  `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, which are removed then.
+- `/design` reference page (noindex), on test only until the Phase 4 cutover; admin shell
+  layout (sidebar, top bar, version badge, a System / Light / Dark switch)
 
-**Done when:** the contrast gate passes in light and dark mode; `/design` and the admin
-shell are verified on test and live on prod (`/admin`, `/design` only).
+**Done when:** the contrast gate passes in light and dark mode; `/design` is verified on test;
+the admin shell is verified on test and live on prod (`/admin`).
 
 ---
 
@@ -485,6 +494,7 @@ it editable in the admin and the restored theme applied.
   in the admin. An optional, subtle "What's new" note on the home page for
   visitor-facing changes.
 - 404 page, sitemap, robots.txt, redirects from any old URLs
+- `/design` (noindex) goes live with the site (it is on test only until the cutover, Phase 2)
 - Static generation (✅ D8): publishing in the admin triggers a GitHub Actions rebuild
   and deploy (about 2–4 minutes). Frequently changing data (prayer board, upcoming
   events, latest sermon) is fetched live from the API when the page loads. The admin
@@ -653,4 +663,6 @@ All decisions approved by the owner (2026-10-08 to 2026-10-09). New decisions ar
 | D18 | Certificates | ✅ Let's Encrypt via `acme.sh` 3.1.6 from the account's cron, installed into cPanel with its `cpanel_uapi` hook; Namecheap's free certificates are one-time only (approved 2026-10-16) | Phase 1 |
 | D19 | Project name | ✅ **ChapelCore** (decided 2026-10-17; formerly ChurchOS). "ChurchOS" collided with a registered US trademark (CHURCHOS, a church-consulting firm) and an unrelated church app; ChurchCore and MinistryOS are used by other church products. Packages `@chapelcore/*` (npm) and `chapelcore/*` (Composer); repo `chapelcore/chapelcore` | Phase 1.1 |
 | D20 | PostgreSQL | ✅ Phase 1 tests MariaDB only; PostgreSQL gets its CI job and adapters in Phase 3 (0.3.0), before 1.0, since "supported" means tested (approved 2026-11-01) | Phase 3 |
-| D21 | Project brand | ✅ **graphite** (graphite arch, huckleberry keystone) is ChapelCore's own brand; **keystone** and **rose** are alternatives, all in `libs/shared/brand/<kit>/`, generated files only. Direction chosen 2026-10-21; graphite made the main kit and the files' home decided 2026-10-23; the owner had seen every kit's pages before that. Separate from church themes (`libs/shared/theme/`). Open: font files, a trademark and lookalike search for the symbol, the project license (name and logos reserved until then), and the "Powered by ChapelCore" footer link on church sites (own plan plus a DOMAIN-MODEL setting) (approved 2026-11-30) | Phase 2 |
+| D21 | Project brand | ✅ **graphite** (graphite arch, huckleberry keystone) is ChapelCore's own brand; **keystone** and **rose** are alternatives, all in `libs/shared/brand/<kit>/`, generated files only. Direction chosen 2026-10-21; graphite made the main kit and the files' home decided 2026-10-23; the owner had seen every kit's pages before that. Separate from church themes (`libs/shared/theme/`). Font files: ✅ D23. Open: a trademark and lookalike search for the symbol, the project license (name and logos reserved until then), and the "Powered by ChapelCore" footer link on church sites (own plan plus a DOMAIN-MODEL setting) (approved 2026-11-30) | Phase 2 |
+| D22 | Theme technology | ✅ Plain CSS. One `tokens.json` per theme (palette, and semantic tokens with their roles and approved pairs) generates the theme's CSS, which holds only the semantic tokens; shared component classes `cc-*`; no Tailwind (approved 2026-12-11, phase-2.md G4–G5) | Phase 2 |
+| D23 | Fonts | ✅ Self-hosted from each font project's unmodified files (no subsetting, renaming or converting), each family with its SIL Open Font License text and a checksum, in `libs/shared/fonts/`; no Google Fonts: privacy, pinning, and the same rendering in every screenshot (approved 2026-12-11, phase-2.md G7–G8) | Phase 2 |
