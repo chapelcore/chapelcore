@@ -1,11 +1,358 @@
 # Changelog
 
-All notable changes to ChurchOS are documented here.
-Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
+All notable changes to ChapelCore are documented here.
+Follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format,
+and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Every PR that changes behavior, schema, commands, or environment variables adds
+its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ---
 
 ## [Unreleased]
+
+### Added
+- **Release runbook and setup articles** (`docs/runbooks/release.md`, `docs/help/setup/`, iteration 1.9): the
+  release runbook covers how a push becomes a release, what each failure leaves and does, re-running after a
+  deploy got past `prepare` ("Re-run all jobs", never "Re-run failed jobs"), the deploy lock, the `shared/.env`
+  template, what to do when the doctor or a migration fails, and the manual deploy and rollback. Nine step-by-step
+  articles (PHP 8.5, SSH, Let's Encrypt certificates, an API subdomain, the database, a deploy SSH key, the cron
+  job, the doctor, finding an error by its reference code) plus an index
+- **Deploy workflow** (`.github/workflows/deploy.yml`, iteration 1.9): a push to `staging` deploys test and a
+  push to `main` deploys production (after approval); a branch run by hand deploys only from those two. A
+  build job with no secrets makes the release archive; a deploy job with the environment's SSH secrets uploads
+  it, runs `server.sh prepare` and `switch`, waits until `/health` reports the new release id, verifies the
+  frontends, and switches back to the previous release when a later step fails or the run is canceled. It
+  needs five environment secrets (`DEPLOY_SSH_HOST`, `_PORT`, `_USER`, `_KEY`, `_KNOWN_HOSTS`) and no variables
+- **Deploy check** (`scripts/deploy/check-deploy.mjs`, iteration 1.9): what the deploy job runs from outside the
+  server after the switch, with `CHAPELCORE_API_BASE` and `CHAPELCORE_SITE_URL`. `poll <id>` waits (every 5
+  seconds, up to 3 minutes) until `{apiBase}/health` answers 200 with that release id; `poll-gone <id>` waits
+  until an answer no longer reports it; `verify <id> --env test|production` lists everything wrong: the
+  frontends' `RELEASE` files, the admin's `apiBase`, CORS (the site origin allowed, `https://example.com` not
+  allowed back),
+  any cookie, the `.well-known` check file, `noindex` on test, and the old site on production. It exits 0 when
+  everything passes, 1 when a check fails and 2 for a wrong call
+- **Server deploy scripts** (`scripts/deploy/server.sh`, `rollback.sh`, iteration 1.9): the host-side steps of
+  a deploy. `server.sh prepare <env> <id>` takes a lock, unpacks the archive into `releases/<id>`, links
+  `shared/` (`.env`, `storage`, `.well-known`), runs `chapelcore:doctor` and then `migrate --force` from the
+  new release, and removes the release if either fails; `switch` prints the release `current` points at and
+  moves `current` in one rename, only to a prepared release, and records the release it replaced in the lock; `finish` keeps the newest 5 releases (and the one the switch replaced) and frees
+  the lock. `rollback.sh` points `current` back at the release a deploy replaced. `pnpm deploy:build` now also
+  writes a copy of `server.sh` next to the archive and lists both in `checksums.sha256`, and CI checks the
+  checksums
+- **Release build** (`scripts/deploy/build-release.mjs`, iteration 1.9): `pnpm deploy:build --env test|production`
+  builds the archive a deploy uploads, `dist/deploy/<id>.tar.gz`, with `checksums.sha256`. It holds the tracked
+  files of the API installed without dev packages (the core copied in place of Composer's link), the admin, the
+  site when `CHAPELCORE_DEPLOY_WEB=true`, `version.json` and a `RELEASE` file with the release id, and no tests,
+  `.env` files, `storage/` or symbolic links. Folders are 755 and files 644 (`artisan` 755). On test, and in every
+  environment's admin, `X-Robots-Tag: noindex` is set, and test's site and API get a `robots.txt` that disallows
+  everything. The build refuses a working tree with uncommitted changes (in the apps, libs, `version.json` or `server.sh`). `pnpm deploy:check <archive>` checks the
+  result (contents, modes, no dev packages, `artisan --version`, the core loading), and CI's `contract` job
+  builds and checks one on every PR
+- **`release` in `/health`** (DOMAIN-MODEL 0.5, iteration 1.9): `data.release` is the id in
+  the `RELEASE` file next to `version.json`, or `null` when there is no such file or it is empty (a working
+  copy), so a deploy can tell the release that answers from the one it replaced. The new
+  `ReleaseId` type is 1 to 64 ASCII letters, digits, `.`, `_` or `-`; a `RELEASE` file holding
+  anything else, or larger than 256 bytes, makes `/health` answer 500 `INTERNAL_ERROR`. `/RELEASE` is not tracked by git.
+  The model version is now 0.5
+- **End-to-end tests** (`e2e/`, `@chapelcore/e2e`, iteration 1.8): Playwright 1.65.1 drives
+  Chromium and Firefox against the built admin and site, a real Laravel API and a real MariaDB
+  (`chapelcore_test`): the admin's status page (healthy, and with the database port closed),
+  error reporting with its CORS preflight (closes R19), and the site with JavaScript off and
+  on. `pnpm e2e` builds, prepares and runs everything on ports 8100–8101 and 3100–3102 (the contract suite adds 8102);
+  nothing touches your own dev servers or `apps/api/laravel/storage`. 24 tests; CI's `e2e`
+  job runs them and keeps the report and logs when one fails
+- **Contract suite** (`libs/shared/contract/suite/`): sends real requests to a running API and
+  checks each reply against `openapi.json` and the schemas, including that every declared
+  status was seen. Any backend that claims the contract can run it
+  (`CHAPELCORE_CONTRACT_API_BASE`, `CHAPELCORE_CONTRACT_API_BASE_DOWN`). `pnpm contract:suite`
+  runs it on both route layouts (no prefix, prefix `api`); CI's `contract` job runs it.
+  Contract self-tests: 288 TypeScript, 276 PHP
+- Development runbook §9: installing the browsers, running the tests, reports and traces
+- **ChapelCore project brand** (`libs/shared/brand/`, PLAN D21): the graphite kit (main) and the
+  keystone and rose alternatives, each with logos, icons, social images, `--chapelcore-*` color
+  and font tokens, and a brand sheet. Reference files only; the apps use them from Phase 2.
+  Prettier skips them (generated files). A root `README.md` shows the logo, the tagline and the
+  project's status
+- **Admin and site placeholders** (`apps/admin/nuxt`, `apps/web/nuxt`, iteration 1.7): two
+  Nuxt 4.6.4 apps (Vue 3.5.45), both built to static files by `nuxt generate`. The admin
+  (`@chapelcore/admin`, browser-only, under `/admin/`) shows the API's health and the
+  version: "All systems OK", each problem with its advice, or "Can't reach the API". The
+  site (`@chapelcore/web`) is a prerendered coming-soon page with the church's name and the
+  version, readable without JavaScript. Both report unexpected browser errors to the API
+  and have an error page with the reference code; the admin also shows a notice and has a
+  "Test error reporting" button. Build settings are environment variables
+  (`CHAPELCORE_API_BASE`, and the site's `CHAPELCORE_SITE_NAME`): `nuxt generate` stops
+  without an API address, and both apps stop when a Nuxt `NUXT_PUBLIC_*` or `NUXT_APP_*`
+  variable would replace a setting unchecked (`nuxt dev`'s own `NUXT_APP_SECRET_GENERATED`
+  is allowed, so its config reloads work). Both set `color-scheme: light dark`, so the
+  browser shows them in dark mode when the system is dark. 106 admin and 39 site tests
+  (Vitest with `@nuxt/test-utils` 4.4.0 and jsdom 31.0.1); ESLint with `@nuxt/eslint`
+  1.17.0
+- TypeScript core: `createErrorReporter()`, which both apps use: at most 5 reports per page
+  load, each error once, and an outcome for each (sent with its reference code, not sent,
+  or over the limit). 235 tests
+- `pnpm check:colors` (`scripts/check-colors.mjs`): fails when the apps use a color of
+  their own instead of the allowed system colors. CI's `contrast` job runs it until
+  Phase 2's contrast gate replaces it
+- CI: `test-js` also builds every package (`pnpm build`); `pnpm check:pins` also checks
+  pnpm's `allowBuilds` and `overrides`
+- pnpm settings: `allowBuilds` (esbuild's install script is denied) and three exact
+  `overrides` for advisories in build- and test-only packages (`minimatch` 11.0.9 for
+  `readdir-glob` and `editorconfig`, `glob` 14.0.6 for `js-beautify`)
+- Turborepo: `build` passes `CHAPELCORE_API_BASE` and `CHAPELCORE_SITE_NAME` through and
+  runs again when an app's `.env` or `version.json` changes; `lint`, `type-check`, `test` and
+  `dev` build the TypeScript core first
+- `docs/runbooks/development.md` §8: the apps (building the core first, the local CORS
+  origins, `.env`, the dev servers, tests and the static build)
+- **TypeScript core** (`libs/ts/native/core`, iteration 1.6): the npm package
+  `@chapelcore/core`, plain TypeScript (strict, ESM) with no framework and no run-time
+  dependencies, built to `dist/` by `tsc`. Read-only types generated from every contract
+  schema by `json-schema-to-typescript` 16.0.0 (`generate`; a test fails when they drift,
+  and every valid fixture is type-checked against its type); `ApiClient` with
+  `getHealth()` and `reportClientError()`, which never throw and answer with a
+  `FetchResult` or `SendResult` (a 10 s timeout that also covers the body, a 503 health
+  reply is data, the reference code from `meta` or `X-Request-Id`, reports sent with
+  `keepalive` and no cookies); `redactText()`, `redactPath()` and `redactContext()`
+  (passes all 33 shared cases); `clientErrorReport()`, which builds, redacts and trims a
+  report to 8 KB in the DOMAIN-MODEL §5.8 order, or returns `null`. 203 tests, the API
+  client's against a real local HTTP server
+- Linting: a root `eslint.config.mjs` (ESLint 10.15.0, `@eslint/js` 10.0.1,
+  typescript-eslint 8.73.0, strict and type-aware). CI's `lint` job now lints the
+  TypeScript core and the contract's TypeScript tests; `type-check`, `test` and `build`
+  cover the core
+- `docs/runbooks/development.md` §7: the TypeScript core's tests, checks, build and
+  regenerating its types
+- **Laravel API** (`apps/api/laravel`, iteration 1.5): Laravel 13.42.0 from the official
+  template, trimmed to an API, as a thin adapter over the PHP core. `GET /health` (503
+  with the same body when `down`) with database, heartbeat-file and storage probes;
+  `POST /diagnostics/client-errors` (202, logged on `diagnostics.client`, 10 per minute
+  per client IP on the database cache store); every response carries an `X-Request-Id`
+  reference code, and every error is our JSON `ErrorEnvelope`, never a stack trace or HTML,
+  even with debug on. Logging goes through the core's `JsonLogger` as Laravel's default
+  channel. The MariaDB connection is forced to `utf8mb4`. Both API layouts (D16) from one
+  build. Commands `chapelcore:heartbeat` and `chapelcore:doctor` (the nine Phase 1 checks
+  with Laravel adapters; exit 1 when any is `down`). Locked to Symfony 8.1.11, which fixes
+  six advisories published 2026-11-04; Laravel 13.42.0 includes the fix for
+  CVE-2026-128083 (2026-11-13). 123 tests against a real MariaDB, PHPStan at max
+  level with Larastan
+- New settings (`apps/api/laravel/.env.example`): `CHAPELCORE_API_PREFIX`,
+  `CHAPELCORE_VERSION_PATH`, `CHAPELCORE_CORS_ORIGINS`, `CHAPELCORE_TRUSTED_PROXIES`,
+  `CHAPELCORE_ENV`, `CHAPELCORE_TLS_HOSTS`; `CACHE_STORE=database`
+- CI: the Laravel app's Pint check (`lint`), PHPStan with Larastan (`static-analysis`),
+  tests on PHP 8.5 and 8.4 against a `mariadb:11.4.13` service (`test-php`) and
+  `composer audit` (`audit`); Dependabot updates for its Composer packages
+- `pnpm check:pins` also requires every Docker image in a workflow to be pinned to an exact
+  version and its digest
+- `docs/runbooks/development.md`: install steps for PHP 8.5, MariaDB 11.4 and Composer
+  2.10.3, getting the code, and fnm (§2.1–2.3, verified by a fresh Ubuntu 24.04 install
+  on 2026-11-16); §6, the Laravel API: the local databases,
+  `.env`, first migration, running the API, the doctor and the app's tests
+- **PHP core** (`libs/php/native/core`, iteration 1.4): plain PHP 8.4+, no framework.
+  The response model and the one `Serializer`; reference codes, clock and
+  `VersionReader`; `HealthService` with the database, scheduler and storage probes;
+  `Redactor` (passes all 33 shared cases), `ExceptionInfo`, `LogEntry`, UUID v7 ids and
+  `JsonLogger` (PSR-3, one redacted JSON line per entry, daily files); `Doctor` with the
+  nine Phase 1 checks; `ClientErrorReportParser` (8 KB limit, messages per field).
+  Everything it serializes is checked against the contract schemas; 452 tests, PHPStan at
+  max level. Adds `psr/log` 3.0.2
+- Contract: `ContractValidator`, a runtime class other packages use to check JSON against
+  the schemas (`opis/json-schema` moves from the contract's dev to its runtime dependencies)
+- CI: the PHP core's Pint check (`lint`), PHPStan (`static-analysis`), tests
+  (`test-php (8.5)` and `(8.4)`) and `composer audit` (`audit`), replacing the
+  placeholders; Dependabot updates for the core's Composer packages
+- **DOMAIN-MODEL 0.4** (iteration 1.4 docs): health check rules and messages, the
+  doctor's nine Phase 1 checks with statuses and fixes, redaction rules, millisecond
+  timestamps from producers, `(no message)` for empty exception messages
+- Contract: `redaction-case` schema and 19 shared redaction cases in `redaction/`,
+  checked by new self-tests in TypeScript and PHP; `openapi.json` and fixtures at model 0.4
+- **Contract** (`libs/shared/contract`, iteration 1.3): 18 JSON Schemas for DOMAIN-MODEL
+  0.3 (notation types, operational objects, diagnostics), 103 valid and invalid fixtures,
+  and `openapi.json` (OpenAPI 3.1) for `GET /health` and `POST /diagnostics/client-errors`.
+  Self-tests run in TypeScript (ajv, Vitest) and PHP (opis, PHPUnit) and must agree.
+  Published inside the monorepo as `@chapelcore/contract` (npm) and `chapelcore/contract`
+  (Composer)
+- CI: the `contract` job runs both self-test suites; `test-php (8.5)` and `(8.4)` run the
+  PHP suite; `lint` checks PHP formatting with Pint; `audit` runs `composer audit`
+- Shared CI action `.github/actions/setup-php`; Dependabot updates for Composer
+- `pnpm check:pins` (`scripts/check-pins.mjs`): fails CI if any dependency isn't an exact
+  stable version or any GitHub Action isn't pinned to a commit SHA
+- New CI (`.github/workflows/ci.yml`) with the jobs `lint`, `static-analysis`,
+  `test-php (8.5)`, `test-php (8.4)`, `test-js`, `contract`, `e2e`, `contrast`, `audit`.
+  `contract`, `e2e`, `contrast` and the PHP steps are placeholders until their iterations
+- `.github/actions/setup-js`: shared Node + pnpm setup for CI jobs
+- Dependabot version updates for npm and GitHub Actions (weekly, grouped, into `dev`,
+  7-day cooldown)
+- Workspace root: Node 24 (`.nvmrc`), pnpm 12.14.0, Turborepo 2.11.9, Prettier 3.9.10,
+  `.editorconfig`, `.gitattributes`
+- `docs/runbooks/development.md`: local setup
+- `docs/plans/phase-1.md`: approved detailed plan for Phase 1 (foundation), updated with
+  the hosting session's findings
+- `docs/runbooks/hosting.md`: how the Namecheap hosting is set up (SSH, PHP 8.5, domains,
+  folder layout, databases, Let's Encrypt certificates, cron)
+- Hosting (no code): `test.libbynaz.org`, `api.test.libbynaz.org` and `api.libbynaz.org`
+  set up; Let's Encrypt certificates via `acme.sh` on all five hostnames, renewing
+  automatically (PLAN D18)
+- RLS migration `h8i9j0k1l2m3` — enables RLS on `site_config` (admin-only),
+  `announcements` and `pages` (public read published / staff write), and
+  `sermon_sync_logs` (staff read only)
+- `tests/test_rls_migration.py` — 17 contract tests asserting the RLS migration
+  SQL grants and policies
+- Branding assets: `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`
+- `CLAUDE.md` — "Commands", "Environment variables", "Versioning", "PR flow",
+  and "CI/CD" sections; per-app env var tables sourced from `app/config.py` and
+  both `nuxt.config.ts` files
+- `apps/admin/.env.example` — previously missing
+
+### Changed
+- **The scheduler check accepts a heartbeat up to 10 minutes old** (it was 5), and test's cron line runs every
+  5 minutes. The host's shortest cron interval is 5 minutes, so a 5-minute limit made `/health` and
+  `chapelcore:doctor` report `degraded` before nearly every heartbeat. The doctor's message now says "more than
+  10 minutes ago" (DOMAIN-MODEL §4)
+- Node 24.15 or a later 24.x is required (`engines` in `package.json`; jsdom 31 needs it)
+- Redaction of URL paths (DOMAIN-MODEL §5.8, Paths): rules 2a and 2b apply to the whole
+  path, then all of rule 2 to each segment, so a long path such as
+  `/admin/members/Profile-2026/edit-contact` is no longer taken for a token. The shared
+  cases gain the kind `path` (five cases) and the PHP core gains `Redactor::path()`. The
+  model also says how clients build a `ClientErrorReport` (`Name: message`, `(no message)`,
+  `(unknown)`, blank stack lines dropped, lone surrogates replaced), that they redact
+  `userAgent` too and may cap a text before redacting it
+- DOMAIN-MODEL 0.4 amended (2026-11-18): new error code `BAD_REQUEST` (400) for client
+  errors without a code of their own; redaction gives `[unredactable]` when a pattern
+  can't be applied (never a partly redacted or empty string), rule 2g keeps all-lowercase
+  and all-uppercase UUIDs whole, and new rule 2h removes a database's own error message
+  (which can quote the rejected value) after its SQLSTATE and error code. The code follows
+  in its own fix PR
+- CLAUDE.md: SQL values are always bound, never typed into the SQL; PLAN Phase 3 notes on
+  PostgreSQL error messages, failed queue jobs and runtime connections
+- CLAUDE.md: everything is written in American English; British spellings in the docs
+  corrected
+- `pnpm audit` ignores GHSA-fc5q-39xc-vjpf (picomatch ReDoS), which has no fixed release
+  yet; picomatch is only used by dev tools, with our own patterns. Set in
+  `pnpm-workspace.yaml`, to be removed when a fix is released
+- DOMAIN-MODEL 0.4 amended: clients trim a `ClientErrorReport` that is over 8 KB (stack
+  lines from the end, then the message) and don't send it if it still doesn't fit; the
+  server never trims
+- DOMAIN-MODEL 0.4 amended: redaction rule 2b removes the password from URLs such as
+  `mysql://user:password@host` (the user and host are kept); shared case `text-url-password`
+- Phase 1 plan: the core's own `JsonLogger` replaces the planned `RedactingLogger`
+  decorator, and Laravel will use it as a log channel; checkpoints 4 and 5 were split in two
+- Contract fixture `doctor-check/missing-extension` now uses the doctor's real wording
+  (cPanel → PHP Tweaks)
+- Dependabot no longer proposes major upgrades of `@types/node` (it follows the Node
+  line in `.nvmrc`) or `typescript` (TypeScript 7 gets its own reviewed PR)
+- Contract: a `HealthCheck` whose status is `ok` must have a `null` message
+- Workflow (CLAUDE.md step 4): from iteration 1.4 on, code is reviewed per checkpoint
+  (one commit each, tests first)
+- DOMAIN-MODEL 0.3: Phase 1 contract details (timestamp precision, reference-code format
+  with hyphen, `SemVer`/`ErrorCode` types, full `LogEntry`, `ExceptionInfo`, `DoctorCheck`
+  and `ClientErrorReport` tables with field limits); the contract's OpenAPI file is
+  `openapi.json`
+- Required status checks in the `dev`, `staging` and `main` rulesets now use the new
+  CI job names (runbook P2)
+- **Renamed the project ChurchOS → ChapelCore** (PLAN D19): the name "ChurchOS" collided
+  with a registered US trademark and other church software. Docs, package names
+  (`@chapelcore/*`, `chapelcore/*`), the session cookie name, the `chapelcore:doctor` /
+  `chapelcore:heartbeat` commands, server folders, database names and deploy-key names
+  updated; the repository moves to `chapelcore/chapelcore`
+- PHP target is **8.5** (8.4 minimum supported) in PLAN.md, CLAUDE.md and DOMAIN-MODEL.md
+- DOMAIN-MODEL 0.2: error-code table, reference-code format, health HTTP status and check
+  names, public-health vs doctor rule, `ClientErrorReport`
+- PLAN: D14 adjusted (doctor details never public); D18 (certificates) approved; D19
+  (project name) recorded as open
+- **Project restart (approved 2026-10-09):** ChurchOS is being re-planned as
+  Nuxt + Laravel with plain-language core libraries, a module system, and
+  test → production releases. The FastAPI + Supabase build is preserved at tag
+  `archive/fastapi-0.x`. `PLAN.md` and `CLAUDE.md` rewritten;
+  `docs/design/DOMAIN-MODEL.md` added. Decisions D1–D15 recorded in `PLAN.md`
+  (layout, hosting, releases, auth contract, help, diagnostics, scheduler)
+- `CLAUDE.md` is now the single source of truth for project conventions;
+  `churchos-cowork-instructions.md` reduced to a pointer, with its roadmap
+  content folded into `PLAN.md`
+- Design system section now defers to `packages/config/src/tokens.css` instead
+  of restating hex values
+- Test-suite tables corrected against actual runs: API 137 tests (10 files),
+  admin 91 (10 files), web 53, `packages/ui` 33
+- `apps/api/.env.example` and `apps/web/.env.example` rewritten to match the
+  variable names the code actually reads
+
+### Fixed
+- Laravel API: `laravel/framework` 13.46.0 for ten advisories (GHSA-4829-mfp9-g3rr,
+  GHSA-mgcq-m6gm-6rf9, GHSA-95r9-r7qm-3h5q, GHSA-584h-q53v-xhgf, GHSA-ghf7-h74p-xxrm,
+  GHSA-fm9p-5jp3-v552, GHSA-hr84-34m6-4g4j, GHSA-c7rh-m4h3-jw44, GHSA-jrc9-gpx2-4p3r,
+  GHSA-w89r-9vfr-qfrm: operator injection in query helpers, `X-Forwarded-Prefix` and client IP
+  handling behind trusted proxies, an open redirect check, `distinct` validation bypasses and
+  denial of service, and memory exhaustion in validation messages), updated in `composer.json`
+  and `composer.lock`. The same lock update brings the API's `opis/json-schema` (a test-only
+  package) to 2.6.3, the version the contract requires; no other package changed
+- **Tables are made with InnoDB** (`apps/api/laravel/config/database.php`): the connection's engine was the server's
+  default, and the host's default is MyISAM, whose 1,000-byte key limit rejected the cache table's
+  `varchar(255)` primary key in utf8mb4, so the first migration on the host failed (error 1071). A table a
+  failed first `migrate` left behind has to be dropped by hand; hosting.md §6 says how
+- npm dependencies: `minimatch` 11.0.10 for GHSA-3924-r96c-gp9w (a prototype key bypasses the
+  cache-key weighting of minimatch's shared matcher cache), updated in `pnpm-lock.yaml` and the
+  two `minimatch` overrides in `pnpm-workspace.yaml`; no other package changed
+- Laravel API: `laravel/framework` 13.44.1 for CVE-2026-142610 (GHSA-c25c-x5r7-2v5m, numeric
+  validation can exhaust resources with an extreme exponent), updated in `composer.json` and
+  `composer.lock`; no other package changed, and Symfony stays on 8.1
+- End-to-end and contract tests: `pnpm contract:suite` stops a server
+  that never starts listening and no longer leaves PHP holding a port when the second API
+  fails to start; the CORS preflight test moved to `preflight.spec.ts` and runs alone after
+  the other tests, since it reads an access log both browsers write; the contract checker
+  judges a literal `null` body instead of skipping it and counting it as seen; a failing
+  scheduler heartbeat is printed; the `contract` CI job keeps the APIs' logs when it fails
+  (`contract-results`); two header comments corrected
+- Laravel API: `laravel/framework` 13.43.0 for CVE-2026-142611 (GHSA-cq3g-fj94-c8p3, an empty
+  array key bypasses validation), updated in `composer.json` and `composer.lock`; no other
+  package changed, and Symfony stays on 8.1
+- npm dependencies: `cross-spawn` 7.1.2 for GHSA-ghv9-86vm-4v8m (command injection on
+  Windows when spawning batch files) and `node-forge` 1.4.4 for GHSA-w73w-hhm4-q25p (RSA
+  multi-prime keys read as two-prime keys), updated in `pnpm-lock.yaml`; and `tar` 8.0.4
+  for GHSA-25mm-r35j-6hgm (a damaged archive hangs synchronous extraction), through a new
+  `overrides` entry for `@mapbox/node-pre-gyp`, since no release of it accepts tar 8 yet.
+  All are build and dev-server tools only
+- Laravel API dependencies: `symfony/http-kernel` 8.1.13, `symfony/routing` 8.1.12 and
+  `symfony/mailer` 8.1.12 (with `http-foundation` 8.1.13 and `mime` and `var-dumper` 8.1.12),
+  for CVE-2026-133743 (forwarded headers changing `asset()` and `absolute_url()` URLs),
+  CVE-2026-133746 and CVE-2026-133754 (`UrlGenerator` URLs to another host), and
+  CVE-2026-133751 and CVE-2026-133755 (STARTTLS bypass and injected replies in the mailer).
+  `composer.lock` only; Symfony stays on 8.1
+- Redaction fails closed: when PHP's regular-expression engine gives up on a long or
+  crafted string, the whole string becomes `[unredactable]` instead of an empty string,
+  which made the log entry throw and lost the original error
+- Failed database queries never log their values: query values are masked on every
+  configured connection, and new redaction rule 2h removes a database's own error message (which
+  repeats the rejected value, e.g. MariaDB's `Duplicate entry '…'`) after its SQLSTATE and
+  error code. `DB_MASK_BINDINGS` is no longer read. The doctor's fix for a check that
+  throws now points at the database error code
+- API: a client error without its own code (a malformed `Host` header, 418, and until
+  Phase 3 also 401/403/419) was answered 500 `INTERNAL_ERROR`; it is now 400
+  `BAD_REQUEST`. A body over PHP's `post_max_size` is 413 `PAYLOAD_TOO_LARGE`, and a 422 is
+  `VALIDATION_FAILED`
+- Redaction keeps standard UUIDs (all lowercase or all uppercase) whole instead of
+  turning their digit runs (such as the last group) into `[number]`
+- Contract: nine shared redaction cases (`text-database-*`, `text-uuid-kept`)
+- Contract and PHP core test tools: PHPUnit 13.4.3 → 13.4.5, for security advisory
+  [GHSA-9vw2-f4vp-x7gf](https://github.com/sebastianbergmann/phpunit/security/advisories/GHSA-9vw2-f4vp-x7gf)
+  (code execution by other local users through a shared temporary folder; fixed in
+  13.4.4, and 13.4.5 corrects 13.4.4's temporary-folder change). `composer audit` passes again
+- CI: pinned `ruff==0.15.15` in `apps/api/requirements.txt`. The unpinned `ruff>=0.4.0`
+  resolved to 0.16.10, whose new default rules failed 176 checks in the archived code
+- Tailwind v4 dark mode — added the explicit
+  `@variant dark (&:where(.dark, .dark *));` override to both apps' `main.css`
+  so `dark:` utilities follow the `.dark` class from `@nuxtjs/color-mode`
+  instead of the OS `prefers-color-scheme` media query
+- `CoCard` / `CoCardFeatured` — card titles now use dark-mode-aware colors
+- `test_rls_migration.py` — removed unused imports flagged by ruff (F401)
+- `version.json`: no codename for 0.1.0. Versions 0.1–0.4 are pre-release (PLAN §2,
+  D4); "Kootenai" belongs to 1.0.0, the cutover, so `GET /health` no longer shows it early
+
+### Removed
+- The FastAPI + Supabase tree (`apps/`, `packages/`, old guides) and its Cloudflare and
+  Railway deploy workflows; preserved at git tag `archive/fastapi-0.x`
+- Stale env vars from `.env.example` files that nothing reads:
+  `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `REDIS_URL`, `CHURCH_NAME`,
+  `ENVIRONMENT`, `GLOO_*` (now stored in `site_config`, not env)
 
 ---
 

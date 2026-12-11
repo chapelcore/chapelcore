@@ -1,0 +1,6 @@
+{
+  "name": "php.extensions",
+  "status": "down",
+  "message": "Missing: intl",
+  "fix": "Enable intl in cPanel → PHP Tweaks → Extensions."
+}

@@ -1,0 +1,16 @@
+{
+  "description": "release is at most 64 characters",
+  "expect": {
+    "path": "/release",
+    "keyword": "pattern"
+  },
+  "data": {
+    "status": "ok",
+    "version": {
+      "version": "0.1.0",
+      "codename": null
+    },
+    "checks": [],
+    "release": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}
