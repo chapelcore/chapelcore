@@ -5,6 +5,11 @@ pnpm-lock.yaml
 docs/proposals/
 # Generated brand files: a rebuild of a kit would undo any formatting (libs/shared/brand/README.md).
 libs/shared/brand/
+# Generated theme files: scripts/build-theme.mjs writes them, and `theme:build --check` compares
+# them byte for byte, so Prettier must not reformat them (libs/shared/theme/README.md).
+libs/shared/theme/*/tokens.css
+libs/shared/theme/*/pairs.json
+libs/shared/theme/*/swatches.css
 .claude/
 # Built sites and logs of the end-to-end stack
 e2e/.sites/

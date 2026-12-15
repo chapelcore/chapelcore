@@ -16,11 +16,44 @@ is one folder; the only one so far is [`libby/`](libby/), Libby Church of the Na
 This is not ChapelCore's own brand: that lives in [`libs/shared/brand/`](../brand/README.md) and is
 used only on ChapelCore's own screens.
 
-The package exports nothing yet.
-
 | Path | What it is |
 |---|---|
 | `libby/tokens.json` | Libby's theme as data. The only place its colors are written |
+| `libby/tokens.css` | Generated: every semantic color and every other value as a `--theme-*` custom property (below) |
+| `libby/pairs.json` | Generated: every approved pair with its role, minimum and light and dark contrast ratio |
+| `libby/swatches.css` | Generated: one `.cc-design-swatch-<family>-<step>` class per palette color, for the `/design` page only |
+
+The package exports the three generated files (`@chapelcore/theme/libby/tokens.css`, and so on).
+
+## The generated files
+
+`pnpm theme:build` writes them from `tokens.json` for every theme folder; never edit them by hand.
+`pnpm theme:build --check` changes nothing and fails when one is missing or out of date. When any theme
+breaks a rule of the contrast gate (`pnpm check:contrast`) or a rule below, nothing is written for any
+theme.
+
+In `tokens.css`:
+
+- **Names:** a color token becomes `--theme-<token>` (`--theme-link`); every other value becomes
+  `--theme-<group>-<name>` (`--theme-font-ui`, `--theme-space-4`, `--theme-shadow-soft`), and each type
+  step two properties: `--theme-text-<step>` (the size) and `--theme-text-<step>-line-height`. A name
+  written twice stops the build, and names hold only lowercase letters, digits and hyphens.
+- **Light and dark:** `:root` holds the light colors and every other value. The dark colors apply when
+  the system is dark, unless the page sets `data-theme="light"` on `<html>`, and always when it sets
+  `data-theme="dark"`. Each choice also sets `color-scheme`, so native inputs and scroll bars follow it.
+- **No palette colors:** the palette never becomes a custom property, so a component can only reach a
+  color through a semantic token. Every palette color must be an opaque `#rrggbb` value, and family and
+  step names hold only lowercase letters and digits, whether a token uses them or not.
+- **Values:** each group holds one kind of value, and the build refuses anything else, so no value can
+  end its declaration early:
+  - `space`, `radius` and each type step's `size`: a length (`0`, or a number in `rem`, `em` or `px`);
+  - a type step's `lineHeight`: a length or a plain number;
+  - `font`: a list of font names, quoted (`'DM Sans'`, `"DM Sans"`) or plain (`Georgia`, `system-ui`);
+  - `motion`: a time (`0.4s`, `150ms`), an easing (`ease-out`, `cubic-bezier(…)`) or a length;
+  - `shadow`: one or more shadows, each two offsets, an optional blur (never negative) and spread, and
+    an `rgba()` color whose alpha is below 1.
+
+  Only shadows hold a color value. A plain font name can be any word, but it is only a font name.
 
 ## What `tokens.json` holds
 

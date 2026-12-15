@@ -7,7 +7,7 @@
 // the math are in scripts/lib/contrast.mjs. Node built-ins only, so it needs no install.
 // Tested by check-contrast.test.mjs.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -96,4 +96,5 @@ function main() {
 }
 
 // Run the check only when executed directly, not when the tests import it.
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+// The path Node was given may pass through a symbolic link; the module's own URL never does.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
