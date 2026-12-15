@@ -195,7 +195,8 @@ item: `text` with a gold bar drawn as its start border; the bar shows which item
 is a `ui` token, gold-600 / gold-400, 3.77 / 6.82 on `surface-raised`, where `accent` would be
 2.51:1), `ghost-hover-bg` (= `surface`), `placeholder` (= `text-muted`, held to 4.5:1 on
 `surface-raised`), `selection-bg` / `selection-text` (kootenai-200 with `text` in light mode, 8.21;
-kootenai-700 with `text` in dark mode, 8.33). Disabled controls are exempt from contrast
+kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pairs too, and
+`text` on `danger-bg` (the error notice's body text). Disabled controls are exempt from contrast
 (WCAG 1.4.3) and are the only place `opacity` is allowed.
 
 ### 4.4 Other tokens (carried over from the original)
