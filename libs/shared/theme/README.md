@@ -2,9 +2,9 @@
   README.md — what a church theme is and what its tokens.json holds.
   Why: tokens.json is edited by hand and can't carry comments, so its shape is written down here for
   anyone changing a color or adding a token.
-  Connects to: docs/plans/phase-2.md §4 (Libby's palette, tokens and pairs) and §6.1 (the theme
-  package); PLAN.md D22 (plain CSS with semantic tokens from one JSON file per theme);
-  libs/shared/brand/README.md (ChapelCore's own brand, which is not a church theme).
+  Connects to: docs/plans/phase-2.md §4 (Libby's palette, tokens and pairs), §6.1 (the theme
+  package) and §6.2 (the contrast gate and the color check); PLAN.md D22 (plain CSS with semantic
+  tokens from one JSON file per theme); libs/shared/brand/README.md (ChapelCore's own brand, which is not a church theme).
 -->
 
 # @chapelcore/theme
@@ -29,7 +29,7 @@ The package exports the three generated files (`@chapelcore/theme/libby/tokens.c
 
 `pnpm theme:build` writes them from `tokens.json` for every theme folder; never edit them by hand.
 `pnpm theme:build --check` changes nothing and fails when one is missing or out of date. When any theme
-breaks a rule of the contrast gate (`pnpm check:contrast`) or a rule below, nothing is written for any
+breaks a rule of the contrast check (`pnpm check:contrast`) or a rule below, nothing is written for any
 theme.
 
 In `tokens.css`:
@@ -54,6 +54,58 @@ In `tokens.css`:
     an `rgba()` color whose alpha is below 1.
 
   Only shadows hold a color value. A plain font name can be any word, but it is only a font name.
+
+## The checks
+
+Three commands keep the theme and everything that uses it honest; the `contrast` CI job runs them in
+this order:
+
+| Command | What it checks |
+|---|---|
+| `pnpm theme:build --check` | The generated files are current |
+| `pnpm check:contrast` | Every approved pair meets its minimum in light and dark mode, for every theme and every brand kit |
+| `pnpm check:colors` | No color outside the theme, and each token in a property that takes its role |
+
+## Using the tokens
+
+Pages and components write `var(--theme-<token>)`, never a color. `pnpm check:colors` reads every
+`.vue`, `.html`, `.svg`, `.css`, `.ts`, `.js` and `.mjs` file git tracks in `apps/*/nuxt`,
+`libs/ts/vue/ui` and the theme's hand-written files (not the generated files or the logos), and checks
+each declaration:
+
+| Property | Takes tokens with the role |
+|---|---|
+| `color`, `caret-color`, `text-decoration`, `text-emphasis`, `-webkit-text-fill-color`, `-webkit-text-stroke` | `text` |
+| `background`, `background-color` | `background` |
+| `border` (and each side), `column-rule`, `fill`, `stroke` | `text`, `ui` or `decorative` |
+| `outline` | `text` or `ui` (a focus ring must reach 3:1, which a decorative token doesn't promise) |
+| `accent-color` | `ui` |
+| `box-shadow` | `text`, `ui` or `decorative`, and `--theme-shadow-*` |
+
+The longhands that hold a color (`border-top-color`, `outline-color`, …) follow their shorthand.
+`text-shadow` and every other property ending in `color` take no token. A font, size, space, radius
+or motion token fails in a property that holds only a color. So `color: var(--theme-accent)` fails:
+the accent is decorative gold (2.37:1 on the light background), for rules and ornaments, never text.
+
+These also fail:
+
+- a hex code, `rgb()` and the other color functions, gradients, named colors, a color computed in
+  code, and `background: currentColor`; the browser's system colors (`Canvas`, `CanvasText`, …) stay
+  allowed until the apps are restyled in iteration 2.5 ([phase-2.md §9](../../../docs/plans/phase-2.md));
+- a custom property of your own that holds a color or shadow token (`--btn-bg: var(--theme-primary)`):
+  use the tokens directly;
+- a custom property that isn't a theme token, used in a property that takes a color
+  (`border: 1px solid var(--line)`); a `var()` fallback is checked too;
+- a `--theme-` name that isn't a token of every theme (a misspelling), and declaring a `--theme-*` or
+  `--chapelcore-*` property;
+- `--chapelcore-*` outside `VersionBadge.vue`, and the `.cc-design-swatch-*` classes or `swatches.css`
+  outside the `/design` page;
+- `opacity` outside `@keyframes` and a disabled rule (`:disabled` or `[aria-disabled="true"]`), and
+  `filter`, `backdrop-filter`, `mix-blend-mode`, `background-blend-mode` and the other `*-opacity`
+  properties outside a disabled rule, because they change contrast where no check can see it. In a
+  disabled rule a filter may use only functions that draw no color (`drop-shadow()` fails). A `style`
+  attribute, a style set from code (`:style`, `el.style`, `setProperty()`) and the `opacity`, `filter`
+  and `*-opacity` attributes on an element have no selector, so they fail too.
 
 ## What `tokens.json` holds
 

@@ -588,9 +588,22 @@ pnpm --filter @chapelcore/web test
 ```
 
 It should end with 39 passing tests. ESLint and the type check run for every package
-with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Until Phase 2 brings the
-theme and its contrast check, the apps may use only the allowed system colors; this must
-report no colors of their own:
+with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Three checks guard the theme
+and its use, and the `contrast` CI job runs them. The first must report that every generated
+theme file is up to date:
+
+```bash
+pnpm theme:build --check
+```
+
+The second must report that every approved pair passes WCAG AA in light and dark mode:
+
+```bash
+pnpm check:contrast
+```
+
+The third must report that every color comes from the theme (the apps may still use the allowed
+system colors until iteration 2.5 of Phase 2, [phase-2.md §9](../plans/phase-2.md)):
 
 ```bash
 pnpm check:colors

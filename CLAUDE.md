@@ -73,9 +73,12 @@ change "looks small".
    phase also has end-to-end tests where a real browser drives the real frontend
    against the real API and a real database. A feature isn't working until those pass.
 8. **Contrast gate.** UI changes must pass the automated WCAG AA contrast check in
-   light and dark mode. Until the Phase 2 theme brings that check, the apps use only an
-   allow-list of system colors, and the `contrast` CI job fails on any color of their own
-   ([phase-1.md §6.5](docs/plans/phase-1.md), E6).
+   light and dark mode. The `contrast` CI job checks that the theme's generated files are
+   current, that every approved color pair meets its minimum in both modes, and that the apps
+   use only theme tokens, each in a property that takes its role (text tokens in `color`,
+   background tokens in `background`, and so on). Until the apps are restyled in iteration 2.5,
+   the browser's system colors are also allowed
+   ([phase-2.md §6.2](docs/plans/phase-2.md), [theme README](libs/shared/theme/README.md)).
 9. **CI/CD for everything that can be automated.** Lint, static analysis, tests,
    builds, deploys, migrations and post-deploy health checks run in GitHub Actions.
    Manual steps are temporary and written up as a runbook.
@@ -248,17 +251,21 @@ checked server-side. Frontend guards are UX only.
 
 ## Design system
 
-The original Kootenai palette is being restored in Phase 2 (drift analysis in
-PLAN.md). Until then, the authoritative references are:
-
-- Original palette: `/home/pj/projects/churchos-v7-archive/packages/config/tailwind.config.ts`
-- Archived tokens: `packages/config/src/tokens.css` (in the archive tag; shows the drift)
+Libby's theme is `libs/shared/theme/libby/tokens.json`: the palette, the semantic color
+tokens (each with a role and a light and a dark value; text and ui tokens also list the
+backgrounds they are approved on), fonts, type scale, spacing, radii, shadows and motion. It is
+the authority for Libby's look; the CSS and the pair list are generated from it
+([theme README](libs/shared/theme/README.md)). It restores the original Kootenai palette (drift
+analysis: [phase-2.md §3](docs/plans/phase-2.md); the original values, for example:
+`/home/pj/projects/churchos-v7-archive/packages/config/tailwind.config.ts`). The component library
+(iteration 2.4) and the apps (iteration 2.5) start using it ([phase-2.md §9](docs/plans/phase-2.md)).
 
 Principles that carry over: forest green (primary), Kootenai teal (secondary),
 stained-glass gold (accent), teal-tinted charcoal (dark surfaces), warm river stone
 (light surfaces). Fonts: Cinzel (display), Lora (body, scripture), DM Sans (UI).
 Components use **semantic** tokens, never raw palette values, so another church can
-rebrand by editing tokens only.
+rebrand by editing tokens only; `pnpm check:colors` fails on any color that isn't a theme token
+(system colors excepted until iteration 2.5).
 
 **Project brand** (PLAN D21): ChapelCore's own logo, icons and colors, separate from church
 themes. The main kit is `graphite` (graphite arch, huckleberry keystone); `keystone` and
@@ -283,14 +290,16 @@ is `snake_case`; in-code names follow the language or framework standard above.
 ## Commands
 
 From the repo root, with Node 24 active (`fnm use`). Setup:
-[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2026-12-07).
+[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2026-12-07) and the `check:colors`, `check:contrast` and `theme:build` rows (2026-12-18).
 Do not document a command until it has been run successfully.
 
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install every workspace package's dependencies |
 | `pnpm check:pins` | Fail if any dependency or GitHub Action isn't pinned to an exact stable version |
-| `pnpm check:colors` | Fail if the apps use any color of their own instead of the allowed system colors (until Phase 2's contrast gate) |
+| `pnpm check:colors` | Fail if a color in the apps, `libs/ts/vue/ui` or the theme's hand-written files doesn't come from a theme token, or a token sits in the wrong kind of property (rules: [theme README](libs/shared/theme/README.md); system colors stay allowed until iteration 2.5) |
+| `pnpm check:contrast` | Fail if any approved color pair of a theme or a brand kit misses its WCAG AA contrast, in light or dark mode |
+| `pnpm theme:build` · `pnpm theme:build --check` | Write each theme's generated files (`tokens.css`, `pairs.json`, `swatches.css`) from its `tokens.json` · check only: fail when one is missing or out of date, or a theme breaks a rule |
 | `pnpm format` · `pnpm format:check` | Format code files with Prettier · check only (Markdown is not formatted) |
 | `pnpm test:scripts` | Unit tests for `scripts/` (Node's built-in test runner) |
 | `pnpm lint` · `pnpm type-check` · `pnpm test` · `pnpm build` | Run that task in every workspace package through Turborepo (the contract, the TypeScript core and both apps define `lint`, `type-check` and `test`; the core and the apps also `build`; every one of these builds the core first, and the apps' `build` needs `CHAPELCORE_API_BASE`; the `e2e` package defines `lint` and `type-check` only, so `pnpm test` never needs PHP or MariaDB) |

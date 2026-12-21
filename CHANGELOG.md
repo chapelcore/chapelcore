@@ -11,6 +11,34 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ## [Unreleased]
 
+### Added
+- **Theme package** (`libs/shared/theme`, iteration 2.2): Libby's theme as data in `libby/tokens.json`: the
+  palette, the semantic color tokens (each with a role and a light and a dark value; text and ui tokens also have an
+  `on` list of the backgrounds they are approved on), fonts, type scale, spacing, corner radii, shadows and motion. Its README explains
+  the file, the generated files and the rules for using the tokens
+- **Contrast check** (`scripts/check-contrast.mjs`, `pnpm check:contrast`, iteration 2.2): computes the WCAG 2.x
+  contrast of every approved pair in light and dark mode (text 4.5:1, ui 3:1) for every theme and every brand
+  kit, and fails on a pair below its minimum, a missing role, an empty `on` list or one that lists a
+  non-background token or the same token twice, a value that isn't an opaque palette reference, or a
+  brand-kit value that isn't an opaque `#rrggbb`
+- **Theme build** (`scripts/build-theme.mjs`, `pnpm theme:build`, iteration 2.2): writes each theme's
+  `tokens.css` (light colors in `:root`, dark colors by system setting or `data-theme`, and every other value),
+  `pairs.json` and `swatches.css` from its `tokens.json`; `--check` changes nothing and fails when a file is
+  missing or out of date or a theme breaks a rule. Nothing is written when any theme breaks a rule
+
+### Changed
+- **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the
+  system-color rule and the archive path
+- **Color check and `contrast` CI job** (`scripts/check-colors.mjs`, iteration 2.2): the check no longer only
+  allows system colors. It reads each theme's roles and token names and fails when a color doesn't come from
+  the theme, or a token is used in a property that doesn't take its role (text tokens in `color`, background
+  tokens in `background`, text, ui or decorative tokens in borders, text or ui tokens in `outline`, and so on).
+  It also fails on `--chapelcore-*` outside `VersionBadge.vue`, the swatch classes outside `/design`, declaring
+  `--theme-*` properties, `opacity` outside `@keyframes` and disabled rules, and filters, blending and the
+  other `*-opacity` properties outside disabled rules. It scans the apps, `libs/ts/vue/ui` (once it exists)
+  and the theme's hand-written files. The `contrast` job now runs three steps:
+  `build-theme.mjs --check`, `check-contrast.mjs` and `check-colors.mjs`
+
 ## [0.1.0] — 2026-12-23
 
 The first release of ChapelCore as Nuxt + Laravel (Phase 1, Foundation): an API that reports its
