@@ -8,8 +8,9 @@
 // or decorative ones, and so on. Hex, rgb(), named colors, colors computed in code and the
 // brand's own tokens (outside the version badge) and the design page's swatch classes (outside
 // that page) fail; so do opacity, filters and blending outside the places where they can't hide
-// a contrast problem. The browser's system colors (Canvas, CanvasText, …) stay allowed until
-// 2.5 restyles the apps (phase-1.md §6.5, rule E6).
+// a contrast problem. The values that change nothing (opacity: 1, filter: none, mix-blend-mode:
+// normal and their kin) pass in any CSS text. The browser's system colors (Canvas, CanvasText, …)
+// stay allowed until 2.5 restyles the apps (phase-1.md §6.5, rule E6).
 // It is an allow-list that errs on the side of failing: text that merely looks like a color
 // declaration (a custom property holding a label, "Background: #105" inside a script string)
 // fails too. It does not see colors behind computed keys (`{ [key]: 'red' }`), CSS escapes,
@@ -143,9 +144,27 @@ const FILTER_FUNCTIONS = new Set([
 const OPACITY_ATTRIBUTES = new Set(['opacity', 'filter', ...OTHER_OPACITY_PROPERTIES]);
 const OPACITY_HINT =
   'it changes contrast where no check can see it; use it only in a @keyframes block (opacity) ' +
-  'or in a :disabled or [aria-disabled="true"] rule';
+  'or in a :disabled or [aria-disabled="true"] rule (in CSS text, the values that change nothing, ' +
+  'such as opacity: 1 and filter: none, pass anywhere)';
 
 const isOpacityFamily = (p) => p === 'opacity' || DISABLED_ONLY_PROPERTIES.has(p);
+
+// The value that leaves each property doing nothing. It can't hide a contrast problem, so it passes
+// anywhere in CSS text (a reset such as `::placeholder { opacity: 1 }`, a `style` attribute, a CSS
+// string in a script). A value set as a JavaScript value (`el.style.opacity = '1'`, a `:style`
+// object) or in an `opacity="1"` attribute never reaches this check and still fails.
+const NEUTRAL_VALUES = new Map([
+  ...['opacity', ...OTHER_OPACITY_PROPERTIES].map((p) => [p, '1']),
+  ...[...FILTER_PROPERTIES].map((p) => [p, 'none']),
+  ['mix-blend-mode', 'normal'],
+  ['background-blend-mode', 'normal'],
+]);
+const isNeutral = (p, value) =>
+  NEUTRAL_VALUES.get(p) ===
+  value
+    .replace(/\s*!\s*important\s*$/i, '')
+    .trim()
+    .toLowerCase();
 
 /** The selectors of a rule, split at the commas that are not inside (…) or […]. */
 function splitSelectors(prelude) {
@@ -549,7 +568,9 @@ function checkDeclaration(property, value, at, context, env) {
   checkDeclared(p, at, env);
 
   if (isOpacityFamily(p)) {
-    if (!opacityAllowed(p, context)) {
+    if (isNeutral(p, value)) {
+      // opacity: 1, filter: none, mix-blend-mode: normal: nothing to check
+    } else if (!opacityAllowed(p, context)) {
       env.badValue(at, p, where, p, OPACITY_HINT);
     } else if (FILTER_PROPERTIES.has(p)) {
       for (const m of value.matchAll(/([a-z][\w-]*)\(/gi)) {

@@ -35,7 +35,8 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   tokens in `background`, text, ui or decorative tokens in borders, text or ui tokens in `outline`, and so on).
   It also fails on `--chapelcore-*` outside `VersionBadge.vue`, the swatch classes outside `/design`, declaring
   `--theme-*` properties, `opacity` outside `@keyframes` and disabled rules, and filters, blending and the
-  other `*-opacity` properties outside disabled rules. It scans the apps, `libs/ts/vue/ui` (once it exists)
+  other `*-opacity` properties outside disabled rules, except for the values that change nothing
+  (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui` (once it exists)
   and the theme's hand-written files. The `contrast` job now runs three steps:
   `build-theme.mjs --check`, `check-contrast.mjs` and `check-colors.mjs`
 

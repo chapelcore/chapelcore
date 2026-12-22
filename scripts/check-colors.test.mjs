@@ -507,7 +507,7 @@ test('swatch classes and the swatch sheet pass in the /design page', () => {
 
 test('opacity fails outside @keyframes and disabled rules', () => {
   assert.equal(count('p { opacity: 0.5; }'), 1);
-  assert.equal(count('p { opacity: 1; }'), 1);
+  assert.equal(count('p { opacity: 0.9; }'), 1);
   assert.match(check('p { opacity: 0.5; }')[0], /:disabled/);
 });
 
@@ -574,6 +574,58 @@ test('filter and blending pass only in disabled rules, not in @keyframes', () =>
     assert.equal(count(`@keyframes k { from { ${declaration}; } }`), 1, declaration);
     assert.equal(count(`button:disabled { ${declaration}; }`), 0, declaration);
   }
+});
+
+test('the values that change nothing pass anywhere: opacity: 1, filter: none, mix-blend-mode: normal', () => {
+  for (const declaration of [
+    'opacity: 1',
+    'opacity: 1 !important',
+    'OPACITY: 1',
+    'opacity: 1 ! important',
+    'opacity: /* reset */ 1',
+    'filter: none',
+    '-webkit-filter: none',
+    'backdrop-filter: none',
+    '-webkit-backdrop-filter: none',
+    'mix-blend-mode: normal',
+    'background-blend-mode: normal',
+    'fill-opacity: 1',
+    'stroke-opacity: 1',
+    'stop-opacity: 1',
+    'flood-opacity: 1',
+  ]) {
+    assert.equal(count(`p { ${declaration}; }`), 0, declaration);
+    assert.equal(count(`input::placeholder { ${declaration}; }`), 0, declaration);
+    assert.equal(count(`@keyframes k { to { ${declaration}; } }`), 0, declaration);
+  }
+});
+
+test('values next to the neutral ones still fail outside the allowed places', () => {
+  for (const declaration of [
+    'opacity: 0.99',
+    'opacity: 1.0',
+    'opacity: var(--x)',
+    'filter: none blur(2px)',
+    'filter: blur(0)',
+    'mix-blend-mode: multiply',
+    'fill-opacity: 0',
+  ]) {
+    assert.equal(count(`p { ${declaration}; }`), 1, declaration);
+  }
+});
+
+test('a neutral value passes in CSS text wherever it sits', () => {
+  assert.equal(count('<template><p style="opacity: 1">x</p></template>', 'a.vue'), 0);
+  assert.equal(count('<template><p :style="\'opacity: 1\'">x</p></template>', 'a.vue'), 0);
+  assert.equal(count("el.style.cssText = 'opacity: 1';", 'a.ts'), 0);
+  assert.equal(count('<template><p style="opacity: 0.5">x</p></template>', 'a.vue'), 1);
+});
+
+test('a neutral value set as a JavaScript value or an attribute still fails', () => {
+  assert.equal(count('<template><p :style="{ opacity: 1 }">x</p></template>', 'a.vue'), 1);
+  assert.equal(count('<template><svg><rect opacity="1" /></svg></template>', 'a.vue'), 1);
+  assert.equal(count("el.style.opacity = '1';", 'a.ts'), 1);
+  assert.equal(count("el.style.setProperty('opacity', '1');", 'a.ts'), 1);
 });
 
 test('outside a disabled rule, a filter is one problem, whatever it holds', () => {

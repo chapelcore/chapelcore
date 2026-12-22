@@ -105,7 +105,10 @@ These also fail:
   properties outside a disabled rule, because they change contrast where no check can see it. In a
   disabled rule a filter may use only functions that draw no color (`drop-shadow()` fails). A `style`
   attribute, a style set from code (`:style`, `el.style`, `setProperty()`) and the `opacity`, `filter`
-  and `*-opacity` attributes on an element have no selector, so they fail too.
+  and `*-opacity` attributes on an element have no selector, so they fail too. The values that change
+  nothing (`opacity: 1` and the other `*-opacity: 1`, `filter: none` and `backdrop-filter: none`,
+  `mix-blend-mode: normal` and `background-blend-mode: normal`) pass in any CSS text, including a
+  `style` attribute, but not when set as a JavaScript value or in an `opacity="1"` attribute.
 
 ## What `tokens.json` holds
 

@@ -331,7 +331,12 @@ install (Node's built-in modules and git). Four steps (the fourth arrives in 2.3
      rule counts, and so does `.field:has(:disabled)`. A `style` attribute and a style set from code (`:style`,
      `el.style`, `setProperty()`, a `style:` key) have no selector, so they fail, and so do the
      `opacity`, `filter` and `*-opacity` attributes on an element (a component's prop of that
-     name passes). Fades are therefore written as `@keyframes`.
+     name passes). Fades are therefore written as `@keyframes`. The values that change nothing
+     (`opacity` and the other `*-opacity` properties set to `1`, `filter` and `backdrop-filter` set to
+     `none`, `mix-blend-mode` and `background-blend-mode` set to `normal`) pass in any CSS text, so a
+     reset such as `::placeholder { opacity: 1 }` is fine. Any other value fails, including `0.99`,
+     `1.0`, `var(--x)` and `none blur(2px)`. A neutral value set as a JavaScript value or an
+     `opacity="1"` attribute still fails.
    The existing tests carry over.
 4. **Fonts match their sources** (`check-fonts.mjs`, §6.4).
 
