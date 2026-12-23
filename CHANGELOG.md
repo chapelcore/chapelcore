@@ -269,6 +269,17 @@ admin at `https://libbynaz.org/admin`, while the old site at `https://libbynaz.o
   `churchos-cowork-instructions.md` is folded into `PLAN.md`
 
 ### Fixed
+- Laravel API: security updates for 28 advisories in packages Laravel depends on, in `composer.lock` only:
+  `symfony/error-handler`, `http-foundation`, `http-kernel`, `mailer`, `mime` and `routing` 8.2.2 (sessions,
+  uploaded files, signed URIs, client IP handling behind trusted proxies, HTTP caching, route matching, email
+  headers and SMTP command injection, and repeated exception logging), `guzzlehttp/guzzle` 8.8.1 (a request
+  header used as the HTTP proxy) with `guzzlehttp/psr7` 3.7.0 (Guzzle requires 3.6.2 or later), and
+  `league/commonmark` 2.11.1 (memory exhaustion). No other package changed. Advisories: CVE-2026-149601,
+  CVE-2026-149602, CVE-2026-149603, CVE-2026-149604, CVE-2026-149605, CVE-2026-149606, CVE-2026-149607,
+  CVE-2026-149608, CVE-2026-149610, CVE-2026-149617, CVE-2026-149618, CVE-2026-149619, CVE-2026-149620,
+  CVE-2026-149621, CVE-2026-149622, CVE-2026-149623, CVE-2026-149628, CVE-2026-149630, CVE-2026-149636,
+  CVE-2026-149646, CVE-2026-150097, CVE-2026-150267, CVE-2026-151222, CVE-2026-151726, CVE-2026-151733,
+  CVE-2026-151743, PKSA-m2sm-vwsc-j9wy, PKSA-pfdn-kcbw-n4m7
 - Laravel API: `laravel/framework` 13.46.0 for ten advisories (GHSA-4829-mfp9-g3rr,
   GHSA-mgcq-m6gm-6rf9, GHSA-95r9-r7qm-3h5q, GHSA-584h-q53v-xhgf, GHSA-ghf7-h74p-xxrm,
   GHSA-fm9p-5jp3-v552, GHSA-hr84-34m6-4g4j, GHSA-c7rh-m4h3-jw44, GHSA-jrc9-gpx2-4p3r,
