@@ -206,6 +206,9 @@ admin at `https://libbynaz.org/admin`, while the old site at `https://libbynaz.o
 - Branding assets: `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`
 
 ### Changed
+- Laravel API: Symfony 8.1 → 8.2, with minor and patch updates of other packages Laravel depends on, such as
+  `monolog/monolog` 3.13.0 and `ramsey/uuid` 4.10.0, in `composer.lock`
+- Admin and site: Nuxt 4.6.4 → 4.7.1 and Vue 3.5.45 → 3.5.46
 - **The scheduler check accepts a heartbeat up to 10 minutes old** (it was 5), and test's cron line runs every
   5 minutes. The host's shortest cron interval is 5 minutes, so a 5-minute limit made `/health` and
   `chapelcore:doctor` report `degraded` before nearly every heartbeat. The doctor's message now says "more than

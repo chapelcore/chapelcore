@@ -173,7 +173,8 @@ subdomain (Libby) or at `/api` on the same domain; the layout is configuration
 (PLAN D16), and every API path is written relative to `{apiBase}`. Laravel code
 lives outside `public_html`. TLS certificates are Let's Encrypt, renewed automatically by
 `acme.sh` from its own cron line (PLAN D18; the one exception to the single-cron rule until
-the Phase 3 scheduler exists). Background work runs from one cPanel cron entry (every
+the Phase 3 scheduler exists); `libbynaz.org` and `www` still present a Sectigo certificate
+([hosting.md §7](docs/runbooks/hosting.md)). Background work runs from one cPanel cron entry (every
 5 minutes) that invokes the ChapelCore scheduler. Secrets live only in server-side `.env`
 files and GitHub Actions secrets, never in git.
 

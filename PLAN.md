@@ -105,8 +105,11 @@ to that base.
   [docs/runbooks/hosting.md](docs/runbooks/hosting.md)): **PHP 8.5** on both the command line
   and the web server (8.4 is the minimum ChapelCore supports); MariaDB **11.4.13** (server
   charset `latin1`, so we force `utf8mb4`); LiteSpeed web server; SSH on port 21098;
-  symlinked document roots work; **Let's Encrypt certificates** on every hostname, renewed
-  automatically by `acme.sh` (✅ D18). Namecheap's free certificates are one-time and never renew.
+  symlinked document roots work; **Let's Encrypt certificates** for every hostname, renewed
+  automatically by `acme.sh` (✅ D18). `libbynaz.org` and `www` still present a Sectigo certificate
+  that expires 2027-06-06 instead
+  ([hosting.md §7](docs/runbooks/hosting.md#7-tls-certificates-lets-encrypt-via-acmesh-plan-d18)).
+  Namecheap's free certificates are one-time and never renew.
 
 ### Release model
 
@@ -289,7 +292,8 @@ risks; this section is the summary. Each iteration gets its own branch
 - ✅ PHP 8.5 with all required extensions (cPanel → PHP Tweaks → **Account settings**)
 - ✅ Subdomains `test.libbynaz.org`, `api.libbynaz.org`, `api.test.libbynaz.org` (API
   document roots → Laravel `public/` through the `current` symlink)
-- ✅ Let's Encrypt certificates on all five hostnames, auto-renewing (✅ D18)
+- ✅ Let's Encrypt certificates issued for all five hostnames, auto-renewing (✅ D18). `libbynaz.org`
+  and `www` still present a Sectigo certificate (hosting.md §7)
 - ✅ Two databases (`utf8mb4_unicode_ci`, separate users) and the test deploy SSH key
 - ✅ Hosting spike: symlink switching, PHP version, LiteSpeed rewrites, GitHub Actions → server over SSH
 - ✅ Production deploy key, test's ChapelCore cron entry and test's server-side `.env` (never in git), made with the deploy pipeline (1.9). ✅ Production's `.env`, its cron entry and its `public_html/admin` link, made with the first production deploy (1.10, 2026-12-09)
