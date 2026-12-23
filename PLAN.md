@@ -192,8 +192,8 @@ any tours written and verified on test · CHANGELOG updated · live on prod.
 
 | # | Phase | Version | Status |
 |---|---|---|---|
-| 0 | Archive & re-plan | — | 🔄 in progress |
-| 1 | Foundation: tooling, CI/CD, hosting | 0.1.0 | 🔲 |
+| 0 | Archive & re-plan | — | ✅ |
+| 1 | Foundation: tooling, CI/CD, hosting | 0.1.0 | ✅ |
 | 2 | Design system (theme restoration) | 0.2.0 | 🔲 |
 | 3 | Core platform: auth, users, settings, modules, scheduler, diagnostics, help | 0.3.0 + 0.4.0 | 🔲 |
 | 4 | Site content & cutover | **1.0.0 Kootenai** | 🔲 |
@@ -221,10 +221,11 @@ enough. Phases 8–12 are outlines and will be planned in detail when they come 
 - [x] CI green on PR #80 (ruff pinned to 0.15.15)
 - [x] **Gate — owner:** Railway auto-deploy disconnected from this repo
   ([runbook](docs/runbooks/github-repository.md) N0). Done by owner 2026-10-09; final
-  proof is that the first Phase 1 merge to `main` creates no `railway-app[bot]` deployment.
+  proof is that the first Phase 1 merge to `main` creates no `railway-app[bot]` deployment:
+  proven 2026-12-11, when that merge (PR #145) created only our own workflow's deployments.
 - [x] **Gate — owner:** GitHub settings N1–N6 applied (2026-10-09, plus N0b, N7, N8) (required checks, merge methods,
   classic protection removed, auto-delete branches, security features, read-only token)
-- [ ] `docs/replan` merged to `dev`
+- [x] `docs/replan` merged to `dev` (PR #80, 2026-10-09)
 
 ---
 
@@ -290,22 +291,22 @@ risks; this section is the summary. Each iteration gets its own branch
 - ✅ Let's Encrypt certificates on all five hostnames, auto-renewing (✅ D18)
 - ✅ Two databases (`utf8mb4_unicode_ci`, separate users) and the test deploy SSH key
 - ✅ Hosting spike: symlink switching, PHP version, LiteSpeed rewrites, GitHub Actions → server over SSH
-- ✅ Production deploy key, test's ChapelCore cron entry and test's server-side `.env` (never in git), made with the deploy pipeline (1.9). ⏳ Production's `.env`, its cron entry and its `public_html/admin` link come with the first production deploy (1.10)
+- ✅ Production deploy key, test's ChapelCore cron entry and test's server-side `.env` (never in git), made with the deploy pipeline (1.9). ✅ Production's `.env`, its cron entry and its `public_html/admin` link, made with the first production deploy (1.10, 2026-12-09)
 - ✅ **First setup help articles** in `docs/help/setup/` (nine, with an index), written while we did this together:
   e.g. "Choose PHP 8.5 in cPanel", "Turn on SSH", "Set up automatic Let's Encrypt certificates", "Create an API subdomain on cPanel", "Create the
   database", "Add the ChapelCore cron job", "Add a deploy SSH key". Numbered steps, plain
   language, and links to the provider's own instructions. They read well on GitHub
   before ChapelCore is installed and become part of the Phase 12 setup guide.
 
-**Done when**
-- [ ] CI green on a PR, with every job required
-- [ ] Merge to `staging` deploys test automatically; `https://api.test.libbynaz.org/health` returns 0.1.0
-- [ ] Merge to `main` deploys prod; `https://api.libbynaz.org/health` returns 0.1.0, and the existing site is untouched
-- [ ] A failed health check after deploy rolls back automatically (demonstrated once on test)
-- [ ] Hosting runbook and the setup help articles let someone repeat the setup
-- [ ] CORS allows only the site's own origins, and the API sets no cookie (checked on test and production; there are no sessions until Phase 3, whose "Done when" checks the host-only cookie)
-- [ ] `chapelcore:doctor` passes on test and prod, and a deliberately broken setting is reported with its fix
-- [ ] A forced error on test shows a reference code that finds the matching log entry
+**Done when** (all checked at the 0.1.0 release; evidence in [phase-1.md §14](docs/plans/phase-1.md#14-done-when-010))
+- [x] CI green on a PR, with every job required
+- [x] Merge to `staging` deploys test automatically; `https://api.test.libbynaz.org/health` returns 0.1.0
+- [x] Merge to `main` deploys prod; `https://api.libbynaz.org/health` returns 0.1.0, and the existing site is untouched
+- [x] A failed health check after deploy rolls back automatically (demonstrated once on test)
+- [x] Hosting runbook and the setup help articles let someone repeat the setup
+- [x] CORS allows only the site's own origins, and the API sets no cookie (checked on test and production; there are no sessions until Phase 3, whose "Done when" checks the host-only cookie): `verify` checks both on every deploy (production run 48717662844, 2026-12-11)
+- [x] `chapelcore:doctor` passes on test and prod, and a deliberately broken setting is reported with its fix
+- [x] A forced error on test shows a reference code that finds the matching log entry
 
 ---
 
