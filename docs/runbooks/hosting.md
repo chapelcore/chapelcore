@@ -5,7 +5,8 @@
 > How a release is deployed and rolled back is in [release.md](release.md).
 > **Last verified:** 2026-10-16 (hosting session, Phase 1 iteration 1.2); the server checks
 > marked "2026-12-04" were run in the iteration 1.9 server spike, and production's setup
-> (§4, §5, §8) was checked on 2026-12-09 and 2026-12-11 (iteration 1.10).
+> (§4, §5, §8) was checked on 2026-12-09 and 2026-12-11 (iteration 1.10). The certificates (§7)
+> were checked on 2026-12-23.
 > **Review:** at every release, and whenever the host changes something.
 
 Values that identify the account (cPanel username, server IP and server name) are written as
@@ -306,10 +307,10 @@ It renews about 30 days before expiry, choosing the date from Let's Encrypt's su
 
 | Hostname | First issued | First renewal | Expires |
 |---|---|---|---|
-| `test.libbynaz.org` | 2026-10-16 | RENEWED-TEST | EXPIRES-TEST |
-| `api.test.libbynaz.org` | 2026-10-16 | RENEWED-API-TEST | EXPIRES-API-TEST |
-| `api.libbynaz.org` | 2026-10-16 | RENEWED-API | EXPIRES-API |
-| `libbynaz.org` + `www` | 2026-10-16 | RENEWED-APEX | EXPIRES-APEX |
+| `test.libbynaz.org` | 2026-10-16 | 2026-12-16 | 2027-03-16 |
+| `api.test.libbynaz.org` | 2026-10-16 | 2026-12-15 | 2027-03-15 |
+| `api.libbynaz.org` | 2026-10-16 | 2026-12-16 | 2027-03-16 |
+| `libbynaz.org` + `www` | 2026-10-16 | 2026-12-16 | 2027-03-16 |
 
 **Where `acme.sh` renews into:** `grep -H Le_Webroot ~/.acme.sh/*/*.conf` shows the webroot stored
 for each certificate. Each must be that name's document root (§4); for the ChapelCore names the
@@ -320,11 +321,13 @@ validation file then lands in `shared/.well-known` (§5). All four were right wh
 verification, the check `chapelcore:doctor` makes): it succeeds for all four names, so the
 doctor can run on the server itself. `test.libbynaz.org`, `api.test.libbynaz.org` and
 `api.libbynaz.org` present Let's Encrypt certificates expiring 2027-01-14. `libbynaz.org`
-presented a **Sectigo** certificate expiring 2027-06-06, not the Let's Encrypt one in the table
-above.
+presented a **Sectigo** certificate expiring 2027-06-06, not the Let's Encrypt one `acme.sh`
+issued.
 
-**The first renewals** (RENEWAL-DATES): `~/.acme.sh/acme.sh --list` and the `openssl s_client`
-command above showed the new dates for the three ChapelCore names. SECTIGO-OUTCOME
+**The first renewals** (2026-12-15 and 16): `~/.acme.sh/acme.sh --list` showed new dates for all
+four certificates, and the `openssl s_client` command above showed the new ones on the three
+ChapelCore names (checked 2026-12-23). `acme.sh` renewed the certificate for `libbynaz.org` and
+`www` too, but both names still presented the Sectigo certificate expiring 2027-06-06.
 
 ## 8. Cron
 
@@ -357,8 +360,8 @@ Managed in cPanel → **Cron Jobs** (the acme.sh line shows there too).
 - ✅ Production's `shared/` folders and `.env` (2026-12-09): `CHAPELCORE_CORS_ORIGINS` lists both origins and `CHAPELCORE_TRUSTED_PROXIES` stays empty (§1, §4). Test's since 2026-12-07
 - ✅ Test's cron entry (2026-12-07); production's (2026-12-09) (§8)
 - ✅ `public_html/admin` link (2026-12-09; §4)
-- ✅ Test's `releases/spike-1` and `spike-2` removed (2026-12-07); production's `releases/placeholder` removed (PLACEHOLDER-DATE), once `current` pointed at a workflow release
-- ✅ The three ChapelCore certificates renewed (RENEWAL-DATES; §7)
+- ✅ Test's `releases/spike-1` and `spike-2` removed (2026-12-07); production's `releases/placeholder` removed (2026-12-23), once `current` pointed at a workflow release
+- ✅ The three ChapelCore certificates renewed (2026-12-15 and 16; §7)
 
 **Recommended**
 

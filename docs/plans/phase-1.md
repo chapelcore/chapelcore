@@ -4,7 +4,7 @@
 > changes since then are listed below. Every "Done when" box (§6.7, §8.7, §14) is ticked with its
 > evidence.
 
-### Changes since approval (2026-10-09 → 2026-12-11)
+### Changes since approval (2026-10-09 → 2026-12-23)
 
 | Where | Change | Why |
 |---|---|---|
@@ -49,10 +49,11 @@
 | §6.3, §6.7, §7, §8, §8.6, §9, §10, §11, §13, DOMAIN-MODEL 0.5, PLAN.md, hosting.md, github-repository.md | Iteration 1.9 detailed: decisions E1–E9, eight checkpoints (§8.6), `actions/download-artifact`, risks R33–R47. **§10's deploy design is replaced:** a deploy polls `/health` for a **release id**, not a version (the new `release` field, DOMAIN-MODEL 0.5), because every deploy before 0.1.0 reports 0.1.0 and the host's PHP keeps serving the old release for up to two minutes; a release keeps the repository's `apps/api/laravel` shape with an `api` link, so the API finds `version.json`; release folders are named `<UTC time>-<commit>`; build and deploy are two jobs, so the SSH key never shares a job with npm or Composer code; the first test deploy is done by hand. R1 and R14 corrected (R14: `COMPOSER_MIRROR_PATH_REPOS` doesn't override the API's `"symlink": true` path packages, so the build copies them). The new `release` field is in this PR as text only: its schemas, fixtures and code come in checkpoint 1, because a schema that requires it before the cores send it would fail the contract and Laravel tests (an exception to DOMAIN-MODEL §10 step 2, recorded in its changelog) | Owner, 2026-12-03 |
 | §6.7, §10, §11, §13, hosting.md | Server spike (2026-12-04): `CHAPELCORE_TRUSTED_PROXIES` stays empty (R35); production's CORS list needs both `libbynaz.org` and `www.libbynaz.org` (R36); R7 and R46 clear; R42 unchanged; R45's OPcache settings read (the lag itself is measured in checkpoint 5); the scheduler's cron line names `/usr/local/bin/php` (R47); cPanel drops `restrict` when a key is authorized again (R38); one `.htaccess` in `web/` covers `/admin` through its link; the ChapelCore certificates expire 2027-01-14. `releases/placeholder` is on production, not test, and stays until the first production deploy | Findings, 2026-12-04 |
 | §6.7, §10 | Checkpoint 5: `deploy.yml` writes the addresses in the workflow, with no environment variables (the server folder comes from the environment mapping); the SSH options sit in a generated config used with `-F`; the old-target check refuses a leading dot; the deploy job checks the artifact's three files against the checksum file's own SHA-256; the feature-branch trigger is `feature/phase-1-9-deploy-workflow`; the old target is read before the switch and a started switch is rolled back; concurrency is on the whole workflow; `finish` runs the checked-out `server.sh`; `switch` records the replaced release so `finish` never prunes it | Owner, 2026-12-06 |
-| §6.7, §11 (R44, R45) | Checkpoint 6: a run waiting for the Approve keeps the deploy slot, and a newer push waits behind it as pending (it does not replace it); R44 shown on test for a failed and a canceled deploy; R45's lag not seen again; test's spike releases removed | Owner, pending |
-| §6.7, §8.6, §10, §13, hosting.md, github-repository.md | Checkpoint 7: the feature-branch trigger is removed from `deploy.yml`, and `test` allows only `staging` and has no required reviewer (`production` keeps its Approve); the release runbook and the nine setup articles are written | Owner, pending |
+| §6.7, §11 (R44, R45) | Checkpoint 6: a run waiting for the Approve keeps the deploy slot, and a newer push waits behind it as pending (it does not replace it); R44 shown on test for a failed and a canceled deploy; R45's lag not seen again; test's spike releases removed | Owner, 2026-12-08 (PR #135) |
+| §6.7, §8.6, §10, §13, hosting.md, github-repository.md | Checkpoint 7: the feature-branch trigger is removed from `deploy.yml`, and `test` allows only `staging` and has no required reviewer (`production` keeps its Approve); the release runbook and the nine setup articles are written | Owner, 2026-12-08 (PR #135) |
 | §6.7, §8, §8.7, §11, PLAN.md, CLAUDE.md, runbooks | Iteration 1.10 detailed: decisions F1–F8 (§6.7), four checkpoints (§8.7), risks R50–R57, R7, R36 and R37 updated. Production's first deploy is by hand (F1), and the `main` merge is its first workflow run; the 1.9 "Done when" box about production now says what 1.9 did (the environment and key; the `.env` moved to 1.10); the release PR goes into `dev` (F3, CLAUDE.md's Git workflow); PLAN.md's cookie criterion says what can be tested now (F6) and its doctor list drops the mail settings check until Phase 3; release.md §9, hosting.md §4 and github-repository.md say "promotion PR" or "release" where they meant the `staging` → `main` PR, and no longer offer a `www` redirect | Owner, 2026-12-08 |
 | §8.7 | cp3: `releases/placeholder` is removed before the release PR merges, so the runbooks can say it is gone; the "released as 0.1.0" wording in CLAUDE.md and this status joins the two tag boxes as the lines the tag push confirms | Owner, 2026-12-11 |
+| §8.7 | cp3: the second promotion also carries the security updates of PR #159 (nine Composer packages in the API), so the UI check on test is repeated before the `staging` → `main` PR | Owner, 2026-12-23 |
 
 ---
 
@@ -1135,7 +1136,8 @@ hand-deployed release in cp2 (the rollback target).
  cp2  dev → staging        test deploys → your UI check on test
       staging → main       production's first workflow run, after your Approve → checks
  cp3  release PR → dev     CHANGELOG [0.1.0], every box ticked, runbooks
-      dev → staging → main second production run (docs only), Approve → tag v0.1.0 (you)
+      dev → staging → main your UI check on test, then the second production run
+                           (docs and #159), Approve → tag v0.1.0 (you)
       ── freeze ends ──
 ```
 
@@ -1144,7 +1146,7 @@ hand-deployed release in cp2 (the rollback target).
 | 0 | Docs PR: this section, F1–F8 (§6.7), R50–R57 (§11), the 1.9 box, CLAUDE.md's release line (F3), PLAN.md (F6, the doctor list) | Read the PR |
 | 1 | Production setup and hand deploy, from `review/1.10-cp1/steps.md` | `libbynaz.org/admin` in your browser |
 | 2 | Promotion and production's first workflow run | Your UI check on test; the production UI check |
-| 3 | Release PR, second promotion, tag | PLAN.md shows Phase 1 ✅; the tag on GitHub |
+| 3 | Release PR, second promotion, tag | PLAN.md shows Phase 1 ✅; your UI check on test; the tag on GitHub |
 
 **Checked on 2026-12-08**
 
@@ -1254,7 +1256,7 @@ and your test UI check is repeated after the next `dev` → `staging`.
 8. The tag ruleset (F5), set by you in the GitHub settings before cp3's tag push.
 
 **cp3 — Release PR, second promotion, tag.** Branch `feature/phase-1-10-release` from `dev`.
-Docs only. Every line is already true when the PR merges, except the two tag boxes (1.10's and §14's) and the "released as 0.1.0 (tag `v0.1.0`)" wording in CLAUDE.md and this plan's status: the tag is placed on the `main` merge commit that carries this PR, so those are written in the PR and confirmed by the tag push (if the push fails, a follow-up PR corrects them). Before it merges, you remove `releases/placeholder` by hand ([hosting.md §9](../runbooks/hosting.md)), after checking that `current` points at a workflow release and no `.deploy.lock` exists:
+Docs only. Every line is already true when the PR merges, except the two tag boxes (1.10's and §14's) and the "released as 0.1.0 (tag `v0.1.0`)" wording in CLAUDE.md and this plan's status: the tag is placed on the `main` merge commit that carries this PR, so those are written in the PR, as are the other lines that call 0.1.0 released, and confirmed by the tag push (if the push fails, a follow-up PR corrects them). Before it merges, you remove `releases/placeholder` by hand ([hosting.md §9](../runbooks/hosting.md)), after checking that `current` points at a workflow release and no `.deploy.lock` exists:
 
 - **CHANGELOG.md:** `## [Unreleased]` becomes `## [0.1.0] — <date of this PR>`, with a fresh empty
   `## [Unreleased]` above it. The archived FastAPI build's sections move as F8 says. Entries are
@@ -1275,9 +1277,12 @@ Docs only. Every line is already true when the PR merges, except the two tag box
 
 Then:
 
-1. PR `dev` → `staging` (test deploys again, the same code), PR `staging` → `main`, and your
-   Approve (production deploys again, the same code, a new release id).
-2. **The tag** (you, a first-time operation): `git tag -a v0.1.0 <main merge sha> -m "ChapelCore 0.1.0"`,
+1. PR `dev` → `staging`: test deploys the release docs and the security updates of PR #159
+   (lockfile-only, nine Composer packages in `apps/api/laravel`).
+2. **Your UI check on test** again, as in cp2 step 2, because the packages changed.
+3. PR `staging` → `main`, and your Approve: production deploys the same code as test, under a new
+   release id.
+4. **The tag** (you, a first-time operation): `git tag -a v0.1.0 <main merge sha> -m "ChapelCore 0.1.0"`,
    then `git push origin v0.1.0`.
 
 `main` keeps the old FastAPI merge commits in its history, and `dev` never gets them through
@@ -1297,12 +1302,14 @@ and merged back into `staging` (merge commits only) would bring that old history
 - [x] `libbynaz.org/admin` and `www.libbynaz.org/admin` show "All systems OK"; the old home page
       unchanged (your check, 2026-12-11; `verify` checks the old home page on every production deploy)
 - [x] `chapelcore:doctor` exits 0 on production (9 of 9 `ok`, 2026-12-09 and in the 2026-12-11 deploy)
-- [x] Your UI check on test at the promoted commit: release `20261210T181336Z-889d879e48c8`
+- [x] Your UI check on test at the commit promoted in cp2: release `20261210T181336Z-889d879e48c8`
       (run 48613525232, reference code `Y1GK-KPD8`, 2026-12-10), and again after the security fix
-      (PR #146): release `20261211T020645Z-85c883562501` (run 48695472734, `77FJ-17QT`, 2026-12-11)
+      of PR #146: release `20261211T020645Z-85c883562501` (run 48695472734, `77FJ-17QT`, 2026-12-11)
 - [x] Nothing but our workflow deployed from the `main` merge (the repository's deployments,
       2026-12-11; the last `railway-app[bot]` deployment is from 2026-07-20)
-- [x] The certificates renewed (R54): RENEWAL-DATES
+- [x] The three ChapelCore certificates renewed (R54): `api.test.libbynaz.org` 2026-12-15, `test.libbynaz.org` and
+      `api.libbynaz.org` 2026-12-16 (Let's Encrypt, checked 2026-12-23); `libbynaz.org` and `www`, renewed
+      by `acme.sh` on 2026-12-16, still present Sectigo ([hosting.md §7](../runbooks/hosting.md))
 - [x] `v0.1.0` tagged on a `main` commit with CHANGELOG `[0.1.0]` and every Phase 1 box ticked
       (the merge commit of the release's `staging` → `main` PR)
 
@@ -1476,7 +1483,7 @@ the keys apart, not the environments (E7, [hosting.md §2](../runbooks/hosting.m
 | R31 | The API allows 10 client-error reports a minute per IP, rejected ones included, and every test runs from 127.0.0.1 | The browser tests send 6 reports per run (`error-reporting.spec.ts` and `preflight.spec.ts` once per browser, and the smoke test's two); `prepare-api` clears the counts before each run and between the two contract layouts; the 429 test posts until a 429 arrives, as the last test |
 | R32 | A test passes against a stale build | `build-sites.mjs` runs on every `pnpm e2e` and in CI (1.8 E6) |
 | R33 | Every test deploy reports version 0.1.0, so a version poll can't tell new from old, and the host's PHP can serve the old release for up to two minutes after the switch | The `release` id (E1): `poll` waits for the exact id; `verify` reads the frontends' `RELEASE` files |
-| R34 | The three ChapelCore certificates (test, api.test, api) expire 2027-01-14 and renew around 2026-12-15/16, during this iteration; a release without the `.well-known` links would break renewal | `prepare` makes the links (tested); `verify` fetches a check file through each document root; after mid-December, `acme.sh --list` shows the new dates ([hosting.md §7](../runbooks/hosting.md)) |
+| R34 | The three ChapelCore certificates (test, api.test, api) expire 2027-01-14 and renew around 2026-12-15/16, during this iteration; a release without the `.well-known` links would break renewal | `prepare` makes the links (tested); `verify` fetches a check file through each document root; after mid-December, `acme.sh --list` shows the new dates ([hosting.md §7](../runbooks/hosting.md)). ✅ Renewed 2026-12-15/16 |
 | R35 | `REMOTE_ADDR` might be the proxy's (everyone sharing one rate-limit count), or a forged header might be believed (the limit could be bypassed) | ✅ **Spike passed 2026-12-04**, with a forged `X-Forwarded-For`: `REMOTE_ADDR` is the real caller and the proxy replaces the header, so `CHAPELCORE_TRUSTED_PROXIES` stays empty (not tested: forged `X-Real-IP` or `Forwarded`, which Laravel ignores while no proxy is trusted) |
 | R36 | An admin opened on `www.libbynaz.org` is another CORS origin | **Spike 2026-12-04:** `www` answers 200 with no redirect, so production's `CHAPELCORE_CORS_ORIGINS` lists both `https://libbynaz.org` and `https://www.libbynaz.org`, with no redirect (F2). `verify` asks only from the apex, so 1.10 checks a preflight from `www` by hand |
 | R37 | The production path (admin only, the old-site check, Approve) first runs at the 0.1.0 release | Its differences are covered by the script tests. The production path runs by hand first (F1), then in the workflow, with the hand-deployed release as the rollback target; the workflow's first run is also the first use of the production secrets, and a failure before the switch leaves the old release serving. The run is watched, and rolls back like test |
@@ -1489,14 +1496,14 @@ the keys apart, not the environments (E7, [hosting.md §2](../runbooks/hosting.m
 | R44 | A deploy canceled or timed out between `switch` and `poll` leaves a broken release live | The rollback step runs on failure **or** cancel once the switch was started, with the old target read beforehand; timeouts sized for both polls; tested by a cancel in checkpoint 6. ✅ **Shown 2026-12-07 on test:** a release without `api/public/index.php` passed the archive check, `prepare` and `switch`, answered 404 for the whole 3-minute poll, and the rollback put the previous release back (`/health` kept its release id); a rebuild on an empty commit (the same broken files), canceled during the poll, was rolled back the same way, and the lock was freed |
 | R45 | OPcache could keep serving an old compiled file when the new one has the same path, size and time | Real timestamps in the archive (no `--mtime`). ✅ **Read from the host 2026-12-04:** `validate_timestamps=1` and `revalidate_freq=2`, so a changed file is noticed within about 2 seconds; the lag after a switch is the 120 s realpath cache, which the poll already waits out. **Measured 2026-12-07:** in the first workflow deploy to test the poll saw the new release on its first try, 0.76 s after the switch, so the lag did not show, nor did it in a later successful deploy (poll on its first try); the poll keeps its 3-minute wait |
 | R46 | The doctor's certificate check can't reach the host's own names and reports `down`, blocking every deploy | ✅ **Spike passed 2026-12-04:** PHP on the host opens and verifies TLS to all four ChapelCore and site names |
-| R47 | Under cron, `php` is the `cgi-fcgi` build, not the command-line build, so the heartbeat line could fail or print HTTP headers | **Found in the spike 2026-12-04:** the cron line names `/usr/local/bin/php` by its full path, and the deploy script and doctor run from SSH, where an interactive shell's `php` is the right build (the first workflow deploy confirms it for a non-interactive `ssh host command`). That `/usr/local/bin/php` itself runs under cron is confirmed when test's first heartbeat arrives |
+| R47 | Under cron, `php` is the `cgi-fcgi` build, not the command-line build, so the heartbeat line could fail or print HTTP headers | **Found in the spike 2026-12-04:** the cron line names `/usr/local/bin/php` by its full path, and the deploy script and doctor run from SSH, where an interactive shell's `php` is the right build (the first workflow deploy confirms it for a non-interactive `ssh host command`). That `/usr/local/bin/php` itself runs under cron was confirmed by the first heartbeats on test (2026-12-07) and production (2026-12-09) |
 | R48 | The host's MariaDB creates tables as MyISAM unless told otherwise, and MyISAM's 1,000-byte key limit rejects the cache table's `varchar(255)` primary key in utf8mb4 (migration error 1071) | ✅ **Found by the first hand deploy 2026-12-07** (`@@default_storage_engine` is `MyISAM` on MariaDB 11.4.13). `config/database.php` fixes the engine to `InnoDB`; `MigrationTest` checks every table. A table the failed run left behind is dropped by hand |
 | R49 | The host's cPanel lets a cron job run at most every 5 minutes (it offers "Once Per Five Minutes" as the shortest and rejects `*` or `*/1` in the minute box), while the plan assumed every minute and the `scheduler` check accepted a heartbeat up to 5 minutes old, so it would flap to `degraded` before every beat | ✅ **Found when adding test's cron line 2026-12-07.** The cron line is `*/5`; the check and the doctor accept a heartbeat up to 10 minutes old (DOMAIN-MODEL §4, 0.5 note), so one late run is still `ok`; the scheduled tasks of release 0.4.0 can't be finer than 5 minutes on this host (PLAN.md) |
 | R50 | The first production migration fails or makes MyISAM tables | `prepare` stops before the switch and the placeholder keeps serving; you check the database first (§8.7 cp1) and read the output; InnoDB is forced by config (R48); [hosting.md §6](../runbooks/hosting.md) covers a leftover table |
 | R51 | The `staging` → `main` merge brings the old FastAPI tree's leftovers | A trial merge on 2026-12-08 had no conflicts and exactly `staging`'s tree, so the old `deploy-staging.yml` and `deploy-production.yml` disappear and the push to `main` runs only `deploy.yml`; cp2 checks the PR's merge tree the same way; CI is required |
 | R52 | A forgotten integration (Railway, Cloudflare) deploys on the `main` merge | Disconnected in October (PLAN.md Phase 0); cp2 checks the merge commit's checks and the repository's deployments |
 | R53 | A mistake while making the link damages the live old site | A backup first, `ln -sT` without `-f`, never `rm` in `public_html`, the listing compared, the old home page checked by `verify` and in the browser |
-| R54 | **Certificate renewals fall in the release window.** `api.libbynaz.org`, `test.`, `api.test.` and `libbynaz.org` renew around 2026-12-15/16. `acme.sh` writes its challenge to the webroot stored when the certificate was issued, the day before the folder rename, and that path may be the old name or run through `releases/placeholder`. A failed renewal is silent until the doctor warns. `libbynaz.org`'s renewal may also replace the Sectigo certificate the old site serves now | cp1 reads every stored `Le_Webroot` and fixes a wrong one before the deploy; `shared/.well-known` exists first and `verify` fetches through the API's document root; cp3 waits until `acme.sh --list` shows the new dates, and the old site's certificate is checked with `openssl s_client` |
+| R54 | **Certificate renewals fall in the release window.** `api.libbynaz.org`, `test.`, `api.test.` and `libbynaz.org` renew around 2026-12-15/16. `acme.sh` writes its challenge to the webroot stored when the certificate was issued, the day before the folder rename, and that path may be the old name or run through `releases/placeholder`. A failed renewal is silent until the doctor warns. `libbynaz.org`'s renewal may also replace the Sectigo certificate the old site serves now | cp1 reads every stored `Le_Webroot` and fixes a wrong one before the deploy; `shared/.well-known` exists first and `verify` fetches through the API's document root; cp3 waits until `acme.sh --list` shows the new dates, and the old site's certificate is checked with `openssl s_client`. **2026-12-23:** the three ChapelCore names have new certificates; `acme.sh` renewed the certificate for `libbynaz.org` and `www` too, but they still present Sectigo |
 | R55 | The admin's `noindex` header file is read through a link in `public_html` for the first time | Checked with `curl -sI` in cp1; if the header is missing nothing breaks, and it gets a `fix/` PR |
 | R56 | Something merges into `dev` during the freeze, or `audit` turns red | The freeze and its security-fix exception (F7, §8.7), with the test UI check repeated |
 | R57 | Secrets or the cPanel user name reach the chat or the public repository during cp1 | The steps file marks which output never leaves the server; `.env` is made at mode 600 and filled with an editor, not a heredoc; `review/` is in `.git/info/exclude` |
@@ -1531,7 +1538,7 @@ All checked at the 0.1.0 release:
 
 - [x] All CI jobs green and required in all three rulesets (the 9 jobs, checked 2026-12-11)
 - [x] `staging` merge deploys test automatically; `https://api.test.libbynaz.org/health` → 200, version 0.1.0
-      (first on 2026-12-08, run 48067938619; last before the release run 48695472734, 2026-12-11)
+      (first on 2026-12-08, run 48067938619; again on 2026-12-11, run 48695472734)
 - [x] `main` merge waits for Approve, then deploys; `https://api.libbynaz.org/health` → 200, version 0.1.0
       (PR #145, run 48717662844, 2026-12-11)
 - [x] `https://libbynaz.org/admin` shows the status page; the old site's home page is unchanged (2026-12-11)

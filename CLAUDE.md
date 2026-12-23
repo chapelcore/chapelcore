@@ -19,7 +19,7 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (YYYY-MM-DD):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
+**State of the repo (2026-12-23):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
 the contract (`libs/shared/contract`, with its suite), the PHP core (`libs/php/native/core`), the
 Laravel API (`apps/api/laravel`), the TypeScript core (`libs/ts/native/core`), the admin and site
 placeholders (`apps/admin/nuxt`, `apps/web/nuxt`), end-to-end tests (`e2e/`) and the deploy

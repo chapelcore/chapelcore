@@ -11,7 +11,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ## [Unreleased]
 
-## [0.1.0] — YYYY-MM-DD
+## [0.1.0] — 2026-12-23
 
 The first release of ChapelCore as Nuxt + Laravel (Phase 1, Foundation): an API that reports its
 health, an admin status page that reads it, and a pipeline that tests, deploys and rolls back. Test
@@ -259,7 +259,7 @@ admin at `https://libbynaz.org/admin`, while the old site at `https://libbynaz.o
   names, public-health vs doctor rule, `ClientErrorReport`
 - PLAN: D14 (the doctor's details are never public) and D18 (Let's Encrypt certificates
   renewed by `acme.sh`)
-- **Project restart (2026-10-09):** ChurchOS was re-planned as
+- **Project restart (2026-10-07):** ChurchOS was re-planned as
   Nuxt + Laravel with plain-language core libraries, a module system, and
   test → production releases. The FastAPI + Supabase build is preserved at tag
   `archive/fastapi-0.x`. `PLAN.md` and `CLAUDE.md` rewritten;
@@ -352,7 +352,8 @@ admin at `https://libbynaz.org/admin`, while the old site at `https://libbynaz.o
 
 The FastAPI + Supabase build that came before the restart. Its code is in the git tag
 `archive/fastapi-0.x`; the changes after 0.4.0 to `requirements.txt` and the `.env.example` files
-were made later and are only in `dev`'s history (commit `9a9d646`). None of it is in 0.1.0 or later.
+were made later and are only in `dev`'s history (commit `9a9d646`), and the `CLAUDE.md` sections listed below are in the tag
+`archive/branch/docs/claude-md-consolidation`. None of it is in 0.1.0 or later.
 
 ### FastAPI, after 0.4.0 (not versioned)
 
