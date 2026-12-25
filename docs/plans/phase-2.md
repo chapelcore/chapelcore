@@ -388,15 +388,15 @@ which is intended (one choice for the church's own screens).
 
 | Font | Used by | Upstream files | Size (upstream WOFF2 unless noted) | License, Reserved Font Name |
 |---|---|---|---|---|
-| Cinzel (variable, wght) | Libby: display | `NDISCOVER/Cinzel`, pinned commit | 125 KB **TTF** (no WOFF2 published) | OFL 1.1, none |
+| Cinzel (variable, wght) | Libby: display | `NDISCOVER/Cinzel`, pinned commit | 125 KB **TTF** (no WOFF2 published) | OFL 1.1, RFN "Cinzel Decorative" (a separate font, not used) |
 | Lora (variable, roman + italic) | Libby: body, scripture | `cyrealtype/Lora-Cyrillic` v3.021 | 84 + 92 KB | OFL 1.1, RFN **"Lora"** |
-| DM Sans (variable opsz+wght, roman + italic) | Libby: UI and the admin | `googlefonts/dm-fonts`, pinned commit | about 110 + 115 KB | OFL 1.1, none |
-| Atkinson Hyperlegible Next (variable, roman) | Brand: the version badge | `googlefonts/atkinson-hyperlegible-next`, pinned commit | about 50 KB | OFL 1.1, none in that repository's OFL.txt (a copy elsewhere lists "ATKINSON" and "HYPERLEGIBLE"; treated as reserved to be safe) |
+| DM Sans (variable opsz+wght, roman + italic) | Libby: UI and the admin | `googlefonts/dm-fonts` (archived), pinned commit | 92 + 115 KB | OFL 1.1, none |
+| Atkinson Hyperlegible Next (variable, roman) | Brand: the version badge | `googlefonts/atkinson-hyperlegible-next` (archived), pinned commit | 48 KB | OFL 1.1, none in that repository's OFL.txt (a copy elsewhere lists "ATKINSON" and "HYPERLEGIBLE"; treated as reserved to be safe) |
 | Source Serif 4 | Brand: name and headings on ChapelCore's own screens | `adobe-fonts/source-serif` 4.005 | — (waits, see below) | OFL 1.1, RFN **"Source"** |
 
-Totals: the site loads up to about 530 KB the first time (Cinzel, Lora, DM Sans, each only when a
-page uses it), then from the browser's cache; the admin about 160–275 KB (DM Sans, Atkinson). The
-release archive grows by about 0.8 MB (both apps carry their fonts).
+Totals: the site loads up to about 510 KB the first time (Cinzel, Lora, DM Sans, each only when a
+page uses it), then from the browser's cache; the admin about 140–255 KB (DM Sans, Atkinson). The
+release archive grows by about 1 MB (both apps carry their fonts).
 
 **Decision: self-host, Google Fonts not used (G7).**
 - **Privacy:** Google Fonts gives every visitor's IP address to Google; self-hosted, the site
@@ -701,10 +701,10 @@ installed; pnpm refuses releases less than a day old (R25).
 ### Font files (not npm packages, but third-party files that need the same approval)
 | Files | Version | Used for | Why not built-in | Maintenance | License |
 |---|---|---|---|---|---|
-| Cinzel variable (TTF) | upstream at a pinned commit (no releases) | Libby display | System fonts have no Roman capitals of this kind; it is the original theme | Google Fonts project; stable since 2020 | OFL 1.1 |
+| Cinzel variable (TTF) | upstream at a pinned commit (no releases) | Libby display | System fonts have no Roman capitals of this kind; it is the original theme | Google Fonts project; stable since 2020 | OFL 1.1, RFN "Cinzel Decorative" |
 | Lora variable, roman + italic (WOFF2) | v3.021 (2025-10-22) | Libby body, scripture | Same | Cyreal; active | OFL 1.1, RFN "Lora" |
-| DM Sans variable, roman + italic (WOFF2) | upstream at a pinned commit | Libby UI, admin | Same | Google Fonts project | OFL 1.1 |
-| Atkinson Hyperlegible Next variable (WOFF2) | upstream at a pinned commit | Brand badge (D21) | Chosen for the brand for legibility | Braille Institute / Google Fonts | OFL 1.1 |
+| DM Sans variable, roman + italic (WOFF2) | upstream at a pinned commit | Libby UI, admin | Same | Google Fonts project; repository archived | OFL 1.1 |
+| Atkinson Hyperlegible Next variable (WOFF2) | upstream at a pinned commit | Brand badge (D21) | Chosen for the brand for legibility | Braille Institute / Google Fonts; repository archived | OFL 1.1 |
 
 ### Tools used outside the repository
 The favicon PNGs are rendered with the Playwright Chromium already approved (1.8); the ICO is

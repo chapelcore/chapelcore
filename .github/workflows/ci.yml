@@ -213,6 +213,8 @@ jobs:
         run: node scripts/check-contrast.mjs
       - name: No color outside the theme, and each token in a property that takes its role
         run: node scripts/check-colors.mjs
+      - name: Every font file matches its source, and every @font-face loads one
+        run: node scripts/check-fonts.mjs
 
   audit:
     name: audit
