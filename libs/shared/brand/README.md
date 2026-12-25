@@ -18,9 +18,9 @@ The symbol is a stone arch, the shape of a chapel doorway, held together by its 
 **"Steady software for small churches."** The keystone line, "Everything held together at the core.", is
 for an About page.
 
-**Status:** reference files. The apps don't use them yet: until Phase 2's contrast gate, the apps may use
-only system colors, and that check also scans `.svg` files
-([phase-1.md §6.5](../../../docs/plans/phase-1.md), E6). Phase 2 brings the favicons, the brand colors for
+**Status:** reference files. The apps don't use them yet: until iteration 2.5 of Phase 2, the apps may use
+only theme tokens and system colors, and the color check also scans `.svg` files
+([phase-2.md §6.2](../../../docs/plans/phase-2.md)). Phase 2 brings the favicons, the brand colors for
 the version badge and the fonts into the admin ([PLAN.md](../../../PLAN.md) Phase 2 and D21).
 
 ## The kits

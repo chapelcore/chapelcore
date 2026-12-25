@@ -6,8 +6,9 @@
 # How it connects: placeholder jobs print a warning and are replaced by the iteration
 # that brings their real tests (docs/plans/phase-1.md §8); `contract` also runs the contract
 # suite against the real API on both route layouts, and `e2e` runs the Playwright tests
-# against the real stack (§6.6). Until the Phase 2 contrast
-# gate, `contrast` runs the color check (phase-1.md §6.5 E6).
+# against the real stack (§6.6). `contrast` is the theme and contrast gate
+# (docs/plans/phase-2.md §6.2): generated files current, every color pair passes, and no color
+# outside the theme.
 name: CI
 
 on:
@@ -202,11 +203,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The check uses only Node's built-in modules and git, so no install is needed.
+      # The checks use only Node's built-in modules and git, so no install is needed.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: The apps use only the allowed system colors (until Phase 2's contrast gate)
+      - name: The generated theme files are current
+        run: node scripts/build-theme.mjs --check
+      - name: Every approved color pair meets its contrast minimum
+        run: node scripts/check-contrast.mjs
+      - name: No color outside the theme, and each token in a property that takes its role
         run: node scripts/check-colors.mjs
 
   audit:

@@ -191,9 +191,13 @@ may drop the underline.
 
 **More tokens the components need** (added in 2.2 with their pairs, so no component improvises):
 `topbar-bg` (= `surface-raised`), `nav-current-text` and `nav-current-marker` (current sidebar
-item: `text` with an `accent` bar), `ghost-hover-bg` (= `surface`), `placeholder` (= `text-muted`,
-held to 4.5:1 on `surface-raised`), `selection-bg` / `selection-text`. Disabled controls are exempt
-from contrast (WCAG 1.4.3) and are the only place `opacity` is allowed.
+item: `text` with a gold bar drawn as its start border; the bar shows which item is current, so it
+is a `ui` token, gold-600 / gold-400, 3.77 / 6.82 on `surface-raised`, where `accent` would be
+2.51:1), `ghost-hover-bg` (= `surface`), `placeholder` (= `text-muted`, held to 4.5:1 on
+`surface-raised`), `selection-bg` / `selection-text` (kootenai-200 with `text` in light mode, 8.21;
+kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pairs too, and
+`text` on `danger-bg` (the error notice's body text). Disabled controls are exempt from contrast
+(WCAG 1.4.3); `opacity` is allowed in them and in `@keyframes` (§6.2).
 
 ### 4.4 Other tokens (carried over from the original)
 
@@ -220,6 +224,7 @@ libs/shared/theme/                         @chapelcore/theme (CSS and data only,
     ├── tokens.json                        THE SOURCE: palette, semantic tokens (light, dark, role, on, use), fonts, scale
     ├── tokens.css                         generated: semantic tokens only, no palette variables
     ├── pairs.json                         generated: every approved pair with its ratio (for /design)
+    ├── swatches.css                       generated: one class per palette color (for /design only)
     ├── fonts.css                          @font-face for Cinzel, Lora, DM Sans
     └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark, artwork terms), favicons from the plain seal
 libs/shared/fonts/                         upstream font files, unmodified, one folder per family with its OFL.txt; SOURCES.md with checksums (G8)
@@ -231,7 +236,7 @@ apps/admin/nuxt/app/                       app.vue → <NuxtLayout><NuxtPage/>; 
 apps/web/nuxt/app/                         app.vue → <NuxtPage/>; pages/index.vue (coming soon, themed); pages/design.vue
 scripts/
 ├── lib/contrast.mjs                       contrastRatio() and the pair rules, used by the two scripts below
-├── build-theme.mjs                        tokens.json → tokens.css + pairs.json (and --check: fails when stale)
+├── build-theme.mjs                        tokens.json → tokens.css, pairs.json + swatches.css (and --check: fails when stale)
 ├── check-contrast.mjs                     the token-pair gate (new)
 ├── check-colors.mjs                       rewritten: role-aware, only semantic tokens outside the theme
 └── check-fonts.mjs                        every font file matches SOURCES.md
@@ -258,7 +263,8 @@ docs/libby-logo-v3.svg, docs/inkscape-logo-instructions.md   removed (2.3, when 
   inputs, selects and scroll bars follow the switch, not the operating system. **Palette steps are
   not emitted as variables**, so a component can't reach `forest-500` even by mistake (G5). It also
   writes `pairs.json` (each approved pair and its ratio), which `/design` displays, so the ratio is
-  computed in one place. The generated files are committed; `--check` fails when they're stale.
+  computed in one place. It writes `swatches.css` too (one class per palette color, for `/design`
+  only). The generated files are committed; `--check` fails when they're stale.
 - **`base.css`** and **`components.css`** use only `var(--theme-*)`. They are plain CSS, so a
   later Blade or other frontend can use the same classes (PLAN: "component CSS, any frontend").
   Class prefix `cc-`. `base.css` underlines links in running text and sets `scroll-padding-top`
@@ -272,7 +278,7 @@ docs/libby-logo-v3.svg, docs/inkscape-logo-instructions.md   removed (2.3, when 
 ### 6.2 The contrast gate (replaces 1.7's color check)
 
 The CI job keeps its name, **`contrast`**, so the rulesets don't change. It still needs no
-install (Node's built-ins only). Four steps:
+install (Node's built-in modules and git). Four steps (the fourth arrives in 2.3):
 
 1. **Generated files are current:** `build-theme.mjs --check`.
 2. **Every pair passes** (`check-contrast.mjs`): for each theme and for the brand kits, every
@@ -284,20 +290,55 @@ install (Node's built-ins only). Four steps:
    `text-muted` and `link` on `surface` and `surface-raised`, `on-primary` on `brand-primary`,
    `focus` and `border` on both surfaces).
 3. **No color outside the theme, and each token in its kind of property** (`check-colors.mjs`,
-   rewritten; G6): in `apps/*/nuxt`, `libs/ts/vue/ui` and `libs/shared/theme/css`:
-   - `color`, `fill`, `caret-color`, `text-decoration-color` take only **text**-role tokens;
-     `background`, `background-color` only **background**-role tokens; `border*`, `outline*`,
-     `box-shadow`, `stroke` only **ui** or **decorative** tokens. So `color: var(--theme-accent)`
-     (gold, 2.37:1) fails even though it is a token.
-   - `--chapelcore-*` tokens are allowed only in `VersionBadge.vue`.
-   - Hex, `rgb()`, named colors and any other custom property fail, and so do `opacity`,
-     `filter` and `mix-blend-mode` outside `:disabled` / `[aria-disabled="true"]` rules
-     (they change contrast where neither check can see it).
-   - The system colors of E6 stay allowed until 2.5 restyles the apps, then they go.
-   - Only `tokens.json`, the generated files, the brand kits and the logo SVGs may hold color
-     values (logos are exempt from contrast minimums, WCAG 1.4.3). The one generated exception is
-     `/design`'s swatch stylesheet, written by `build-theme.mjs` from `tokens.json`; its labels sit
-     beside the swatches, not on them.
+   rewritten; G6). It checks every `.vue`, `.html`, `.svg`, `.css`, `.ts`, `.js` and `.mjs` file
+   git tracks in `apps/*/nuxt`, `libs/ts/vue/ui` and `libs/shared/theme`, except each theme's
+   generated `tokens.css` and `swatches.css` and its `logo/` folder. Color values live in
+   `tokens.json`, the generated files, the brand kits and the logos (exempt from contrast
+   minimums, WCAG 1.4.3); in the checked files no color value may be written except the system
+   colors of E6. A token's role comes from `tokens.json`'s `color` group and its name from the
+   generated `tokens.css`. A token with different roles in two themes stops the check; a name
+   that not every theme declares isn't a token, so using it fails. The rules (a `var()` fallback
+   is checked too):
+   - **Which tokens a property takes** (a shorthand and its color longhands, so
+     `text-decoration-thickness` takes none). `color`, `caret-color`, `text-decoration`,
+     `text-emphasis`, `-webkit-text-fill-color` and `-webkit-text-stroke` take **text** tokens.
+     `background` and `background-color` take **background** tokens. `border` (and each side),
+     `column-rule`, `fill` and `stroke` take **text, ui or decorative** tokens; `outline` takes
+     **text or ui** tokens (a focus ring must reach 3:1, which a decorative token doesn't
+     promise); `accent-color` takes **ui** tokens; `box-shadow` takes **text, ui or decorative**
+     tokens and `--theme-shadow-*` tokens. `text-shadow` and every other property ending in
+     `color` take no token. So `color: var(--theme-accent)` (gold, 2.37:1) fails even though it
+     is a token.
+   - **Other tokens.** A font, size, space, radius or motion token fails in a property that holds
+     only a color (`color`, `border-color`, `fill`, …) and passes elsewhere, so
+     `box-shadow: 0 0 0 var(--theme-space-0-5) var(--theme-focus)` is fine. A custom property
+     that isn't a theme token fails in a property that takes a color, and no color or shadow
+     token may sit in any other property, a custom property included: components use tokens
+     directly, never through a local `--btn-bg`. A `--theme-` name that not every theme declares
+     fails in any property, which catches misspellings.
+   - **Declaring and brand tokens.** Declaring a `--theme-*` or `--chapelcore-*` property in a
+     checked file fails. `--chapelcore-*` names are allowed only in `VersionBadge.vue`, and
+     `cc-design-swatch-` classes and `swatches.css` only in `apps/web/nuxt/app/pages/design.vue`.
+   - **No raw colors.** Hex, `rgb()` and the other color functions, gradients, named colors and
+     colors computed in code fail, and so does `background: currentColor` (a text color behind
+     content has no approved pair). The system colors of E6 stay allowed until 2.5 restyles the
+     apps, then they go.
+   - **Opacity, filters and blending** change contrast where no check can see it. `opacity` is
+     allowed in `@keyframes` and in disabled rules; `fill-opacity`, `stroke-opacity`,
+     `stop-opacity`, `flood-opacity`, `filter`, `backdrop-filter`, `mix-blend-mode` and
+     `background-blend-mode` only in disabled rules, and a filter there may use only functions
+     that draw no color (`drop-shadow()` fails). A disabled rule is one where every selector in
+     its list names `:disabled` or `[aria-disabled="true"]` (not inside `:not()`; a list inside
+     `:is()`, `:where()` or `:has()` must name it in every part); a rule nested in a disabled
+     rule counts, and so does `.field:has(:disabled)`. A `style` attribute and a style set from code (`:style`,
+     `el.style`, `setProperty()`, a `style:` key) have no selector, so they fail, and so do the
+     `opacity`, `filter` and `*-opacity` attributes on an element (a component's prop of that
+     name passes). Fades are therefore written as `@keyframes`. The values that change nothing
+     (`opacity` and the other `*-opacity` properties set to `1`, `filter` and `backdrop-filter` set to
+     `none`, `mix-blend-mode` and `background-blend-mode` set to `normal`) pass in any CSS text, so a
+     reset such as `::placeholder { opacity: 1 }` is fine. Any other value fails, including `0.99`,
+     `1.0`, `var(--x)` and `none blur(2px)`. A neutral value set as a JavaScript value or an
+     `opacity="1"` attribute still fails.
    The existing tests carry over.
 4. **Fonts match their sources** (`check-fonts.mjs`, §6.4).
 
@@ -309,6 +350,14 @@ The math (`scripts/lib/contrast.mjs`) is small and fully specified by WCAG, so n
 approved for. The e2e accessibility checks (§6.7) cover that: axe computes the contrast of the
 real, rendered text in both modes, and its "can't tell" results for color contrast fail too
 unless the test names them with a reason.
+
+It also can't see a decorative token used as an input's border (the property can't tell a card
+from an input), colors behind computed keys (`{ [key]: 'red' }`), CSS escapes, images and the
+browser frame's `theme-color`, files the check doesn't read (`.scss`, `.tsx`, `.cjs`), a
+`@keyframes` animation that ends dimmed and stays there
+(`animation-fill-mode: forwards`), or a style object built apart from the element
+(`const styles = computed(() => ({ opacity: … }))` used as `:style="styles"`). Review and the
+visual checks (§6.7) cover those.
 
 ### 6.3 `libs/ts/vue/ui` (`@chapelcore/vue-ui`)
 
@@ -531,7 +580,7 @@ from a system fallback.
 |---|---|---|
 | Theme build | `scripts/build-theme.test.mjs` | tokens.json → CSS and `pairs.json`; stale files fail; palette steps never emitted; `color-scheme` in each override; bad references and missing roles refused |
 | Contrast gate | `scripts/check-contrast.test.mjs` | `contrastRatio()` against known values; every rule in 6.2 step 2 (each failure kind has a fixture); the real `libby/tokens.json` and the three brand kits pass |
-| Color lint | `scripts/check-colors.test.mjs` | The existing cases, updated; role per property (`color: var(--theme-accent)` fails, `border-color: var(--theme-accent)` passes); `--chapelcore-*` outside the badge fails; `opacity` outside disabled rules fails; logo SVGs under the theme and the swatch sheet are exempt; an SVG in an app still fails |
+| Color lint | `scripts/check-colors.test.mjs` | The existing cases, updated; `accepts()` and `tokenProblem()` for every kind of property and token; every way a style gets in (`<style>`, `style` and `:style`, `v-bind`, SVG attributes, scripts); role per property (`color: var(--theme-accent)` fails, `border-color: var(--theme-accent)` passes); a misspelled or unshared `--theme-` name fails; `--chapelcore-*` outside the badge and swatch classes outside `/design` fail; `opacity`, filters and blending outside `@keyframes` and disabled rules fail; which files are checked (`isChecked()`: logos and generated theme files are exempt, an SVG in an app is not); the real Libby theme |
 | Fonts | `scripts/check-fonts.test.mjs` | Every file in `SOURCES.md` exists with its SHA-256; every family folder has `OFL.txt`; every `@font-face` points at a listed file |
 | Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a site without `design/index.html` |
 | Components | `libs/ts/vue/ui/test/` | §6.3's table; `useColorScheme()` with a stubbed `localStorage` and `matchMedia`, and without `window` |
@@ -696,7 +745,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 
 | Job | Change |
 |---|---|
-| `contrast` | Four steps (6.2) instead of `check-colors`; still no install |
+| `contrast` | Three steps in 2.2, four from 2.3 (6.2), instead of `check-colors` alone; still no install |
 | `test-js` | Includes `@chapelcore/vue-ui` (lint, type check, test) through Turborepo |
 | `lint`, `static-analysis` | Unchanged |
 | `e2e` | Accessibility and visual specs; one site built with the logo setting |

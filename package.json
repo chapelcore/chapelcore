@@ -13,6 +13,8 @@
     "test": "turbo run test",
     "check:pins": "node scripts/check-pins.mjs",
     "check:colors": "node scripts/check-colors.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "theme:build": "node scripts/build-theme.mjs",
     "e2e": "pnpm --filter @chapelcore/e2e e2e",
     "contract:suite": "pnpm --filter @chapelcore/e2e contract",
     "deploy:build": "node scripts/deploy/build-release.mjs",

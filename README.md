@@ -20,7 +20,7 @@ inexpensive shared hosting. It is being built as a statically generated public s
 ## Status
 
 Early development (0.1.0): Phase 1 (foundation: tooling, CI/CD, hosting) is done. The API and an admin
-status page run in production; the new public site isn't built yet. Phase 2 (design system) is next.
+status page run in production; the new public site isn't built yet. Phase 2 (design system) is under way.
 [PLAN.md](PLAN.md) has the roadmap and where each phase stands.
 
 ## Read more
