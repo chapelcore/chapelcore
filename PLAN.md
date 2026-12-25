@@ -348,8 +348,10 @@ this section is the summary. Each iteration gets its own branch
   unmodified files, with their SIL Open Font License text. Source Serif 4 (Reserved Font Name
   "Source") waits until a screen sets text in it.
 - **Project brand in the admin** (D21): the graphite favicons and app icons, and the brand
-  tokens for the version badge, from `libs/shared/brand/graphite/`. They wait for this phase
-  because 1.7's color check (E6) allows only system colors and also scans `.svg` files.
+  tokens for the version badge, from `libs/shared/brand/graphite/`. They waited for this phase
+  because 1.7's color check (E6) allowed only system colors and also scanned `.svg` files; they
+  arrive with the restyled apps in iteration 2.5. The check allows `--chapelcore-*` tokens only
+  in `VersionBadge.vue`.
 - **Libby church logo** (final 2026-11-23; kept outside the repository in
   `docs/proposals/branding/libby-church/` until this phase): all 12 files into
   `libs/shared/theme/libby/logo/`, with a notice that the official Church of the Nazarene logo

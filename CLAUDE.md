@@ -19,7 +19,7 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (2026-12-23):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
+**State of the repo (2026-12-24):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
 the contract (`libs/shared/contract`, with its suite), the PHP core (`libs/php/native/core`), the
 Laravel API (`apps/api/laravel`), the TypeScript core (`libs/ts/native/core`), the admin and site
 placeholders (`apps/admin/nuxt`, `apps/web/nuxt`), end-to-end tests (`e2e/`) and the deploy
@@ -27,7 +27,9 @@ pipeline (`scripts/deploy/`, `.github/workflows/deploy.yml`). Its plan is
 [docs/plans/phase-1.md](docs/plans/phase-1.md). The workflow deploys test from `staging` and
 production from `main` (after the owner's Approve); production serves the API and the admin, and
 the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/runbooks/release.md),
-[docs/runbooks/hosting.md](docs/runbooks/hosting.md)). **Phase 2** (design system → 0.2.0) is next.
+[docs/runbooks/hosting.md](docs/runbooks/hosting.md)). **Phase 2** (design system → 0.2.0) is under way
+([docs/plans/phase-2.md](docs/plans/phase-2.md)): iteration 2.2 (Libby's theme in `libs/shared/theme` and the
+contrast gate) is done.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.

@@ -39,6 +39,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui` (once it exists)
   and the theme's hand-written files. The `contrast` job now runs three steps:
   `build-theme.mjs --check`, `check-contrast.mjs` and `check-colors.mjs`
+- Laravel API: `laravel/framework` 13.46.0 → 13.48.0, with minor and patch updates of other packages Laravel
+  depends on, in `composer.lock`
+- Admin and site: Vue 3.5.46 → 3.5.47
 
 ## [0.1.0] — 2026-12-23
 

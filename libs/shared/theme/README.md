@@ -110,6 +110,15 @@ These also fail:
   `mix-blend-mode: normal` and `background-blend-mode: normal`) pass in any CSS text, including a
   `style` attribute, but not when set as a JavaScript value or in an `opacity="1"` attribute.
 
+## Changing or adding a theme
+
+To approve a new pair, add the background to the token's `on` list in `tokens.json` and run
+`pnpm theme:build`. To make a theme for another church, copy `libby/` to a new folder, change its
+`tokens.json`, run `pnpm theme:build` and add the generated files to `exports` in `package.json`.
+The build writes nothing until every theme passes, and lists every problem, such as each pair below
+its minimum. Keep the same token names and roles: `pnpm check:colors` accepts a name only when every
+theme declares it, and stops when a token has different roles in two themes.
+
 ## What `tokens.json` holds
 
 | Key | What it is |

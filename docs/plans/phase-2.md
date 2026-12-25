@@ -224,6 +224,7 @@ libs/shared/theme/                         @chapelcore/theme (CSS and data only,
     ├── tokens.json                        THE SOURCE: palette, semantic tokens (light, dark, role, on, use), fonts, scale
     ├── tokens.css                         generated: semantic tokens only, no palette variables
     ├── pairs.json                         generated: every approved pair with its ratio (for /design)
+    ├── swatches.css                       generated: one class per palette color (for /design only)
     ├── fonts.css                          @font-face for Cinzel, Lora, DM Sans
     └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark, artwork terms), favicons from the plain seal
 libs/shared/fonts/                         upstream font files, unmodified, one folder per family with its OFL.txt; SOURCES.md with checksums (G8)
@@ -262,7 +263,8 @@ docs/libby-logo-v3.svg, docs/inkscape-logo-instructions.md   removed (2.3, when 
   inputs, selects and scroll bars follow the switch, not the operating system. **Palette steps are
   not emitted as variables**, so a component can't reach `forest-500` even by mistake (G5). It also
   writes `pairs.json` (each approved pair and its ratio), which `/design` displays, so the ratio is
-  computed in one place. The generated files are committed; `--check` fails when they're stale.
+  computed in one place. It writes `swatches.css` too (one class per palette color, for `/design`
+  only). The generated files are committed; `--check` fails when they're stale.
 - **`base.css`** and **`components.css`** use only `var(--theme-*)`. They are plain CSS, so a
   later Blade or other frontend can use the same classes (PLAN: "component CSS, any frontend").
   Class prefix `cc-`. `base.css` underlines links in running text and sets `scroll-padding-top`
