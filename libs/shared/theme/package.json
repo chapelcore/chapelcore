@@ -6,6 +6,7 @@
     "./libby/tokens.css": "./libby/tokens.css",
     "./libby/pairs.json": "./libby/pairs.json",
     "./libby/swatches.css": "./libby/swatches.css",
-    "./libby/fonts.css": "./libby/fonts.css"
+    "./libby/fonts.css": "./libby/fonts.css",
+    "./libby/logo/*": "./libby/logo/*"
   }
 }

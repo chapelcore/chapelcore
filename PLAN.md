@@ -354,13 +354,14 @@ this section is the summary. Each iteration gets its own branch
   in `VersionBadge.vue`.
 - **Libby church logo** (final 2026-11-23; kept outside the repository in
   `docs/proposals/branding/libby-church/` until this phase): all 12 files into
-  `libs/shared/theme/libby/logo/`, with a notice that the official Church of the Nazarene logo
-  in the seal is the denomination's registered trademark, used under its style guide and
-  excluded from the project license, and that the seal's other artwork isn't covered by it
-  either; favicons and app icons from the plain seal; an empty `alt` where the church's name is
-  right beside the seal, `alt="Libby Church of the Nazarene"` elsewhere. It appears only in builds that set
-  `CHAPELCORE_SITE_LOGO=libby`, together with the church's name. It supersedes
-  `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, which are removed then.
+  `libs/shared/theme/libby/logo/`, with a notice that the official Church of the Nazarene logo in
+  the seal is the denomination's registered trademark, used under its style guide and excluded
+  from the project license, and that the seal's other artwork isn't covered by it either; tab
+  icons from the plain seal (simplified) and home-screen icons from the full seal; an empty `alt`
+  where the church's name is right beside the seal, `alt="Libby Church of the Nazarene"`
+  elsewhere. It appears only in builds that set `CHAPELCORE_SITE_LOGO=libby`, together with the
+  church's name. It supersedes `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`,
+  which are removed then.
 - `/design` reference page (noindex), on test only until the Phase 4 cutover; admin shell
   layout (sidebar, top bar, version badge, a System / Light / Dark switch)
 
