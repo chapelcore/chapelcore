@@ -25,6 +25,19 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `tokens.css` (light colors in `:root`, dark colors by system setting or `data-theme`, and every other value),
   `pairs.json` and `swatches.css` from its `tokens.json`; `--check` changes nothing and fails when a file is
   missing or out of date or a theme breaks a rule. Nothing is written when any theme breaks a rule
+- **Self-hosted fonts** (`libs/shared/fonts`, iteration 2.3): Cinzel 2.000, Lora 3.021, DM Sans 4.004 and
+  Atkinson Hyperlegible Next 2.001, the projects' own files, unmodified, each family with its SIL Open
+  Font License 1.1 text; `SOURCES.md` lists every file's source and SHA-256, and `.gitattributes` keeps
+  them byte for byte. `@chapelcore/theme/libby/fonts.css` declares Cinzel, Lora and DM Sans
+- **Font check** (`scripts/check-fonts.mjs`, `pnpm check:fonts`, iteration 2.3): fails when a font file is
+  not listed, is missing or differs from its checksum, a family has no `OFL.txt`, an `@font-face` under
+  `apps/` or `libs/` loads anything but a listed font, or any code there names Google Fonts' servers
+- **Libby's logos** (`libs/shared/theme/libby/logo`, iteration 2.3): the seal, the plain seal and the mark
+  as SVG, each in color, color for dark backgrounds, gray and white, with `NOTICE.md` (the Church of the
+  Nazarene's trademarks and the artwork's terms); exported as `@chapelcore/theme/libby/logo/*`
+- **Libby's icons** (`logo/icons/`, iteration 2.3): `favicon.svg` and `favicon.ico` from the simplified
+  plain seal, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from the full seal, and
+  `site.webmanifest`
 
 ### Changed
 - **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the
@@ -37,11 +50,15 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `--theme-*` properties, `opacity` outside `@keyframes` and disabled rules, and filters, blending and the
   other `*-opacity` properties outside disabled rules, except for the values that change nothing
   (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui` (once it exists)
-  and the theme's hand-written files. The `contrast` job now runs three steps:
-  `build-theme.mjs --check`, `check-contrast.mjs` and `check-colors.mjs`
+  and the theme's hand-written files. The `contrast` job now runs four steps:
+  `build-theme.mjs --check`, `check-contrast.mjs`, `check-colors.mjs` and `check-fonts.mjs` (from 2.3)
 - Laravel API: `laravel/framework` 13.46.0 → 13.48.0, with minor and patch updates of other packages Laravel
   depends on, in `composer.lock`
 - Admin and site: Vue 3.5.46 → 3.5.47
+
+### Removed
+- `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, replaced by the logos in
+  `libs/shared/theme/libby/logo/`
 
 ## [0.1.0] — 2026-12-23
 

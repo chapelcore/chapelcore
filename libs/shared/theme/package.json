@@ -1,7 +1,7 @@
 {
   "name": "@chapelcore/theme",
   "private": true,
-  "description": "ChapelCore church themes: one folder per theme (libby/), whose tokens.json is the only place that theme's colors are written. Data and CSS only, with no dependencies. See README.md.",
+  "description": "ChapelCore church themes: one folder per theme (libby/), whose tokens.json is the only place that theme's colors are written, apart from its logo files. Data and CSS only, with no dependencies. See README.md.",
   "exports": {
     "./libby/tokens.css": "./libby/tokens.css",
     "./libby/pairs.json": "./libby/pairs.json",

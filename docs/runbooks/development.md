@@ -588,8 +588,8 @@ pnpm --filter @chapelcore/web test
 ```
 
 It should end with 39 passing tests. ESLint and the type check run for every package
-with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Three checks guard the theme
-and its use, and the `contrast` CI job runs them. The first must report that every generated
+with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Four checks guard the theme,
+its use and the fonts, and the `contrast` CI job runs them. The first must report that every generated
 theme file is up to date:
 
 ```bash
@@ -607,6 +607,12 @@ system colors until iteration 2.5 of Phase 2, [phase-2.md §9](../plans/phase-2.
 
 ```bash
 pnpm check:colors
+```
+
+The fourth must report that every font file matches `libs/shared/fonts/SOURCES.md`:
+
+```bash
+pnpm check:fonts
 ```
 
 ### 8.6 Build the static files

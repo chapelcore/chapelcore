@@ -278,7 +278,7 @@ docs/libby-logo-v3.svg, docs/inkscape-logo-instructions.md   removed (2.3, when 
 ### 6.2 The contrast gate (replaces 1.7's color check)
 
 The CI job keeps its name, **`contrast`**, so the rulesets don't change. It still needs no
-install (Node's built-in modules and git). Four steps (the fourth arrives in 2.3):
+install (Node's built-in modules and git). Four steps:
 
 1. **Generated files are current:** `build-theme.mjs --check`.
 2. **Every pair passes** (`check-contrast.mjs`): for each theme and for the brand kits, every
@@ -446,7 +446,9 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   (`--chapelcore-surface`, border, `text-muted`), so its text is checked against the brand's
   surface, not Libby's top bar. The graphite symbol (light and dark files, `alt=""` beside the
   words) and "ChapelCore 0.2.0" in Atkinson Hyperlegible Next. The version comes from
-  `version.json`, as now. It is the only place the admin uses brand colors (G10).
+  `version.json`, as now. It is the only place the admin uses brand colors (G10). Atkinson's
+  `@font-face` is declared in `VersionBadge.vue`, loading the file in `libs/shared/fonts/` (decided
+  2026-12-26).
 - **The status page** keeps every behavior and every text of 1.7 (the e2e tests prove it); only
   its look changes: a `CcCard` per section, `CcBadge`-style status words (still with ✓ / ! / ✕
   and never color alone), `CcButton` for "Check again" and "Test error reporting", and the error
@@ -486,6 +488,14 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   `CHAPELCORE_SITE_LOGO=libby`; without it the site has no favicon of its own.
 - **Production:** the web is still not deployed to production (1.9 `deploy_web=false`), so
   `/design` exists on test only (G11); production gets the site with the Phase 4 cutover.
+
+**Files in a build (2.5):**
+- `libs/shared/fonts/` isn't a package, so Turborepo doesn't hash it: unless the `build` task lists it
+  in `inputs`, a cached build keeps the old fonts.
+- A build copies only the font files a stylesheet names, so a built site has no `OFL.txt`; 2.5 decides
+  how the license texts ship.
+- From `libs/shared/theme/libby/logo/`, the icons are copied from `icons/` only. `apple-touch-icon.png`
+  gets its own `<link>`, and no icon is declared `maskable` in the manifest.
 
 **Both:** `color-scheme: light dark` in the head; the stored choice applied before the first paint
 in the admin; the prerendered public pages follow the system only, and `/design`'s switch applies
@@ -779,7 +789,8 @@ CLAUDE.md step 11: docs describe what the code does, so each change lands with i
 2. **2.2:** CLAUDE.md step 8 (the contrast gate replaces the system-color rule), "Design system"
    (`libs/shared/theme/libby/tokens.json` becomes the authority instead of the archive path), the
    commands table (only commands that have been run); the theme README.
-3. **2.3:** brand README "Status" and "Open items" (fonts); the old logo docs removed.
+3. **2.3:** brand README "Status" and "Open items" (fonts); the old logo docs removed; the theme
+   README (fonts, logo, notice), CLAUDE.md, `development.md`, README.md, PLAN.md and the CHANGELOG.
 4. **2.4–2.6:** `docs/runbooks/development.md` (the components package, the visual baselines);
    CLAUDE.md state and stack lines.
 
