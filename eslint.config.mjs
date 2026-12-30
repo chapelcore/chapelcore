@@ -4,9 +4,9 @@
 // strict, type-aware rules.
 // How it connects: each package's `lint` script runs `eslint .` in its own folder; ESLint
 // finds this file by looking upward. Type-aware rules read each file's nearest
-// tsconfig.json. CI runs it through `pnpm lint` (job: lint). The two Nuxt apps have their own
-// eslint.config.mjs, which ESLint 10 uses instead of this one in their folders (phase-1.md
-// §6.5 E7).
+// tsconfig.json. CI runs it through `pnpm lint` (job: lint). The two Nuxt apps and the component
+// library have their own eslint.config.mjs, which ESLint 10 uses instead of this one in their
+// folders (phase-1.md §6.5 E7); the library's builds on this one.
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';

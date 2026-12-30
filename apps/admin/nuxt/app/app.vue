@@ -4,11 +4,12 @@
   hidden from screen readers), the admin's and the API's versions, and the API address it
   uses. It asks once when it opens and again only when someone clicks "Check again".
   How it connects: the wording comes from healthView() (app/utils/health-view.ts), the call
-  from useApiClient(). Below it, the error notice (noticeText() of useErrorNotice(), set by
-  the error-reporting plugin) and a button that throws a test error, to prove reporting
-  works end to end. Tested by test/nuxt/app.test.ts.
+  from useApiClient(). Its <main> is the component library's CcContainer. Below the status,
+  the error notice (noticeText() of useErrorNotice(), set by the error-reporting plugin) and a
+  button that throws a test error, to prove reporting works end to end. Tested by test/nuxt/app.test.ts.
 -->
 <script setup lang="ts">
+import CcContainer from '@chapelcore/vue-ui/components/CcContainer.vue';
 import type { HealthView } from '~/utils/health-view';
 
 // window exists because the admin runs only in the browser (`ssr: false` in nuxt.config.ts).
@@ -44,7 +45,7 @@ function throwTestError(): never {
 </script>
 
 <template>
-  <main>
+  <CcContainer as="main">
     <h1>ChapelCore Admin</h1>
 
     <!-- The one live region: its text changes, it is never re-created, so each result is announced. -->
@@ -82,5 +83,5 @@ function throwTestError(): never {
          text changes (two errors with the same notice in a row are announced once). -->
     <p role="alert">{{ noticeText(notice) }}</p>
     <button type="button" @click="throwTestError">Test error reporting</button>
-  </main>
+  </CcContainer>
 </template>

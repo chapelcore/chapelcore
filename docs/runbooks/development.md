@@ -581,7 +581,7 @@ From your ChapelCore folder, after §8.1. Neither app's tests need the API or Ma
 pnpm --filter @chapelcore/admin test
 ```
 
-It should end with 106 passing tests.
+It should end with 107 passing tests.
 
 ```bash
 pnpm --filter @chapelcore/web test
