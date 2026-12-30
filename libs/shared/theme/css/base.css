@@ -1,0 +1,102 @@
+/*
+ * base.css — element defaults for a themed page: the page's colors and fonts, headings, links,
+ * the focus ring and selected text.
+ * Why: phase-2.md §6.1: every page starts from the same defaults, from semantic tokens only.
+ * How it connects: exported as @chapelcore/theme/css/base.css; load it with a theme's tokens.css
+ * and fonts.css (libby/). Element rules sit inside :where(), so they have no specificity and any
+ * class in components.css or an app overrides them.
+ */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+:where(html) {
+  /* Scrolling to a focused element stops below a top bar this high, so the bar never covers it. */
+  scroll-padding-top: var(--theme-space-16);
+}
+
+:where(body) {
+  margin: 0;
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-text-base);
+  line-height: var(--theme-text-base-line-height);
+}
+
+:where(h1, h2) {
+  font-family: var(--theme-font-display);
+  font-weight: 600;
+}
+
+:where(h3, h4, h5, h6) {
+  font-family: var(--theme-font-ui);
+  font-weight: 500;
+}
+
+:where(h1) {
+  font-size: var(--theme-text-4xl);
+  line-height: var(--theme-text-4xl-line-height);
+}
+
+:where(h2) {
+  font-size: var(--theme-text-3xl);
+  line-height: var(--theme-text-3xl-line-height);
+}
+
+:where(h3) {
+  font-size: var(--theme-text-xl);
+  line-height: var(--theme-text-xl-line-height);
+}
+
+:where(h4) {
+  font-size: var(--theme-text-lg);
+  line-height: var(--theme-text-lg-line-height);
+}
+
+:where(h5, h6) {
+  font-size: var(--theme-text-base);
+  line-height: var(--theme-text-base-line-height);
+}
+
+@media (min-width: 1024px) {
+  :where(h1) {
+    font-size: var(--theme-text-5xl);
+    line-height: var(--theme-text-5xl-line-height);
+  }
+
+  :where(h2) {
+    font-size: var(--theme-text-4xl);
+    line-height: var(--theme-text-4xl-line-height);
+  }
+
+  :where(h3) {
+    font-size: var(--theme-text-2xl);
+    line-height: var(--theme-text-2xl-line-height);
+  }
+}
+
+/* Underlined, because link and body text colors are too close to tell apart (WCAG 1.4.1). */
+:where(a) {
+  color: var(--theme-link);
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}
+
+:where(a:hover) {
+  color: var(--theme-link-hover);
+}
+
+/* Drawn outside the element, so the ring sits on the surface around it. */
+:where(:focus-visible) {
+  outline: 2px solid var(--theme-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--theme-selection-bg);
+  color: var(--theme-selection-text);
+}

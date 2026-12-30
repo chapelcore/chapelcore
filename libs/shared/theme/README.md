@@ -19,6 +19,8 @@ used only on ChapelCore's own screens.
 
 | Path | What it is |
 |---|---|
+| `css/base.css` | Element defaults for every theme: page colors and fonts, headings, underlined links, the focus ring, scroll padding and selected text |
+| `css/components.css` | The `cc-` classes (containers, sections, buttons, badges), for [`@chapelcore/vue-ui`](../../ts/vue/ui/) and any other frontend |
 | `libby/tokens.json` | Libby's theme as data. The only place its colors are written, apart from the logo files |
 | `libby/tokens.css` | Generated: every semantic color and every other value as a `--theme-*` custom property (below) |
 | `libby/pairs.json` | Generated: every approved pair with its role, minimum and light and dark contrast ratio |
@@ -27,7 +29,7 @@ used only on ChapelCore's own screens.
 | `libby/logo/` | Libby's seal and mark as SVG, and `NOTICE.md`, which says who may use them (below) |
 | `libby/logo/icons/` | The browser-tab and home-screen icons and `site.webmanifest` (below) |
 
-The package exports the three generated files, `fonts.css` and everything in `logo/`
+The package exports the two stylesheets in `css/`, the three generated files, `fonts.css` and everything in `logo/`
 (`@chapelcore/theme/libby/tokens.css`, `@chapelcore/theme/libby/logo/libby-naz-seal-color.svg`, and so
 on).
 

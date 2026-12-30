@@ -1,0 +1,155 @@
+/*
+ * components.css — the look of the cc- classes: containers, sections, buttons and badges.
+ * Why: phase-2.md §6.1: plain CSS over semantic tokens, so any frontend can use the same classes.
+ * How it connects: exported as @chapelcore/theme/css/components.css; load it after a theme's
+ * tokens.css and with base.css, which draws the focus ring. The components in
+ * @chapelcore/vue-ui (libs/ts/vue/ui) put these classes on their elements.
+ */
+
+/* ── Layout ── */
+
+/* The original's container: as wide as the window when narrow, then stepped up to 1400px. */
+.cc-container {
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--theme-space-4);
+}
+
+@media (min-width: 640px) {
+  .cc-container {
+    max-width: 640px;
+    padding-inline: var(--theme-space-6);
+  }
+}
+
+@media (min-width: 768px) {
+  .cc-container {
+    max-width: 768px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cc-container {
+    max-width: 1024px;
+    padding-inline: var(--theme-space-8);
+  }
+}
+
+@media (min-width: 1280px) {
+  .cc-container {
+    max-width: 1280px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .cc-container {
+    max-width: 1400px;
+  }
+}
+
+.cc-section {
+  padding-block: var(--theme-space-16);
+}
+
+@media (min-width: 768px) {
+  .cc-section {
+    padding-block: var(--theme-space-24);
+  }
+}
+
+/* ── Buttons ── */
+
+/* The transparent border gives every variant the same size, and shows in forced-colors mode. */
+.cc-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--theme-space-2);
+  margin: 0;
+  padding: var(--theme-space-2) var(--theme-space-5);
+  border: 1.5px solid transparent;
+  border-radius: var(--theme-radius-lg);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  font-weight: 500;
+  line-height: var(--theme-text-sm-line-height);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cc-button--primary {
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+}
+
+.cc-button--primary:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  background: var(--theme-primary-hover);
+}
+
+.cc-button--secondary {
+  border-color: var(--theme-secondary-text);
+  background: transparent;
+  color: var(--theme-secondary-text);
+}
+
+.cc-button--secondary:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  border-color: transparent;
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+}
+
+.cc-button--ghost {
+  background: transparent;
+  color: var(--theme-text);
+}
+
+/* Underlined, because the hover background is the page's own color. */
+.cc-button--ghost:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  background: var(--theme-ghost-hover-bg);
+  text-decoration: underline;
+}
+
+.cc-button:disabled,
+.cc-button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* `display` above would otherwise show an element that has the `hidden` attribute. */
+.cc-button[hidden],
+.cc-badge[hidden] {
+  display: none;
+}
+
+/* ── Badges ── */
+
+.cc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--theme-space-1);
+  padding: var(--theme-space-0-5) var(--theme-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-full);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-xs);
+  font-weight: 500;
+  line-height: var(--theme-text-xs-line-height);
+}
+
+.cc-badge--forest {
+  background: var(--theme-badge-forest-bg);
+  color: var(--theme-badge-forest-text);
+}
+
+.cc-badge--teal {
+  background: var(--theme-badge-teal-bg);
+  color: var(--theme-badge-teal-text);
+}
+
+.cc-badge--gold {
+  background: var(--theme-badge-gold-bg);
+  color: var(--theme-badge-gold-text);
+}
