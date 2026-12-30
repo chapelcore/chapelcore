@@ -1,6 +1,6 @@
 /*
- * components.css — the look of the cc- classes: containers, sections, buttons, badges, cards and
- * scripture.
+ * components.css — the look of the cc- classes: containers, sections, buttons, badges, cards,
+ * scripture and form fields.
  * Why: phase-2.md §6.1: plain CSS over semantic tokens, so any frontend can use the same classes.
  * How it connects: exported as @chapelcore/theme/css/components.css; load it after a theme's
  * tokens.css and with base.css, which draws the focus ring. The components in
@@ -251,4 +251,96 @@
 .cc-scripture__reference::before {
   content: '— ';
   content: '— ' / '';
+}
+
+/* ── Form fields ── */
+
+/* The focus ring is base.css's. A field sits on the page or a card, where its colors are approved. */
+.cc-field {
+  /* As in a card, a long word wraps: a field may sit on the page itself. */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.cc-field__label {
+  display: block;
+  margin-bottom: var(--theme-space-1-5);
+  color: var(--theme-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  font-weight: 500;
+  line-height: var(--theme-text-sm-line-height);
+}
+
+.cc-field__required {
+  color: var(--theme-text-muted);
+  font-weight: 400;
+}
+
+.cc-field__hint {
+  margin: 0 0 var(--theme-space-1-5);
+  color: var(--theme-text-muted);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  line-height: var(--theme-text-sm-line-height);
+}
+
+/* 1rem text: below that, iOS zooms the page when the field takes focus. */
+.cc-field__control {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0;
+  /* A browser may draw a select shorter than an input: this is the input's height. */
+  min-height: calc(var(--theme-text-base-line-height) + 2 * var(--theme-space-2) + 2px);
+  padding: var(--theme-space-2) var(--theme-space-4);
+  border: 1px solid var(--theme-border-control);
+  border-radius: var(--theme-radius-lg);
+  background: var(--theme-surface-raised);
+  color: var(--theme-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-base);
+  line-height: var(--theme-text-base-line-height);
+}
+
+.cc-field__control::placeholder {
+  color: var(--theme-placeholder);
+  opacity: 1;
+}
+
+textarea.cc-field__control {
+  resize: vertical;
+}
+
+/* Twice as thick, and drawn inside, so nothing moves when the error appears. */
+.cc-field__control[aria-invalid='true'] {
+  border-color: var(--theme-danger);
+  box-shadow: inset 0 0 0 1px var(--theme-danger);
+}
+
+/* Forced colors drop the shadow, so the border itself is thicker, with less padding to match. */
+@media (forced-colors: active) {
+  .cc-field__control[aria-invalid='true'] {
+    padding: calc(var(--theme-space-2) - 1px) calc(var(--theme-space-4) - 1px);
+    border-width: 2px;
+  }
+}
+
+.cc-field__control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cc-field__error {
+  margin: var(--theme-space-1-5) 0 0;
+  color: var(--theme-danger);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  font-weight: 500;
+  line-height: var(--theme-text-sm-line-height);
+}
+
+/* The paragraph stays for screen readers to watch; with no message it takes no room. */
+.cc-field__error:empty {
+  margin: 0;
 }

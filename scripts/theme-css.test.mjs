@@ -115,6 +115,13 @@ test('every color in the stylesheets sits on a background it is approved for', (
     [components, ['.cc-scripture']],
     // The reference has no background of its own: it sits on the scripture's.
     [components, ['.cc-scripture', '.cc-scripture__reference']],
+    [components, ['.cc-field__label']],
+    [components, ['.cc-field__required']],
+    [components, ['.cc-field__hint']],
+    [components, ['.cc-field__control']],
+    // The placeholder sits on the control's background.
+    [components, ['.cc-field__control', '.cc-field__control::placeholder']],
+    [components, ['.cc-field__error']],
   ];
   for (const [sheet, selectors] of states) {
     const style = styleOf(sheet, ...selectors);
@@ -160,6 +167,12 @@ test('every class of the components is styled', () => {
     'scripture',
     'scripture__quote',
     'scripture__reference',
+    'field',
+    'field__label',
+    'field__required',
+    'field__hint',
+    'field__control',
+    'field__error',
   ]) {
     assert.ok(styleOf(components, `.cc-${name}`).size > 0, `.cc-${name} has a rule`);
   }
@@ -265,6 +278,63 @@ test('what shows a card or scripture besides its background is there', () => {
   assert.equal(quote.get('font-style'), 'italic');
   // The line breaks of poetry.
   assert.equal(quote.get('white-space'), 'pre-line');
+});
+
+test('a form field can be seen, and shows its state besides by color', () => {
+  const { color } = JSON.parse(read('libby/tokens.json'));
+  const { components } = sheets();
+  const control = styleOf(components, '.cc-field__control');
+  assert.equal(control.get('border'), '1px solid var(--theme-border-control)');
+  assert.equal(control.get('background'), 'var(--theme-surface-raised)');
+  // The border and the error border need 3:1 against the control, the page and a card.
+  for (const name of ['border-control', 'danger']) {
+    for (const on of ['surface', 'surface-raised']) {
+      assert.ok(color[name].on.includes(on), `${name} on ${on} is approved`);
+    }
+  }
+  // In error: a thicker border, which moves nothing, besides the message's words.
+  const invalid = styleOf(components, ".cc-field__control[aria-invalid='true']");
+  assert.equal(invalid.get('border-color'), 'var(--theme-danger)');
+  assert.equal(invalid.get('box-shadow'), 'inset 0 0 0 1px var(--theme-danger)');
+  // Forced colors drop the shadow, so there the border is the thicker one, and the padding gives
+  // up the same pixel.
+  const forced =
+    /@media \(forced-colors: active\) \{\s+\.cc-field__control\[aria-invalid='true'\] \{([^}]*)\}/.exec(
+      read('css/components.css'),
+    )?.[1];
+  assert.match(forced ?? '', /border-width: 2px;/);
+  assert.match(
+    forced ?? '',
+    /padding: calc\(var\(--theme-space-2\) - 1px\) calc\(var\(--theme-space-4\) - 1px\);/,
+  );
+  // As tall as an input, so a select lines up with one.
+  assert.equal(
+    control.get('min-height'),
+    'calc(var(--theme-text-base-line-height) + 2 * var(--theme-space-2) + 2px)',
+  );
+  assert.equal(control.get('width'), '100%');
+  // A label that isn't a block drops its bottom margin.
+  assert.equal(styleOf(components, '.cc-field__label').get('display'), 'block');
+  const disabled = styleOf(components, '.cc-field__control:disabled');
+  assert.equal(disabled.get('opacity'), '0.5');
+  assert.equal(disabled.get('cursor'), 'not-allowed');
+  // Firefox fades placeholders, which would take them below their approved contrast.
+  assert.equal(styleOf(components, '.cc-field__control::placeholder').get('opacity'), '1');
+  // Below 1rem, iOS zooms the page when a field takes focus.
+  assert.equal(control.get('font-size'), 'var(--theme-text-base)');
+  // The error's paragraph is always there, so it takes no room while empty.
+  assert.equal(styleOf(components, '.cc-field__error:empty').get('margin'), '0');
+  // A hidden live region isn't announced, so nothing hides the message or its empty paragraph.
+  for (const selector of ['.cc-field__error', '.cc-field__error:empty']) {
+    const style = styleOf(components, selector);
+    for (const property of ['display', 'visibility']) assert.ok(!style.has(property), selector);
+  }
+  // `display` would show a field that has the `hidden` attribute.
+  const field = styleOf(components, '.cc-field');
+  assert.ok(!field.has('display'));
+  // A long word wraps on a narrow page.
+  assert.equal(field.get('overflow-wrap'), 'break-word');
+  assert.equal(field.get('min-width'), '0');
 });
 
 test('a link styled as a button, the focus ring and `hidden` keep working', () => {
