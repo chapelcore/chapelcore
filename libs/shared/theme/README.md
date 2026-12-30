@@ -20,7 +20,7 @@ used only on ChapelCore's own screens.
 | Path | What it is |
 |---|---|
 | `css/base.css` | Element defaults for every theme: page colors and fonts, headings, underlined links, the focus ring, scroll padding and selected text |
-| `css/components.css` | The `cc-` classes (containers, sections, buttons, badges, cards, scripture, form fields), for [`@chapelcore/vue-ui`](../../ts/vue/ui/) and any other frontend. Put nothing focusable in a card's header band (`.cc-card__header`) and nothing clickable inside `.cc-scripture`: the focus ring isn't approved on the first, and link and focus colors aren't approved on the second |
+| `css/components.css` | The `cc-` classes (containers, sections, buttons, badges, cards, scripture, form fields, the color-scheme switch), for [`@chapelcore/vue-ui`](../../ts/vue/ui/) and any other frontend. Put nothing focusable in a card's header band (`.cc-card__header`) and nothing clickable inside `.cc-scripture`: the focus ring isn't approved on the first, and link and focus colors aren't approved on the second |
 | `libby/tokens.json` | Libby's theme as data. The only place its colors are written, apart from the logo files |
 | `libby/tokens.css` | Generated: every semantic color and every other value as a `--theme-*` custom property (below) |
 | `libby/pairs.json` | Generated: every approved pair with its role, minimum and light and dark contrast ratio |

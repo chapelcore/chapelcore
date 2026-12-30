@@ -362,9 +362,9 @@ visual checks (§6.7) cover those.
 ### 6.3 `libs/ts/vue/ui` (`@chapelcore/vue-ui`)
 
 Vue 3 components with `<script setup lang="ts">`, no Nuxt imports (the folder rule), shipped as
-`.vue` source: the Nuxt apps compile them (`build.transpile`), so there is no library build step
-(G15). Components are imported explicitly, never auto-imported. Each applies the theme's `cc-`
-classes; none has a `<style>` color of its own.
+`.vue` and `.ts` source: the Nuxt apps compile them (`build.transpile`), so there is no library
+build step (G15). Components are imported explicitly, never auto-imported. Each applies the theme's
+`cc-` classes; none has a `<style>` color of its own.
 
 | Component | Props and behavior | Tests (Vitest, jsdom) |
 |---|---|---|
@@ -378,8 +378,12 @@ classes; none has a `<style>` color of its own.
 
 `useColorScheme()` keeps the choice in `localStorage` under `chapelcore-color-scheme` (`system`,
 `light` or `dark`: a display preference, not a credential or personal data) and sets `data-theme`
-on `<html>`; `system` removes the attribute. It touches `window` only after mounting, so a
-prerendered page (`/design`) renders "System" first and hydrates without a mismatch. On test the
+on `<html>`; `system` removes the attribute. Rendering touches no `window`, so a
+prerendered page (`/design`) renders "System" first and hydrates without a mismatch. Every use on
+a page shares one choice, read from storage when the first component mounts (or a choice is
+made) and updated when another tab changes it. Any other stored value counts as `system` and is
+left there; where the browser blocks or fills storage, the choice lasts until the page closes. It never asks
+`matchMedia`: without `data-theme`, the CSS follows the system itself. On test the
 admin and the site share one origin, and in production the admin shares the old site's: the key's
 `chapelcore-` prefix keeps it apart from the old site's storage, and both of our apps honor it,
 which is intended (one choice for the church's own screens).
@@ -441,7 +445,8 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
 - **Shell** (`layouts/default.vue`): a skip link (the first Tab stop); a sidebar (`<nav
   aria-label="Admin">`) with one entry, Status, collapsing behind a menu button on narrow screens
   (`aria-expanded`, `aria-controls`); a top bar with the church's name, the scheme switch and the
-  version badge; `<main>` holds the page.
+  version badge; `<main>` holds the page. The switch with its legend is about 60px high, so the
+  bar either hides the legend from sight or raises `base.css`'s `scroll-padding-top` to match.
 - **Version badge** (`VersionBadge.vue`): a pill with its own brand background
   (`--chapelcore-surface`, border, `text-muted`), so its text is checked against the brand's
   surface, not Libby's top bar. The graphite symbol (light and dark files, `alt=""` beside the
@@ -455,7 +460,8 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   notice on `danger-bg`.
 - **No flash of the wrong scheme:** the admin is a single-page app whose CSS paints before any
   plugin runs, so a three-line inline script in `<head>` reads the stored choice and sets
-  `data-theme` first. (A future Content Security Policy lists its hash.)
+  `data-theme` first. It repeats `useColorScheme()`'s rule: the same key, only `light` or `dark`,
+  read inside `try`. (A future Content Security Policy lists its hash.)
 - **Favicons:** graphite's `favicon.svg` (dark-tab aware), `favicon.ico`, the PNGs,
   `apple-touch-icon.png` and `site.webmanifest`, copied by Nitro from
   `libs/shared/brand/graphite/icons/` into the build root (`publicAssets` with `baseURL: '/'`;

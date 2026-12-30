@@ -122,6 +122,7 @@ test('every color in the stylesheets sits on a background it is approved for', (
     // The placeholder sits on the control's background.
     [components, ['.cc-field__control', '.cc-field__control::placeholder']],
     [components, ['.cc-field__error']],
+    [components, ['.cc-scheme-switch']],
   ];
   for (const [sheet, selectors] of states) {
     const style = styleOf(sheet, ...selectors);
@@ -173,6 +174,11 @@ test('every class of the components is styled', () => {
     'field__hint',
     'field__control',
     'field__error',
+    'scheme-switch',
+    'scheme-switch__legend',
+    'scheme-switch__options',
+    'scheme-switch__option',
+    'scheme-switch__radio',
   ]) {
     assert.ok(styleOf(components, `.cc-${name}`).size > 0, `.cc-${name} has a rule`);
   }
@@ -335,6 +341,35 @@ test('a form field can be seen, and shows its state besides by color', () => {
   // A long word wraps on a narrow page.
   assert.equal(field.get('overflow-wrap'), 'break-word');
   assert.equal(field.get('min-width'), '0');
+});
+
+test('the chosen color scheme shows by its dot and a thicker edge, not by color alone', () => {
+  const { components } = sheets();
+  const chosen = styleOf(components, '.cc-scheme-switch__option:has(:checked)');
+  assert.equal(chosen.get('border-color'), 'var(--theme-focus)');
+  assert.equal(chosen.get('box-shadow'), 'inset 0 0 0 1px var(--theme-focus)');
+  // The outline around each option, and the room that makes it an easy target.
+  const option = styleOf(components, '.cc-scheme-switch__option');
+  assert.equal(option.get('border'), '1px solid var(--theme-border-control)');
+  assert.equal(option.get('padding'), 'var(--theme-space-1) var(--theme-space-3)');
+  // The switch sits on the page, a card or a top bar, so its colors are approved on all three.
+  const { color } = JSON.parse(read('libby/tokens.json'));
+  for (const name of ['text', 'focus', 'border-control']) {
+    for (const on of ['surface', 'surface-raised', 'topbar-bg']) {
+      assert.ok(color[name].on.includes(on), `${name} on ${on}`);
+    }
+  }
+  const radio = styleOf(components, '.cc-scheme-switch__radio');
+  assert.equal(radio.get('accent-color'), 'var(--theme-focus)');
+  // The browser's own radio button stays: its dot is the sign that survives forced colors.
+  for (const property of ['appearance', 'opacity', 'position', 'display', 'visibility', 'width']) {
+    assert.ok(!radio.has(property), property);
+  }
+  // Without the browser's frame and minimum width; `display` would show a `hidden` switch.
+  const fieldset = styleOf(components, '.cc-scheme-switch');
+  assert.equal(fieldset.get('border'), '0');
+  assert.equal(fieldset.get('min-width'), '0');
+  assert.ok(!fieldset.has('display'));
 });
 
 test('a link styled as a button, the focus ring and `hidden` keep working', () => {

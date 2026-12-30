@@ -1,10 +1,11 @@
 {
   "name": "@chapelcore/vue-ui",
   "private": true,
-  "description": "ChapelCore Vue components, shipped as .vue source with no build step: the apps compile them. Plain Vue with no Nuxt imports; each component puts a cc- class on its element (phase-2.md §6.3).",
+  "description": "ChapelCore Vue components and composables, shipped as .vue and .ts source with no build step: the apps compile them. Plain Vue with no Nuxt imports; each component puts a cc- class on its element (phase-2.md §6.3).",
   "type": "module",
   "exports": {
-    "./components/*": "./src/components/*"
+    "./components/*": "./src/components/*",
+    "./composables/*": "./src/composables/*.ts"
   },
   "files": [
     "src"

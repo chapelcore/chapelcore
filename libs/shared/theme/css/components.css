@@ -1,6 +1,6 @@
 /*
  * components.css — the look of the cc- classes: containers, sections, buttons, badges, cards,
- * scripture and form fields.
+ * scripture, form fields and the color-scheme switch.
  * Why: phase-2.md §6.1: plain CSS over semantic tokens, so any frontend can use the same classes.
  * How it connects: exported as @chapelcore/theme/css/components.css; load it after a theme's
  * tokens.css and with base.css, which draws the focus ring. The components in
@@ -343,4 +343,52 @@ textarea.cc-field__control {
 /* The paragraph stays for screen readers to watch; with no message it takes no room. */
 .cc-field__error:empty {
   margin: 0;
+}
+
+/* ── Color-scheme switch ── */
+
+/* It sits on the page, a card or a top bar, where its colors are approved. */
+.cc-scheme-switch {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--theme-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  line-height: var(--theme-text-sm-line-height);
+}
+
+.cc-scheme-switch__legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+/* The space is here: browsers place a legend's own margin differently. */
+.cc-scheme-switch__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-space-2);
+  padding-top: var(--theme-space-1-5);
+}
+
+.cc-scheme-switch__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--theme-space-1-5);
+  padding: var(--theme-space-1) var(--theme-space-3);
+  border: 1px solid var(--theme-border-control);
+  border-radius: var(--theme-radius-full);
+  cursor: pointer;
+}
+
+/* The radio's dot shows the choice; the thicker edge, drawn inside, only adds to it. */
+.cc-scheme-switch__option:has(:checked) {
+  border-color: var(--theme-focus);
+  box-shadow: inset 0 0 0 1px var(--theme-focus);
+}
+
+.cc-scheme-switch__radio {
+  margin: 0;
+  accent-color: var(--theme-focus);
 }
