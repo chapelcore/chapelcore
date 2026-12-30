@@ -3,7 +3,8 @@
   Why: tokens.json is edited by hand and can't carry comments, so its shape is written down here for
   anyone changing a color or adding a token.
   Connects to: docs/plans/phase-2.md §4 (Libby's palette, tokens and pairs), §6.1 (the theme
-  package) and §6.2 (the contrast gate and the color check); PLAN.md D22 (plain CSS with semantic
+  package), §6.2 (the contrast gate and the color check), §6.4 (fonts) and §6.6 (the logo);
+  libs/shared/fonts/SOURCES.md (the font files); libby/logo/NOTICE.md; PLAN.md D22 (plain CSS with semantic
   tokens from one JSON file per theme); libs/shared/brand/README.md (ChapelCore's own brand, which is not a church theme).
 -->
 
@@ -18,12 +19,59 @@ used only on ChapelCore's own screens.
 
 | Path | What it is |
 |---|---|
-| `libby/tokens.json` | Libby's theme as data. The only place its colors are written |
+| `libby/tokens.json` | Libby's theme as data. The only place its colors are written, apart from the logo files |
 | `libby/tokens.css` | Generated: every semantic color and every other value as a `--theme-*` custom property (below) |
 | `libby/pairs.json` | Generated: every approved pair with its role, minimum and light and dark contrast ratio |
 | `libby/swatches.css` | Generated: one `.cc-design-swatch-<family>-<step>` class per palette color, for the `/design` page only |
+| `libby/fonts.css` | The `@font-face` rules for Libby's three fonts (below) |
+| `libby/logo/` | Libby's seal and mark as SVG, and `NOTICE.md`, which says who may use them (below) |
+| `libby/logo/icons/` | The browser-tab and home-screen icons and `site.webmanifest` (below) |
 
-The package exports the three generated files (`@chapelcore/theme/libby/tokens.css`, and so on).
+The package exports the three generated files, `fonts.css` and everything in `logo/`
+(`@chapelcore/theme/libby/tokens.css`, `@chapelcore/theme/libby/logo/libby-naz-seal-color.svg`, and so
+on).
+
+## Fonts
+
+`libby/fonts.css` declares Cinzel (headings), Lora (running text and scripture, roman and italic) and
+DM Sans (navigation, buttons and labels, roman and italic), under the family names in `tokens.json`'s
+font stacks, with `font-display: swap`. It loads the files in
+[`libs/shared/fonts/`](../fonts/SOURCES.md) by relative path, so the files aren't part of this package.
+They are the projects' own files, unmodified (no subsetting, renaming or converting), each family with
+its SIL Open Font License text, to be served from our own server, never from Google Fonts
+([phase-2.md §6.4](../../../docs/plans/phase-2.md)). That folder also holds Atkinson Hyperlegible Next
+for ChapelCore's version badge, which is not part of a church's theme.
+
+## Logos and icons
+
+The SVGs in `libby/logo/` are named `libby-naz-<form>-<color>.svg`:
+
+| Form | What it is |
+|---|---|
+| `seal` | The full seal: the mountains and river in an open circle, with the Church of the Nazarene's logo in the gap. The main logo |
+| `seal-plain` | The same circle, closed, without the denomination's logo: for small sizes (below about 96 px, where the Bible and cross can't be read) |
+| `mark` | The mountains and river only, to sit beside the church's name, with the denomination's logo elsewhere on the same page |
+
+Each comes in `color` and `gray` for light backgrounds, and `color-dark` and `white` for dark ones.
+Don't recolor or alter them: the denomination's style guide allows its logo only in gray `#4A4B4C` or
+white, unchanged. An `<img>` of the seal has an empty `alt` where the church's name is right beside it,
+and `alt="Libby Church of the Nazarene"` elsewhere. The logos keep their own colors: `pnpm check:colors`
+doesn't read `logo/`.
+
+The icons in `libby/logo/icons/`:
+
+| File | What it is |
+|---|---|
+| `favicon.svg`, `favicon.ico` (16, 32, 48 px) | Browser tab: the plain seal simplified so it reads at tab size. The SVG switches to the dark colors in dark mode |
+| `apple-touch-icon.png` (180 px), `icon-192.png`, `icon-512.png` | Home screen: the full seal on stone-100 |
+| `site.webmanifest` | The app's name and colors; it lists the 192 and 512 px icons |
+
+The icons are generated outside the repository from the logo files and aren't edited by hand; to change
+one, make it again and replace it in a reviewed PR. The PNG, ICO and manifest files can't carry a header
+comment, so this table is their description.
+
+The Church of the Nazarene's logo and name are its registered trademarks, and neither they nor the
+artwork may be reused by others ([NOTICE.md](libby/logo/NOTICE.md)).
 
 ## The generated files
 
@@ -57,14 +105,15 @@ In `tokens.css`:
 
 ## The checks
 
-Three commands keep the theme and everything that uses it honest; the `contrast` CI job runs them in
-this order:
+Four commands keep the theme, everything that uses it and the fonts honest; the `contrast` CI job runs
+them in this order:
 
 | Command | What it checks |
 |---|---|
 | `pnpm theme:build --check` | The generated files are current |
 | `pnpm check:contrast` | Every approved pair meets its minimum in light and dark mode, for every theme and every brand kit |
 | `pnpm check:colors` | No color outside the theme, and each token in a property that takes its role |
+| `pnpm check:fonts` | Every file in `libs/shared/fonts/` matches its `SOURCES.md`, each family has its `OFL.txt`, every `@font-face` under `apps/` and `libs/` loads a listed font, and nothing there names Google Fonts' servers |
 
 ## Using the tokens
 
@@ -113,8 +162,12 @@ These also fail:
 ## Changing or adding a theme
 
 To approve a new pair, add the background to the token's `on` list in `tokens.json` and run
-`pnpm theme:build`. To make a theme for another church, copy `libby/` to a new folder, change its
-`tokens.json`, run `pnpm theme:build` and add the generated files to `exports` in `package.json`.
+`pnpm theme:build`. To make a theme for another church, copy `libby/` to a new folder without its
+`logo/` folder (that artwork and trademark aren't for reuse), change its `tokens.json` and `fonts.css`,
+run `pnpm theme:build`, and add the generated files and `fonts.css` to `exports` in `package.json`. A
+new font's files go in their own folder in `libs/shared/fonts/`, unmodified, with the license as
+`OFL.txt`, and a row in `SOURCES.md` for every file, `OFL.txt` included, with a URL at a full commit or a
+release.
 The build writes nothing until every theme passes, and lists every problem, such as each pair below
 its minimum. Keep the same token names and roles: `pnpm check:colors` accepts a name only when every
 theme declares it, and stops when a token has different roles in two themes.

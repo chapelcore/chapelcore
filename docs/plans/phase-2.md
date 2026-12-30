@@ -215,7 +215,7 @@ kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pair
 
 ```
 libs/shared/theme/                         @chapelcore/theme (CSS and data only, no build tool)
-├── package.json                           exports the CSS files; no dependencies
+├── package.json                           exports the CSS, pairs.json and the logo files; no dependencies
 ├── README.md                              what a theme is, the token rules, how a church rebrands
 ├── css/
 │   ├── base.css                           element defaults (body, headings, links, focus) from semantic tokens
@@ -226,7 +226,7 @@ libs/shared/theme/                         @chapelcore/theme (CSS and data only,
     ├── pairs.json                         generated: every approved pair with its ratio (for /design)
     ├── swatches.css                       generated: one class per palette color (for /design only)
     ├── fonts.css                          @font-face for Cinzel, Lora, DM Sans
-    └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark, artwork terms), favicons from the plain seal
+    └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark, artwork terms), icons/ (tab and home-screen)
 libs/shared/fonts/                         upstream font files, unmodified, one folder per family with its OFL.txt; SOURCES.md with checksums (G8)
 libs/ts/vue/ui/                            @chapelcore/vue-ui: .vue source, no build; Vitest + jsdom tests
 ├── src/components/                        CcButton, CcCard, CcBadge, CcField, CcScripture, CcContainer, CcSection, CcSchemeSwitch
@@ -278,7 +278,7 @@ docs/libby-logo-v3.svg, docs/inkscape-logo-instructions.md   removed (2.3, when 
 ### 6.2 The contrast gate (replaces 1.7's color check)
 
 The CI job keeps its name, **`contrast`**, so the rulesets don't change. It still needs no
-install (Node's built-in modules and git). Four steps (the fourth arrives in 2.3):
+install (Node's built-in modules and git). Four steps:
 
 1. **Generated files are current:** `build-theme.mjs --check`.
 2. **Every pair passes** (`check-contrast.mjs`): for each theme and for the brand kits, every
@@ -388,15 +388,15 @@ which is intended (one choice for the church's own screens).
 
 | Font | Used by | Upstream files | Size (upstream WOFF2 unless noted) | License, Reserved Font Name |
 |---|---|---|---|---|
-| Cinzel (variable, wght) | Libby: display | `NDISCOVER/Cinzel`, pinned commit | 125 KB **TTF** (no WOFF2 published) | OFL 1.1, none |
+| Cinzel (variable, wght) | Libby: display | `NDISCOVER/Cinzel`, pinned commit | 125 KB **TTF** (no WOFF2 published) | OFL 1.1, RFN "Cinzel Decorative" (a separate font, not used) |
 | Lora (variable, roman + italic) | Libby: body, scripture | `cyrealtype/Lora-Cyrillic` v3.021 | 84 + 92 KB | OFL 1.1, RFN **"Lora"** |
-| DM Sans (variable opsz+wght, roman + italic) | Libby: UI and the admin | `googlefonts/dm-fonts`, pinned commit | about 110 + 115 KB | OFL 1.1, none |
-| Atkinson Hyperlegible Next (variable, roman) | Brand: the version badge | `googlefonts/atkinson-hyperlegible-next`, pinned commit | about 50 KB | OFL 1.1, none in that repository's OFL.txt (a copy elsewhere lists "ATKINSON" and "HYPERLEGIBLE"; treated as reserved to be safe) |
+| DM Sans (variable opsz+wght, roman + italic) | Libby: UI and the admin | `googlefonts/dm-fonts` (archived), pinned commit | 92 + 115 KB | OFL 1.1, none |
+| Atkinson Hyperlegible Next (variable, roman) | Brand: the version badge | `googlefonts/atkinson-hyperlegible-next` (archived), pinned commit | 48 KB | OFL 1.1, none in that repository's OFL.txt (a copy elsewhere lists "ATKINSON" and "HYPERLEGIBLE"; treated as reserved to be safe) |
 | Source Serif 4 | Brand: name and headings on ChapelCore's own screens | `adobe-fonts/source-serif` 4.005 | — (waits, see below) | OFL 1.1, RFN **"Source"** |
 
-Totals: the site loads up to about 530 KB the first time (Cinzel, Lora, DM Sans, each only when a
-page uses it), then from the browser's cache; the admin about 160–275 KB (DM Sans, Atkinson). The
-release archive grows by about 0.8 MB (both apps carry their fonts).
+Totals: the site loads up to about 510 KB the first time (Cinzel, Lora, DM Sans, each only when a
+page uses it), then from the browser's cache; the admin about 140–255 KB (DM Sans, Atkinson). The
+release archive grows by about 1 MB (both apps carry their fonts).
 
 **Decision: self-host, Google Fonts not used (G7).**
 - **Privacy:** Google Fonts gives every visitor's IP address to Google; self-hosted, the site
@@ -446,7 +446,9 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   (`--chapelcore-surface`, border, `text-muted`), so its text is checked against the brand's
   surface, not Libby's top bar. The graphite symbol (light and dark files, `alt=""` beside the
   words) and "ChapelCore 0.2.0" in Atkinson Hyperlegible Next. The version comes from
-  `version.json`, as now. It is the only place the admin uses brand colors (G10).
+  `version.json`, as now. It is the only place the admin uses brand colors (G10). Atkinson's
+  `@font-face` is declared in `VersionBadge.vue`, loading the file in `libs/shared/fonts/` (decided
+  2026-12-26).
 - **The status page** keeps every behavior and every text of 1.7 (the e2e tests prove it); only
   its look changes: a `CcCard` per section, `CcBadge`-style status words (still with ✓ / ! / ✕
   and never color alone), `CcButton` for "Check again" and "Test error reporting", and the error
@@ -468,9 +470,10 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   and `deploy:check` requires `design/index.html` in a release that has the site.
 - **Coming-soon page:** with `CHAPELCORE_SITE_LOGO=libby`, the church seal; the site name in
   Cinzel, "New website coming soon." in Lora, the version in the footer. Still readable with no
-  JavaScript (1.8's test). The seal's `alt` is empty, since the name is right beside it. The full
-  seal is never shown smaller than 96 px (below that the Bible and cross can't be read; the plain
-  seal is used there), with the style guide's clear space around the official logo.
+  JavaScript (1.8's test). The seal's `alt` is empty, since the name is right beside it. On a
+  page, the full seal is never shown smaller than 96 px (below that the Bible and cross can't be
+  read; the plain seal is used there), with clear space around the whole seal. The home-screen
+  icons are the exception, and §6.6 gives the space inside the seal.
 - **Light and dark logos follow the switch, not only the system:** two `<img>` elements, shown and
   hidden by the same selectors as the tokens (`prefers-color-scheme` and `data-theme`), never a
   `<picture media>`, which can't see `data-theme`. So the white Nazarene logo never shows on a
@@ -481,10 +484,18 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   on light, white and color-dark on dark), independent of the switch. The logo panels appear only
   in a build with `CHAPELCORE_SITE_LOGO=libby`, and the page heading then names the church, so the
   Nazarene logo never appears beside another name. `noindex`.
-- **Favicons:** made from the plain seal (§6.6), and like the seal they come only with
+- **Favicons:** made from the seal (§6.6), and like the seal they come only with
   `CHAPELCORE_SITE_LOGO=libby`; without it the site has no favicon of its own.
 - **Production:** the web is still not deployed to production (1.9 `deploy_web=false`), so
   `/design` exists on test only (G11); production gets the site with the Phase 4 cutover.
+
+**Files in a build (2.5):**
+- `libs/shared/fonts/` isn't a package, so Turborepo doesn't hash it: unless the `build` task lists it
+  in `inputs`, a cached build keeps the old fonts.
+- A build copies only the font files a stylesheet names, so a built site has no `OFL.txt`; 2.5 decides
+  how the license texts ship.
+- From `libs/shared/theme/libby/logo/`, the icons are copied from `icons/` only. `apple-touch-icon.png`
+  gets its own `<link>`, and no icon is declared `maskable` in the manifest.
 
 **Both:** `color-scheme: light dark` in the head; the stored choice applied before the first paint
 in the admin; the prerendered public pages follow the system only, and `/design`'s switch applies
@@ -494,27 +505,37 @@ after load.
 
 - The SVGs from `docs/proposals/branding/libby-church/` move to `libs/shared/theme/libby/logo/`
   **unchanged** (they already use the restored palette: forest-600, kootenai-600, and the 300s on
-  dark). PNGs stay out: the web uses the SVGs.
+  dark). PNG versions of the logos stay out: the web uses the SVGs.
 - **All 12 files are committed in 2.3 (G12, chosen for now):** the style guide lets a local
   Nazarene church use the denomination's logo and name. Placing Logo 4 in the ring's gap is the
   judgment call you accepted on 2026-11-23 (handoff). The coming-soon page shows the full seal.
 - **If the seal is ever questioned,** the fully compliant fallback from the handoff applies: the
-  `mark` files beside the church name, with the official logo placed separately and unchanged,
-  and the seal files removed in a `fix/` PR (they would stay in the public repository's git
-  history).
-- **`NOTICE.md`** in that folder: the Church of the Nazarene logo inside the seal is a registered
-  trademark of the Church of the Nazarene, Inc., used by Libby Church of the Nazarene under the
-  denomination's style guide; it isn't covered by the repository's license and may not be reused
-  by others. The seal and mark artwork (mountains, the river's waves, the open-circle layout) is
-  used for Libby's theme only; it isn't covered by the repository's license either and may not be
-  reused by others. No credit line (Q1). The artist who drew the waves and the friend whose layout
+  `mark` files beside the church name, with the official logo placed separately and unchanged, the
+  seal files removed and the home-screen icons remade from the plain seal, in a `fix/` PR (the old
+  files would stay in the public repository's git history).
+- **`NOTICE.md`** in that folder: the Church of the Nazarene logo inside the seal, and the name,
+  are registered trademarks of the Church of the Nazarene, Inc.; Libby Church of the Nazarene uses
+  them as a local church, under the permission the style guide gives local churches. The seal and
+  mark artwork (mountains, the river's waves, the open-circle layout) is used for Libby's theme
+  only. Neither is covered by any license of the repository, and neither may be reused by others.
+  No credit line (Q1). The artist who drew the waves and the friend whose layout
   was used both agreed to its use in Libby's logo (§16).
-- **Favicons** from the plain seal: `favicon.svg` (color, with the dark version under
-  `prefers-color-scheme`), `favicon.ico` (16, 32, 48), `apple-touch-icon.png`, `icon-192.png`,
-  `icon-512.png` and `site.webmanifest`. Made outside the repository the way the brand kits are:
-  the PNGs rendered with the already approved Playwright Chromium, the ICO packed by a few lines of
-  Python's standard library, by extending `source/final.py`. Copied in a reviewed commit; the
-  theme README says they are generated.
+- **Icons** (chosen 2026-12-28): the tab icons, `favicon.svg` (color, with the dark version under
+  `prefers-color-scheme`) and `favicon.ico` (16, 32, 48), are the plain seal simplified so it reads
+  at tab size: a heavier ring and waves, and the mountains filled solid. The `.ico` has a light disc
+  inside the ring. The home-screen icons, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`,
+  are the full seal with the official logo, the SVG unaltered, on Libby's stone-100, with a margin
+  so a circle crop keeps the logo clear. `site.webmanifest` names the 192 and 512 icons;
+  `apple-touch-icon.png` needs its own `<link>`. All six are in `logo/icons/`. Made outside the
+  repository the way the brand kits are: the PNGs rendered with the already approved Playwright
+  Chromium, the ICO packed by a few lines of Python's standard library, by extending
+  `source/final.py`. Copied in a reviewed commit; the theme README says they are generated.
+- **Clear space:** in the full seal the ring and the river are about 40 units from the official
+  logo, half the style guide's minimum (the height of the "N" in "Nazarene", about 80 units here).
+  The owner keeps the seal as approved (2026-12-28).
+- **Minimum size:** the style guide asks for the logo to be at least 20 px wide. In the home-screen
+  icons it is about a fifth of the width, so it is narrower than that when an icon is drawn smaller
+  than about 94 px.
 - `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md` are removed in 2.3, in the
   same PR that adds the new files.
 
@@ -615,7 +636,7 @@ shown and written (or typed by you).
 |---|---|---|---|
 | 2.1 | **Docs PR** | This plan as `docs/plans/phase-2.md`; PLAN.md Phase 2 summary and decisions D22–D23 (§13) | Review; merging after `v0.1.0` |
 | 2.2 | **Theme tokens + contrast gate** | `libs/shared/theme` with `libby/tokens.json` and the generated files; `contrast.mjs`, `build-theme`, `check-contrast`, the rewritten `check-colors`; the `contrast` job; CLAUDE.md step 8 and "Design system" | Typing the contrast math, the CSS writer and the property rule |
-| 2.3 | **Fonts and logos** | `libs/shared/fonts/` with licenses and checksums, `fonts.css`; the 12 logo files, `NOTICE.md`, favicons; the old logo docs removed; the brand README's font item closed | Approving each font file's source (§10); the favicon preview |
+| 2.3 | **Fonts and logos** | `libs/shared/fonts/` with licenses and checksums, `fonts.css`; the 12 logo files, `NOTICE.md`, the icons; the old logo docs removed; the brand README's font item closed | Approving each font file's source (§10); the favicon preview |
 | 2.4 | **`libs/ts/vue/ui`** | The package, `base.css` and `components.css`, the eight components and `useColorScheme()`, each tested | Typing `useColorScheme()` and `CcField`'s script; approving the dev dependencies |
 | 2.5 | **The apps** | Site name and logo settings; the admin shell, badge, favicons and restyled status page; the web's coming-soon page and `/design`; axe and focus checks in the e2e suite; system colors leave the allow-list | Typing the menu button, head script and badge; approving `@axe-core/playwright`; looking at it in the browser |
 | 2.6 | **Visual drift check** | `visual.spec.ts`, `visual-baselines.yml`, the first baselines, the Dependabot group, the runbook section | Looking at the first baselines |
@@ -636,7 +657,7 @@ shown and written (or typed by you).
 | # | Checkpoint | You type | See it yourself |
 |---|---|---|---|
 | 1 | Font files, `OFL.txt` per family, `SOURCES.md`, `check-fonts.mjs` and its test, `fonts.css` | The checksum comparison | A test page in the browser shows each font; change one byte and the check fails |
-| 2 | The 12 logo files, `NOTICE.md`; favicons from the plain seal (PREVIEW first); the two old logo docs removed | — | The favicon preview on light and dark tabs |
+| 2 | The 12 logo files, `NOTICE.md`; tab and home-screen icons (PREVIEW first); the two old logo docs removed | — | The favicon preview on light and dark tabs |
 | 3 | Docs: theme README (fonts, logo, notice), brand README (fonts no longer open), CHANGELOG; PR ready | — | Full CI-equivalent run |
 
 ### 9.3 Iteration 2.4 checkpoints
@@ -701,13 +722,13 @@ installed; pnpm refuses releases less than a day old (R25).
 ### Font files (not npm packages, but third-party files that need the same approval)
 | Files | Version | Used for | Why not built-in | Maintenance | License |
 |---|---|---|---|---|---|
-| Cinzel variable (TTF) | upstream at a pinned commit (no releases) | Libby display | System fonts have no Roman capitals of this kind; it is the original theme | Google Fonts project; stable since 2020 | OFL 1.1 |
+| Cinzel variable (TTF) | upstream at a pinned commit (no releases) | Libby display | System fonts have no Roman capitals of this kind; it is the original theme | Google Fonts project; stable since 2020 | OFL 1.1, RFN "Cinzel Decorative" |
 | Lora variable, roman + italic (WOFF2) | v3.021 (2025-10-22) | Libby body, scripture | Same | Cyreal; active | OFL 1.1, RFN "Lora" |
-| DM Sans variable, roman + italic (WOFF2) | upstream at a pinned commit | Libby UI, admin | Same | Google Fonts project | OFL 1.1 |
-| Atkinson Hyperlegible Next variable (WOFF2) | upstream at a pinned commit | Brand badge (D21) | Chosen for the brand for legibility | Braille Institute / Google Fonts | OFL 1.1 |
+| DM Sans variable, roman + italic (WOFF2) | upstream at a pinned commit | Libby UI, admin | Same | Google Fonts project; repository archived | OFL 1.1 |
+| Atkinson Hyperlegible Next variable (WOFF2) | upstream at a pinned commit | Brand badge (D21) | Chosen for the brand for legibility | Braille Institute / Google Fonts; repository archived | OFL 1.1 |
 
 ### Tools used outside the repository
-The favicon PNGs are rendered with the Playwright Chromium already approved (1.8); the ICO is
+The icon PNGs are rendered with the Playwright Chromium already approved (1.8); the ICO is
 packed with Python's standard library. Nothing new.
 
 ### Deliberately not added
@@ -768,7 +789,8 @@ CLAUDE.md step 11: docs describe what the code does, so each change lands with i
 2. **2.2:** CLAUDE.md step 8 (the contrast gate replaces the system-color rule), "Design system"
    (`libs/shared/theme/libby/tokens.json` becomes the authority instead of the archive path), the
    commands table (only commands that have been run); the theme README.
-3. **2.3:** brand README "Status" and "Open items" (fonts); the old logo docs removed.
+3. **2.3:** brand README "Status" and "Open items" (fonts); the old logo docs removed; the theme
+   README (fonts, logo, notice), CLAUDE.md, `development.md`, README.md, PLAN.md and the CHANGELOG.
 4. **2.4–2.6:** `docs/runbooks/development.md` (the components package, the visual baselines);
    CLAUDE.md state and stack lines.
 
@@ -808,7 +830,7 @@ logo, agreed to their use, and the friend agreed to the use of the open-circle l
 | **G9** | Dark mode | Follow the system; a System / Light / Dark switch in the admin and on `/design`, remembered in `localStorage`; the public pages follow the system only | A switch on every public page too (needs the inline script there as well) | ✅ Recommendation |
 | **G10** | The admin's look | Libby's theme; the ChapelCore brand only in the badge and the favicon | The admin in the ChapelCore brand (it's our product screen); then the church theme is public-site only | ✅ Recommendation |
 | **G11** | `/design` on production | **C: test only for now**; production gets the web with the cutover (Phase 4); PLAN's done line becomes "`/admin` on prod, `/design` on test" | **A:** deploy the web to production with two new entries in `public_html` (`design`, plus its assets under a folder name other than `_nuxt`, which the old site already uses), more risk to the live old site (R7, R53). **B:** put the design page in the admin at `/admin/design/` (already deployed; no hosting change) | ✅ Recommendation |
-| **G12** | Logo home and permission | `libs/shared/theme/libby/logo/` with `NOTICE.md`; only the files without the official logo until the General Secretary agrees; favicons from the plain seal | Commit the full seal now, relying on the style guide's local-church permission | ✅ **Alternative:** the full seal is committed now (§6.6) |
+| **G12** | Logo home and permission | `libs/shared/theme/libby/logo/` with `NOTICE.md`; only the files without the official logo until the General Secretary agrees; favicons from the plain seal | Commit the full seal now, relying on the style guide's local-church permission | ✅ **Alternative:** the full seal is committed now; icons as in §6.6 |
 | **G13** | Visual baselines | CI-made, Chromium only, a small tolerance, remade with a manual workflow | Also Firefox (twice the pictures and flakes); Playwright's Docker image pinned by digest (steadier rendering, but a new image to approve and update) | ✅ Recommendation |
 | **G14** | Accessibility rules | axe, WCAG 2.0–2.2 A and AA plus landmark best practices, zero violations, `incomplete` contrast failing, both browsers and modes; explicit focus assertions | Chromium only | ✅ Recommendation |
 | **G15** | Components package | `.vue` source compiled by the apps; no library build | A Vite library build (another config and output to keep in sync) | ✅ Recommendation |

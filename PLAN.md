@@ -282,7 +282,7 @@ risks; this section is the summary. Each iteration gets its own branch
 - End-to-end harness: a browser test opens the real admin, against the real API and a real MariaDB (✅ D6: Playwright)
 
 **CI/CD**
-- CI on PRs (required checks: `lint`, `static-analysis`, `test-php (8.5)`, `test-php (8.4)`, `test-js`, `contract`, `e2e`, `contrast` (the theme build check, the contrast check and the color check), `audit`), with **PHP 8.5** + MariaDB 11.4 service containers to mirror the host, plus `test-php` on **PHP 8.4** (minimum supported)
+- CI on PRs (required checks: `lint`, `static-analysis`, `test-php (8.5)`, `test-php (8.4)`, `test-js`, `contract`, `e2e`, `contrast` (the theme build check, the contrast check, the color check and the font check), `audit`), with **PHP 8.5** + MariaDB 11.4 service containers to mirror the host, plus `test-php` on **PHP 8.4** (minimum supported)
 - Every tool and dependency pinned (lockfiles, exact versions, Actions by commit SHA)
 - Deploy workflows: `staging` → test.libbynaz.org + api.test.libbynaz.org, `main` → libbynaz.org (`/admin` only) + api.libbynaz.org
 - Atomic release + migrate + health check + automatic rollback. The health check **polls** until `/health` reports the new release's id (its `release` field, DOMAIN-MODEL 0.5), because the host's PHP caches the old release for up to 2 minutes and a version number can't tell two deploys of the same version apart. Migrations stay backward compatible with the previous release.
@@ -354,13 +354,14 @@ this section is the summary. Each iteration gets its own branch
   in `VersionBadge.vue`.
 - **Libby church logo** (final 2026-11-23; kept outside the repository in
   `docs/proposals/branding/libby-church/` until this phase): all 12 files into
-  `libs/shared/theme/libby/logo/`, with a notice that the official Church of the Nazarene logo
-  in the seal is the denomination's registered trademark, used under its style guide and
-  excluded from the project license, and that the seal's other artwork isn't covered by it
-  either; favicons and app icons from the plain seal; an empty `alt` where the church's name is
-  right beside the seal, `alt="Libby Church of the Nazarene"` elsewhere. It appears only in builds that set
-  `CHAPELCORE_SITE_LOGO=libby`, together with the church's name. It supersedes
-  `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, which are removed then.
+  `libs/shared/theme/libby/logo/`, with a notice that the official Church of the Nazarene logo in
+  the seal is the denomination's registered trademark, used under its style guide and excluded
+  from the project license, and that the seal's other artwork isn't covered by it either; tab
+  icons from the plain seal (simplified) and home-screen icons from the full seal; an empty `alt`
+  where the church's name is right beside the seal, `alt="Libby Church of the Nazarene"`
+  elsewhere. It appears only in builds that set `CHAPELCORE_SITE_LOGO=libby`, together with the
+  church's name. It supersedes `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`,
+  which are removed then.
 - `/design` reference page (noindex), on test only until the Phase 4 cutover; admin shell
   layout (sidebar, top bar, version badge, a System / Light / Dark switch)
 
