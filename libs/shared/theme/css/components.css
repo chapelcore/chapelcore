@@ -1,5 +1,6 @@
 /*
- * components.css — the look of the cc- classes: containers, sections, buttons and badges.
+ * components.css — the look of the cc- classes: containers, sections, buttons, badges, cards and
+ * scripture.
  * Why: phase-2.md §6.1: plain CSS over semantic tokens, so any frontend can use the same classes.
  * How it connects: exported as @chapelcore/theme/css/components.css; load it after a theme's
  * tokens.css and with base.css, which draws the focus ring. The components in
@@ -152,4 +153,102 @@
 .cc-badge--gold {
   background: var(--theme-badge-gold-bg);
   color: var(--theme-badge-gold-text);
+}
+
+/* ── Cards ── */
+
+/* Links, buttons and the focus ring are approved on this background (tokens.json). */
+.cc-card {
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-2xl);
+  background: var(--theme-surface-raised);
+  box-shadow: var(--theme-shadow-soft-sm);
+  color: var(--theme-text);
+  /* A word wider than the card wraps, and a card in a grid or flex row can shrink to fit. Not
+     `anywhere`, which would also split the words in the card's buttons and badges. */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* A gold rule on top and a deeper shadow. The rule is the top border and a shadow above it, so a
+   featured card has the same size and corners as any other. */
+.cc-card--featured {
+  border-top-color: var(--theme-accent);
+  box-shadow:
+    0 -3px 0 0 var(--theme-accent),
+    var(--theme-shadow-soft-md);
+}
+
+/* Nothing focusable goes in the band: the focus ring isn't approved on it. It takes the card's
+   top corners itself, so the card needs no clipping, which would cut off focus rings. The
+   transparent border shows in forced-colors mode, where the band's color is dropped. */
+.cc-card__header {
+  padding: var(--theme-space-4) var(--theme-space-6);
+  border-block-end: 1px solid transparent;
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--theme-card-header-bg);
+  color: var(--theme-card-header-text);
+}
+
+/* One size at every heading level. */
+.cc-card__title {
+  margin: 0;
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-text-xl);
+  font-weight: 600;
+  line-height: var(--theme-text-xl-line-height);
+}
+
+.cc-card__body {
+  padding: var(--theme-space-6);
+}
+
+/* The body's padding is the space around its content. */
+.cc-card__body > :first-child {
+  margin-top: 0;
+}
+
+.cc-card__body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ── Scripture ── */
+
+/* Put nothing clickable inside: link and focus colors aren't approved on this background. */
+.cc-scripture {
+  margin: var(--theme-space-8) 0;
+  padding: var(--theme-space-6);
+  border-inline-start: 4px solid var(--theme-accent);
+  border-radius: var(--theme-radius-xl);
+  background: var(--theme-scripture-bg);
+  color: var(--theme-text);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* `pre-line` keeps the line breaks of poetry. */
+.cc-scripture__quote {
+  margin: 0;
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-text-lg);
+  font-style: italic;
+  line-height: var(--theme-text-lg-line-height);
+  white-space: pre-line;
+}
+
+.cc-scripture__reference {
+  margin-top: var(--theme-space-2);
+  color: var(--theme-accent-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-xs);
+  font-weight: 600;
+  line-height: var(--theme-text-xs-line-height);
+}
+
+/* The second line keeps screen readers from reading out the dash, where the browser supports it. */
+.cc-scripture__reference::before {
+  content: '— ';
+  content: '— ' / '';
 }

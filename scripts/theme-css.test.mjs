@@ -110,6 +110,11 @@ test('every color in the stylesheets sits on a background it is approved for', (
       [components, button(variant, 'hover')],
     ]),
     ...['forest', 'teal', 'gold'].map((tone) => [components, ['.cc-badge', `.cc-badge--${tone}`]]),
+    [components, ['.cc-card']],
+    [components, ['.cc-card__header']],
+    [components, ['.cc-scripture']],
+    // The reference has no background of its own: it sits on the scripture's.
+    [components, ['.cc-scripture', '.cc-scripture__reference']],
   ];
   for (const [sheet, selectors] of states) {
     const style = styleOf(sheet, ...selectors);
@@ -147,6 +152,14 @@ test('every class of the components is styled', () => {
     'badge--forest',
     'badge--teal',
     'badge--gold',
+    'card',
+    'card--featured',
+    'card__header',
+    'card__title',
+    'card__body',
+    'scripture',
+    'scripture__quote',
+    'scripture__reference',
   ]) {
     assert.ok(styleOf(components, `.cc-${name}`).size > 0, `.cc-${name} has a rule`);
   }
@@ -181,14 +194,89 @@ test('what shows a button or badge besides its color is there', () => {
   assert.equal(styleOf(components, '.cc-badge').get('border'), '1px solid transparent');
 });
 
+test('what is in a card body is on a background it is approved for', () => {
+  const { color } = JSON.parse(read('libby/tokens.json'));
+  const { components } = sheets();
+  assert.equal(styleOf(components, '.cc-card').get('background'), 'var(--theme-surface-raised)');
+  for (const selector of ['.cc-card--featured', '.cc-card__body']) {
+    assert.ok(!styleOf(components, selector).has('background'), `${selector} keeps it`);
+  }
+  // Links, outlined and ghost buttons, and the focus ring around any of them.
+  for (const name of ['text', 'link', 'link-hover', 'secondary-text', 'focus']) {
+    assert.ok(color[name].on.includes('surface-raised'), `${name} on surface-raised is approved`);
+  }
+});
+
+test('what shows a card or scripture besides its background is there', () => {
+  const { components } = sheets();
+  const card = styleOf(components, '.cc-card');
+  // Cards are barely lighter than the page, so the line and the shadow set them apart.
+  assert.equal(card.get('border'), '1px solid var(--theme-border)');
+  assert.equal(card.get('box-shadow'), 'var(--theme-shadow-soft-sm)');
+  assert.deepEqual(Object.fromEntries(styleOf(components, '.cc-card--featured')), {
+    'border-top-color': 'var(--theme-accent)',
+    'box-shadow': '0 -3px 0 0 var(--theme-accent),\n    var(--theme-shadow-soft-md)',
+  });
+  // The featured rule overrides the card's only if it comes after it.
+  const position = (selector) => components.findIndex((rule) => rule.selectors.includes(selector));
+  assert.ok(position('.cc-card--featured') > position('.cc-card'));
+  assert.equal(
+    styleOf(components, '.cc-scripture').get('border-inline-start'),
+    '4px solid var(--theme-accent)',
+  );
+  // A long word wraps, also in a grid or flex row, and short words are never split to make room.
+  for (const selector of ['.cc-card', '.cc-scripture']) {
+    const style = styleOf(components, selector);
+    assert.equal(style.get('overflow-wrap'), 'break-word');
+    assert.equal(style.get('min-width'), '0');
+  }
+  // The band inherits these corners.
+  assert.equal(card.get('border-radius'), 'var(--theme-radius-2xl)');
+  assert.equal(styleOf(components, '.cc-scripture').get('background'), 'var(--theme-scripture-bg)');
+  // No margins of the browser's own on the title or the quotation, and none around the body.
+  for (const selector of ['.cc-card__title', '.cc-scripture__quote']) {
+    assert.equal(styleOf(components, selector).get('margin'), '0');
+  }
+  assert.equal(styleOf(components, '.cc-card__body > :first-child').get('margin-top'), '0');
+  assert.equal(styleOf(components, '.cc-card__body > :last-child').get('margin-bottom'), '0');
+  // One title size at every heading level, and space around the body.
+  const title = styleOf(components, '.cc-card__title');
+  assert.equal(title.get('font-family'), 'var(--theme-font-display)');
+  assert.equal(title.get('font-size'), 'var(--theme-text-xl)');
+  assert.equal(styleOf(components, '.cc-card__body').get('padding'), 'var(--theme-space-6)');
+  // The band follows the card's top corners.
+  const header = styleOf(components, '.cc-card__header');
+  assert.equal(header.get('border-radius'), 'inherit');
+  assert.equal(header.get('border-end-start-radius'), '0');
+  assert.equal(header.get('border-end-end-radius'), '0');
+  assert.equal(
+    styleOf(components, '.cc-scripture__reference').get('color'),
+    'var(--theme-accent-text)',
+  );
+  // Both lines: a browser that can't read the second still draws the dash.
+  assert.match(read('css/components.css'), /content: '— ';\s+content: '— ' \/ '';/);
+  // Forced-colors mode drops the band's color and draws this border under the title.
+  assert.equal(
+    styleOf(components, '.cc-card__header').get('border-block-end'),
+    '1px solid transparent',
+  );
+  const quote = styleOf(components, '.cc-scripture__quote');
+  assert.equal(quote.get('font-family'), 'var(--theme-font-body)');
+  assert.equal(quote.get('font-style'), 'italic');
+  // The line breaks of poetry.
+  assert.equal(quote.get('white-space'), 'pre-line');
+});
+
 test('a link styled as a button, the focus ring and `hidden` keep working', () => {
   const { components } = sheets();
   assert.equal(styleOf(components, '.cc-button').get('text-decoration'), 'none');
   for (const selector of ['.cc-button[hidden]', '.cc-badge[hidden]']) {
     assert.equal(styleOf(components, selector).get('display'), 'none');
   }
-  // base.css draws the focus ring; a component must not take it away.
+  // base.css draws the focus ring; a component must not take it away, or clip it.
   for (const rule of components) {
-    for (const property of rule.declarations.keys()) assert.doesNotMatch(property, /^outline/);
+    for (const property of rule.declarations.keys()) {
+      assert.doesNotMatch(property, /^(outline|overflow(-(x|y|block|inline))?$|clip|contain$)/);
+    }
   }
 });

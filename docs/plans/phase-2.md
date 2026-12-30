@@ -201,7 +201,7 @@ kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pair
 
 ### 4.4 Other tokens (carried over from the original)
 
-- **Fonts:** `--theme-font-display` Cinzel (h1, h2), `--theme-font-body` Lora (body, scripture),
+- **Fonts:** `--theme-font-display` Cinzel (h1, h2, card titles), `--theme-font-body` Lora (body, scripture),
   `--theme-font-ui` DM Sans (navigation, buttons, labels, the admin's text), each with the
   original fallbacks (Georgia, system-ui). JetBrains Mono is dropped: nothing shows code yet.
 - **Type scale, spacing, radius, shadows:** the original's values, as `--theme-text-*`,
@@ -369,10 +369,10 @@ classes; none has a `<style>` color of its own.
 | Component | Props and behavior | Tests (Vitest, jsdom) |
 |---|---|---|
 | `CcButton` | `variant`: primary, secondary, ghost; `type` default `button`; renders `<a>` when given `href`; `disabled` | Role and name; default type; disabled is not clickable; link form |
-| `CcCard` | optional `title` (a string, so nothing focusable goes in the header band), `as` heading level (default h2); `featured` | Header only when titled; heading level; slot content |
+| `CcCard` | optional `title` (a string, so nothing focusable goes in the header band), `as` heading level (default h2); `featured` (a gold top rule and a deeper shadow) | Header only when titled; heading level; slot content |
 | `CcBadge` | `tone`: forest, teal, gold; text only (never color alone) | Class per tone; text rendered |
 | `CcField` | label, `type` (text, email, textarea, select), hint, `error`; ids wired with `aria-describedby`, `aria-invalid` when in error | Label is associated; hint and error are described; invalid state |
-| `CcScripture` | quotation (Lora italic) and reference (`accent-text`), `<figure>` + `<blockquote>` + `<figcaption>` | Structure and reference |
+| `CcScripture` | `quote` (Lora italic) and `reference` (`accent-text`) strings, `<figure>` + `<blockquote>` + `<figcaption>`; no slot, so nothing clickable goes inside (link and focus colors aren't approved on `scripture-bg`) | Structure and reference |
 | `CcContainer`, `CcSection` | width and vertical rhythm from the original; `as` element | Element and class |
 | `CcSchemeSwitch` | three radio buttons, System / Light / Dark, in a `<fieldset>` with a legend | Keyboard and checked state follow `useColorScheme()` |
 
