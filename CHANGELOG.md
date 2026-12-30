@@ -60,6 +60,23 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, replaced by the logos in
   `libs/shared/theme/libby/logo/`
 
+### Fixed
+- Security updates for 30 advisories:
+  - Laravel API: `egulias/email-validator` 4.0.7 (SMTP command injection, GHSA-gqww-hx7q-rvqm; high CPU use on
+    long domain labels, GHSA-8fc8-4g95-gg3h), `league/commonmark` 2.12.0 (unlimited fetching by the Embed
+    extension, which now embeds 20 URLs per document by default, GHSA-5gh6-chcf-gvwv), `nesbot/carbon` 3.17.0
+    (slow parsing of long dates and intervals, GHSA-5cvh-686p-h46c and GHSA-3hfg-7jjg-93f8) and `nette/utils`
+    4.1.7 (slow transliteration of long text, GHSA-hccp-p4jh-xqp3)
+  - Admin and site: `node-forge` 1.5.0, for certificate and encryption handling advisories
+    (GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr, GHSA-v27q-xm59-5w47, GHSA-j9p8-jr9h-jf4f, GHSA-4f24-j528-49r3,
+    GHSA-8vcw-c7rf-mfwq, GHSA-cr65-7wx4-q5vw, GHSA-4f2g-8g52-xpr2, GHSA-m29p-c7xq-xwj3, GHSA-3749-gxg9-4qm7,
+    GHSA-fx9c-v7fv-x2gr, GHSA-x728-49rf-gm68). It is used only by the development server
+  - Build and test tools: `tar` 8.2.3 (GHSA-2h56-6pjq-xv8m, GHSA-4fq2-59rh-c7cw, GHSA-5vw7-xqq4-x9hg,
+    GHSA-8282-h5g3-523j, GHSA-844h-fxvq-x544, GHSA-9pfw-68pj-348w, GHSA-hjrx-998g-jwmr, GHSA-p4w4-63wp-74wq,
+    GHSA-q375-c72j-q2hj, GHSA-q6pp-gp3x-fc7h, GHSA-qxp6-2fh7-hvwj) and `minimatch` 11.0.25
+    (GHSA-p9q2-3w37-w9wr), with `brace-expansion` 5.1.6 and `@isaacs/nonrecursive-glob-match` 1.1.14, which it
+    needs. The exact versions in the `pnpm-workspace.yaml` overrides moved with them
+
 ## [0.1.0] — 2026-12-23
 
 The first release of ChapelCore as Nuxt + Laravel (Phase 1, Foundation): an API that reports its
