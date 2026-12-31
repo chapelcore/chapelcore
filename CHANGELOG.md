@@ -38,8 +38,24 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - **Libby's icons** (`logo/icons/`, iteration 2.3): `favicon.svg` and `favicon.ico` from the simplified
   plain seal, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from the full seal, and
   `site.webmanifest`
+- **Component library** (`libs/ts/vue/ui`, `@chapelcore/vue-ui`, iteration 2.4): Vue components shipped as
+  source with no build step and no Nuxt imports: `CcButton`, `CcBadge`, `CcCard`, `CcScripture`, `CcField`,
+  `CcContainer`, `CcSection` and `CcSchemeSwitch` (System / Light / Dark), and the `useColorScheme()`
+  composable, which remembers the choice in `localStorage` under `chapelcore-color-scheme` and sets
+  `data-theme` on `<html>`. It has its own `lint`, `type-check` and `test` tasks
+- **Shared stylesheets** (`libs/shared/theme/css/`, iteration 2.4): `base.css` (element defaults) and
+  `components.css` (the `cc-` classes), from semantic tokens only, exported as
+  `@chapelcore/theme/css/base.css` and `@chapelcore/theme/css/components.css`. No app loads them yet
+- **Corner radius `--theme-radius-2xl`** (1rem) in Libby's theme (iteration 2.4)
+- **Stylesheet test** (`scripts/theme-css.test.mjs`, part of `pnpm test:scripts`, iteration 2.4): checks that
+  each text color in the two stylesheets sits on a background Libby's theme approves for it, and that rules
+  pages rely on (underlined links, the focus ring, the disabled look) are there
+- Development dependencies, for the component library: `@vitejs/plugin-vue` 6.0.11, `eslint-plugin-vue`
+  10.12.1 and `vue-eslint-parser` 10.4.2, at versions the lockfile already had
 
 ### Changed
+- **Admin status page** (iteration 2.4): its `<main>` is the component library's `CcContainer`. The admin
+  loads no theme stylesheet yet, so it looks as before
 - **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the
   system-color rule and the archive path
 - **Color check and `contrast` CI job** (`scripts/check-colors.mjs`, iteration 2.2): the check no longer only
@@ -49,7 +65,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   It also fails on `--chapelcore-*` outside `VersionBadge.vue`, the swatch classes outside `/design`, declaring
   `--theme-*` properties, `opacity` outside `@keyframes` and disabled rules, and filters, blending and the
   other `*-opacity` properties outside disabled rules, except for the values that change nothing
-  (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui` (once it exists)
+  (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui`
   and the theme's hand-written files. The `contrast` job now runs four steps:
   `build-theme.mjs --check`, `check-contrast.mjs`, `check-colors.mjs` and `check-fonts.mjs` (from 2.3)
 - Laravel API: `laravel/framework` 13.46.0 → 13.48.0, with minor and patch updates of other packages Laravel

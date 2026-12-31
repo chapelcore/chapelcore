@@ -202,7 +202,7 @@ kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pair
 ### 4.4 Other tokens (carried over from the original)
 
 - **Fonts:** `--theme-font-display` Cinzel (h1, h2, card titles), `--theme-font-body` Lora (body, scripture),
-  `--theme-font-ui` DM Sans (navigation, buttons, labels, the admin's text), each with the
+  `--theme-font-ui` DM Sans (h3 to h6, navigation, buttons, labels, the admin's text), each with the
   original fallbacks (Georgia, system-ui). JetBrains Mono is dropped: nothing shows code yet.
 - **Type scale, spacing, radius, shadows:** the original's values, as `--theme-text-*`,
   `--theme-space-*`, `--theme-radius-*`, `--theme-shadow-*`. Shadows are the only tokens allowed
@@ -219,7 +219,7 @@ libs/shared/theme/                         @chapelcore/theme (CSS and data only,
 ├── README.md                              what a theme is, the token rules, how a church rebrands
 ├── css/
 │   ├── base.css                           element defaults (body, headings, links, focus) from semantic tokens
-│   └── components.css                     .cc-button, .cc-card, .cc-badge, .cc-field, .cc-scripture, .cc-container, .cc-section
+│   └── components.css                     .cc-button, .cc-card, .cc-badge, .cc-field, .cc-scripture, .cc-container, .cc-section, .cc-scheme-switch
 └── libby/
     ├── tokens.json                        THE SOURCE: palette, semantic tokens (light, dark, role, on, use), fonts, scale
     ├── tokens.css                         generated: semantic tokens only, no palette variables
@@ -228,7 +228,7 @@ libs/shared/theme/                         @chapelcore/theme (CSS and data only,
     ├── fonts.css                          @font-face for Cinzel, Lora, DM Sans
     └── logo/                              the seal and mark SVGs, NOTICE.md (Nazarene trademark, artwork terms), icons/ (tab and home-screen)
 libs/shared/fonts/                         upstream font files, unmodified, one folder per family with its OFL.txt; SOURCES.md with checksums (G8)
-libs/ts/vue/ui/                            @chapelcore/vue-ui: .vue source, no build; Vitest + jsdom tests
+libs/ts/vue/ui/                            @chapelcore/vue-ui: .vue and .ts source, no build; Vitest + jsdom tests
 ├── src/components/                        CcButton, CcCard, CcBadge, CcField, CcScripture, CcContainer, CcSection, CcSchemeSwitch
 ├── src/composables/useColorScheme.ts      System / Light / Dark preference (G9)
 └── test/
@@ -267,7 +267,7 @@ docs/libby-logo-v3.svg, docs/inkscape-logo-instructions.md   removed (2.3, when 
   only). The generated files are committed; `--check` fails when they're stale.
 - **`base.css`** and **`components.css`** use only `var(--theme-*)`. They are plain CSS, so a
   later Blade or other frontend can use the same classes (PLAN: "component CSS, any frontend").
-  Class prefix `cc-`. `base.css` underlines links in running text and sets `scroll-padding-top`
+  Class prefix `cc-`. `base.css` underlines every link (a class may drop it, as buttons do) and sets `scroll-padding-top`
   to the top bar's height, so a focused element is never hidden under it (WCAG 2.4.11).
 - **Theme choice:** the apps import `@chapelcore/theme/libby/tokens.css` (and its `fonts.css`)
   directly. Choosing a theme per deployment is out of scope (§2); the folder layout lets another
@@ -347,8 +347,9 @@ The math (`scripts/lib/contrast.mjs`) is small and fully specified by WCAG, so n
 4.54:1, and the archive's failing pairs from §3.2.
 
 **What the gate can't see:** a component that puts a text token on a background it wasn't
-approved for. The e2e accessibility checks (§6.7) cover that: axe computes the contrast of the
-real, rendered text in both modes, and its "can't tell" results for color contrast fail too
+approved for. For the two shared stylesheets, `scripts/theme-css.test.mjs` (in `test:scripts`)
+checks this against Libby's `on` lists. For the rendered pages, the e2e accessibility checks (§6.7)
+cover it: axe computes the contrast of the real, rendered text in both modes, and its "can't tell" results for color contrast fail too
 unless the test names them with a reason.
 
 It also can't see a decorative token used as an input's border (the property can't tell a card
@@ -382,11 +383,15 @@ on `<html>`; `system` removes the attribute. Rendering touches no `window`, so a
 prerendered page (`/design`) renders "System" first and hydrates without a mismatch. Every use on
 a page shares one choice, read from storage when the first component mounts (or a choice is
 made) and updated when another tab changes it. Any other stored value counts as `system` and is
-left there; where the browser blocks or fills storage, the choice lasts until the page closes. It never asks
+left there; where storage is blocked or full, the choice lasts until the page closes. It never asks
 `matchMedia`: without `data-theme`, the CSS follows the system itself. On test the
 admin and the site share one origin, and in production the admin shares the old site's: the key's
 `chapelcore-` prefix keeps it apart from the old site's storage, and both of our apps honor it,
 which is intended (one choice for the church's own screens).
+
+For the first public form (from Phase 3): on a prerendered page, an email address typed or a choice
+made in a `CcField` before the page's script runs is replaced by the model's value, and the form has
+to move focus to the first field in error (both are in the component's header).
 
 ### 6.4 Fonts (G7, G8)
 
@@ -503,6 +508,20 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
 - From `libs/shared/theme/libby/logo/`, the icons are copied from `icons/` only. `apple-touch-icon.png`
   gets its own `<link>`, and no icon is declared `maskable` in the manifest.
 
+**Carried over from 2.4, for 2.5** (the head script's rule and the switch's height are under
+"Admin" above):
+- `data-theme` stays on `<html>` after client-side navigation away from `/design`, so the chosen
+  scheme follows to other pages of the site until a full load, although public pages are meant to
+  follow the system only. 2.5 decides whether to keep or clear it.
+- The radios of `CcSchemeSwitch` have `autocomplete="off"`, because without it Chromium, after Back,
+  put an old choice over the stored one in a built app (the dev server didn't show it). The e2e tests
+  should cover Back in Chromium, and the axe run has to pass with that attribute on a radio (not
+  tried yet).
+- Not verified: a page restored from the back/forward cache might show an old scheme.
+- Two cosmetic card issues: a featured card has a small notch at its top corners, and when two cards
+  are forced side by side at 320 px, a button with a long word (such as "Registration") sticks out of
+  its card.
+
 **Both:** `color-scheme: light dark` in the head; the stored choice applied before the first paint
 in the admin; the prerendered public pages follow the system only, and `/design`'s switch applies
 after load.
@@ -589,8 +608,9 @@ from a system fallback.
 ### 6.8 CI and deploy
 
 - `contrast` job: the four steps of 6.2.
-- `test-js`: `@chapelcore/vue-ui`'s lint, type check and tests join through Turborepo; the theme
-  package has no tasks of its own (its checks are root scripts in `test:scripts` and `contrast`).
+- `lint`, `static-analysis` and `test-js`: `@chapelcore/vue-ui`'s lint, type check and tests join
+  through Turborepo; the theme package has no tasks of its own (its checks are root scripts in
+  `test:scripts` and `contrast`).
 - `e2e`: the new spec files; the visual file in Chromium only; one site built with the logo setting.
 - New `visual-baselines.yml` (manual only; its inputs are passed through `env`, never written into
   a `run:` line; no secrets; read-only token).
@@ -608,6 +628,7 @@ from a system fallback.
 | Theme build | `scripts/build-theme.test.mjs` | tokens.json → CSS and `pairs.json`; stale files fail; palette steps never emitted; `color-scheme` in each override; bad references and missing roles refused |
 | Contrast gate | `scripts/check-contrast.test.mjs` | `contrastRatio()` against known values; every rule in 6.2 step 2 (each failure kind has a fixture); the real `libby/tokens.json` and the three brand kits pass |
 | Color lint | `scripts/check-colors.test.mjs` | The existing cases, updated; `accepts()` and `tokenProblem()` for every kind of property and token; every way a style gets in (`<style>`, `style` and `:style`, `v-bind`, SVG attributes, scripts); role per property (`color: var(--theme-accent)` fails, `border-color: var(--theme-accent)` passes); a misspelled or unshared `--theme-` name fails; `--chapelcore-*` outside the badge and swatch classes outside `/design` fail; `opacity`, filters and blending outside `@keyframes` and disabled rules fail; which files are checked (`isChecked()`: logos and generated theme files are exempt, an SVG in an app is not); the real Libby theme |
+| Stylesheets | `scripts/theme-css.test.mjs` | Each text color in `base.css` and `components.css` sits on a background Libby's theme approves for it; every component class is styled; underlined links, the focus ring and the disabled look are there |
 | Fonts | `scripts/check-fonts.test.mjs` | Every file in `SOURCES.md` exists with its SHA-256; every family folder has `OFL.txt`; every `@font-face` points at a listed file |
 | Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a site without `design/index.html` |
 | Components | `libs/ts/vue/ui/test/` | §6.3's table; `useColorScheme()` with a stubbed `localStorage` and `matchMedia`, and without `window` |
@@ -773,8 +794,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | Job | Change |
 |---|---|
 | `contrast` | Three steps in 2.2, four from 2.3 (6.2), instead of `check-colors` alone; still no install |
-| `test-js` | Includes `@chapelcore/vue-ui` (lint, type check, test) through Turborepo |
-| `lint`, `static-analysis` | Unchanged |
+| `lint`, `static-analysis`, `test-js` | Include `@chapelcore/vue-ui` (its lint, type check and tests) through Turborepo; the jobs themselves are unchanged |
 | `e2e` | Accessibility and visual specs; one site built with the logo setting |
 | `visual-baselines.yml` (new, manual only) | Remakes the baselines on a named branch and uploads them |
 | Deploy | Site name and logo for both environments; `deploy:check` requires `/design` |

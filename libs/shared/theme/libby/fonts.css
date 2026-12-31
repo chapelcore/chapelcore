@@ -1,6 +1,6 @@
 /*
- * fonts.css — the @font-face rules for Libby's three fonts: Cinzel (headings), Lora (running
- * text and scripture) and DM Sans (navigation, buttons and labels).
+ * fonts.css — the @font-face rules for Libby's three fonts: Cinzel (h1, h2 and card titles), Lora
+ * (running text and scripture) and DM Sans (h3 to h6, navigation, buttons and labels).
  * Why: the fonts are served from our own server, never from Google Fonts, so visitors' addresses
  * go to no one else and the files can't change by themselves (docs/plans/phase-2.md §6.4).
  * How it connects: exported as @chapelcore/theme/libby/fonts.css; the family names are those in

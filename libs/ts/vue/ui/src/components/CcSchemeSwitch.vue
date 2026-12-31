@@ -1,6 +1,6 @@
 <!--
   CcSchemeSwitch.vue — the System / Light / Dark switch.
-  Why: phase-2.md §6.3 and G9: the admin and /design let people pick a color scheme.
+  Why: phase-2.md §6.3 and G9: one switch for every screen that lets people pick a color scheme.
   How it connects: three radio buttons in a <fieldset>, styled by the `cc-scheme-switch` classes
   in components.css of @chapelcore/theme. They are bound to useColorScheme(), so every switch on
   a page shows the same choice. The radios are native: Tab reaches the chosen one, and the arrow
