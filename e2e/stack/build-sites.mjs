@@ -1,7 +1,8 @@
 // build-sites.mjs — build the admin and the site fresh, the way the host will serve them.
-// Why: a test that passes against an old build proves nothing (R32), and the apps bake the
-// API's address into the build, so the stack needs the admin twice: once for the working API
-// and once for the "down" one (phase-1.md §6.6, 1.8 E3).
+// Why: a test that passes against an old build proves nothing (R32), and the apps bake their
+// settings into the build, so the stack needs the admin twice (for the working API and for
+// the "down" one; phase-1.md §6.6, 1.8 E3) and the site twice (without and with the church's
+// logo; phase-2.md §6.5).
 // How it connects: `pnpm e2e` runs it first. It copies each build's `.output/public/` into
 // `e2e/.sites/<site>/`, which the static servers in playwright.config.ts serve; the admin goes
 // under an `admin/` folder because its baseURL is /admin/.
@@ -45,17 +46,30 @@ rmSync(SITES_DIR, { recursive: true, force: true });
 // The apps import the TS core through its dist/, so build that first.
 build('@chapelcore/core', {});
 
-build('@chapelcore/admin', { CHAPELCORE_API_BASE: ORIGINS.api });
+// The church the admin and the second site belong to, named and pictured as a deployment names
+// it (phase-2.md §6.5); its long name is also the hardest one for the admin's top bar.
+const church = {
+  CHAPELCORE_SITE_NAME: 'Libby Church of the Nazarene',
+  CHAPELCORE_SITE_LOGO: 'libby',
+};
+
+build('@chapelcore/admin', { CHAPELCORE_API_BASE: ORIGINS.api, ...church });
 publish('admin/nuxt', 'admin-ok/admin');
 
-build('@chapelcore/admin', { CHAPELCORE_API_BASE: ORIGINS.apiDbDown });
+build('@chapelcore/admin', { CHAPELCORE_API_BASE: ORIGINS.apiDbDown, ...church });
 publish('admin/nuxt', 'admin-db-down/admin');
 
-// The site's build needs an API address too: it sends its error reports there.
+// The site's build needs an API address too: it sends its error reports there. The logo
+// setting is spelled out, empty, so a developer's .env can't turn it on for this one.
 build('@chapelcore/web', {
   CHAPELCORE_API_BASE: ORIGINS.api,
   CHAPELCORE_SITE_NAME: 'E2E Test Church',
+  CHAPELCORE_SITE_LOGO: '',
 });
 publish('web/nuxt', 'web');
 
-console.log(`Built the admin twice and the site once into ${SITES_DIR}.`);
+// Libby's logo is only ever built beside Libby's name (phase-2.md §6.5).
+build('@chapelcore/web', { CHAPELCORE_API_BASE: ORIGINS.api, ...church });
+publish('web/nuxt', 'web-logo');
+
+console.log(`Built the admin twice and the site twice into ${SITES_DIR}.`);

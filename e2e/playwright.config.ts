@@ -2,7 +2,7 @@
 // Why: the tests drive real browsers against the real admin, site and API (phase-1.md §6.6).
 // How it connects: `pnpm e2e` runs `playwright test` after build-sites.mjs and
 // prepare-api.mjs. The `webServer` list starts the two APIs (php -S, no Node in between, so
-// stopping leaves no orphan) and the three static servers; the browsers are Chromium and
+// stopping leaves no orphan) and the four static servers; the browsers are Chromium and
 // Firefox (E5). `globalSetup` keeps the scheduler heartbeat fresh, as cron does on a server.
 import { defineConfig, devices } from '@playwright/test';
 import { APIS, PORTS, SITES_DIR, LARAVEL_PUBLIC_DIR, apiCommand } from './stack/settings.mjs';
@@ -49,6 +49,7 @@ export default defineConfig({
     staticServer(PORTS.adminOk, 'admin-ok'),
     staticServer(PORTS.adminDbDown, 'admin-db-down'),
     staticServer(PORTS.web, 'web'),
+    staticServer(PORTS.webLogo, 'web-logo'),
   ],
   projects: [
     { name: 'chromium', testIgnore: PREFLIGHT, use: { ...devices['Desktop Chrome'] } },

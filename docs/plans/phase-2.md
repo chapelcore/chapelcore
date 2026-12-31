@@ -573,7 +573,8 @@ round (so the `data-theme` overrides are covered), and with `reducedMotion: 'red
 is caught halfway. Tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, plus the
 `best-practice` rules for landmarks and regions. **Zero violations**, and axe's `incomplete`
 color-contrast results fail too; an exception needs a written reason in the test and your
-approval.
+approval. There is one: axe can't judge the ✓ and ✕ status marks in any color, so the test checks
+instead that each mark has the color of its words.
 
 axe doesn't test focus indicators or obscured focus, so explicit assertions do:
 - Tab reaches the skip link first; the skip link moves focus to `<main>`.
