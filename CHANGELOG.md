@@ -50,8 +50,8 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 - **Stylesheet test** (`scripts/theme-css.test.mjs`, part of `pnpm test:scripts`, iteration 2.4): checks that
   each text color in the two stylesheets sits on a background Libby's theme approves for it, and that rules
   pages rely on (underlined links, the focus ring, the disabled look) are there
-- Development dependencies, for the component library: `@vitejs/plugin-vue` 6.0.11, `eslint-plugin-vue`
-  10.12.1 and `vue-eslint-parser` 10.4.2, at versions the lockfile already had
+- Development dependencies, for the component library: `@vitejs/plugin-vue` 6.1.2, `eslint-plugin-vue`
+  10.14.0 and `vue-eslint-parser` 10.5.1
 
 ### Changed
 - **Admin status page** (iteration 2.4): its `<main>` is the component library's `CcContainer`. The admin
@@ -70,7 +70,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `build-theme.mjs --check`, `check-contrast.mjs`, `check-colors.mjs` and `check-fonts.mjs` (from 2.3)
 - Laravel API: `laravel/framework` 13.46.0 → 13.48.0, with minor and patch updates of other packages Laravel
   depends on, in `composer.lock`
-- Admin and site: Vue 3.5.46 → 3.5.47
+- Admin and site: Vue 3.5.46 → 3.5.48
+- Admin and site lint: the rules of `typescript-eslint`'s strict set run on the workspace's own
+  plugin, not on the copy `@nuxt/eslint` brings, which can be older and miss a newer rule
 
 ### Removed
 - `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, replaced by the logos in

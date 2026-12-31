@@ -741,9 +741,9 @@ installed; pnpm refuses releases less than a day old (R25).
 |---|---|---|---|---|---|
 | `@axe-core/playwright` *(dev, e2e)* | 4.14.1 | runs axe in Playwright pages | Playwright has no accessibility rules; axe is the reference engine (Lighthouse and the browsers' own tools use it) | Deque Systems; monthly releases (last 2026-11-24); no open advisories | MPL-2.0 |
 | `axe-core` *(dev, through the above)* | 4.14.1 | the rules engine | — | Deque; released 2026-12-11 (installed once it is a day old) | MPL-2.0 |
-| `@vitejs/plugin-vue` *(dev, vue-ui)* | **6.0.11**, the version Nuxt already uses, so the lockfile keeps one copy (latest is 6.1.1; it moves when Nuxt moves) | lets Vitest compile `.vue` files in a package without Nuxt | Vitest can't read `.vue` files; in the apps `@nuxt/test-utils` does this, the library has no Nuxt | Vue/Vite team; active | MIT |
-| `eslint-plugin-vue` *(dev, vue-ui)* | **10.12.1**, as `@nuxt/eslint` uses (latest 10.13.0) | Vue style guide rules in the library | Approved in Phase 1 (§9 there); new here as a direct dependency, since `@nuxt/eslint` is for Nuxt apps | Vue team; active | MIT |
-| `vue-eslint-parser` *(dev, vue-ui)* | **10.4.2**, as in the lockfile | reads `.vue` files for ESLint | `eslint-plugin-vue` 10 requires it as a peer dependency | Vue team; active | MIT |
+| `@vitejs/plugin-vue` *(dev, vue-ui)* | **6.1.2** (approved at 6.0.11); the lockfile keeps one copy | lets Vitest compile `.vue` files in a package without Nuxt | Vitest can't read `.vue` files; in the apps `@nuxt/test-utils` does this, the library has no Nuxt | Vue/Vite team; active | MIT |
+| `eslint-plugin-vue` *(dev, vue-ui)* | **10.14.0** (approved at 10.12.1); the lockfile keeps one copy | Vue style guide rules in the library | Approved in Phase 1 (§9 there); new here as a direct dependency, since `@nuxt/eslint` is for Nuxt apps | Vue team; active | MIT |
+| `vue-eslint-parser` *(dev, vue-ui)* | **10.5.1** (approved at 10.4.2), as in the lockfile | reads `.vue` files for ESLint | `eslint-plugin-vue` 10 requires it as a peer dependency | Vue team; active | MIT |
 | `vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `jsdom`, `typescript`, `eslint`, `typescript-eslint`, `@types/node` | the workspace's pinned versions | the library's runtime peer, type check and tests | Approved in Phase 1 | — | MIT / Apache-2.0 |
 
 ### Font files (not npm packages, but third-party files that need the same approval)

@@ -5,7 +5,8 @@
 // How it connects: `pnpm lint` runs `eslint .` here; ESLint 10 uses this file instead of the
 // root one for this folder. withNuxt() comes from .nuxt/, written by `nuxt prepare`. Only the
 // *rules* of typescript-eslint's strict set are added: its full configs would replace the
-// Vue parser on .vue files.
+// Vue parser on .vue files. Our typescript-eslint plugin replaces the one Nuxt brings, so the
+// rules and the code that runs them come from one version.
 import tseslint from 'typescript-eslint';
 import withNuxt from './.nuxt/eslint.config.mjs';
 
@@ -28,4 +29,6 @@ export default withNuxt({
     // As in the root config: numbers read naturally in messages; objects and `unknown` stay banned.
     '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
   },
-});
+})
+  // Nuxt's copy can be older than ours and not know a newer rule.
+  .override('nuxt/typescript/setup', { plugins: { '@typescript-eslint': tseslint.plugin } });

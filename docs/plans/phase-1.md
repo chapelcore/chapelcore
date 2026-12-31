@@ -395,7 +395,8 @@ error reporter are in `@chapelcore/core` (CLAUDE.md step 6).
   style guide rules from eslint-plugin-vue) plus the *rules* of typescript-eslint's strict
   type-aware set and the root's `restrict-template-expressions` override, with the project
   service reading `.vue` files. Adding typescript-eslint's whole configs would replace the
-  Vue parser. ESLint 10 uses the nearest config file, so the apps' configs replace the root
+  Vue parser. Our typescript-eslint plugin also replaces the one `@nuxt/eslint` brings, which can
+  be older and miss a newer rule. ESLint 10 uses the nearest config file, so the apps' configs replace the root
   one in their folders.
 - **Local development:** the web on `http://localhost:3000`, the admin on
   `http://localhost:3001/admin/`, the API on `localhost:8000`, whose local `.env` sets
