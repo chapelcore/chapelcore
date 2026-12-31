@@ -12,6 +12,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Version badge** (iteration 2.5): the admin's top bar shows ChapelCore's symbol, name and version (the
+  one in `version.json`) in the graphite brand's colors and Atkinson Hyperlegible Next; below 64rem it shows
+  the symbol and the number, and screen readers still read the name
 - **Theme package** (`libs/shared/theme`, iteration 2.2): Libby's theme as data in `libby/tokens.json`: the
   palette, the semantic color tokens (each with a role and a light and a dark value; text and ui tokens also have an
   `on` list of the backgrounds they are approved on), fonts, type scale, spacing, corner radii, shadows and motion. Its README explains

@@ -2,7 +2,8 @@
   SOURCES.md — where each font file in this folder comes from, and its SHA-256.
   Why: the fonts are third-party files served unmodified; this list is how anyone can confirm that.
   How it connects: scripts/check-fonts.mjs reads the tables and fails when a file differs, is
-  missing or is not listed (docs/plans/phase-2.md §6.4). The theme's fonts.css loads the files.
+  missing or is not listed (docs/plans/phase-2.md §6.4). The theme's fonts.css loads the files,
+  except Atkinson's, which the admin's VersionBadge.vue loads.
 -->
 
 # Font sources

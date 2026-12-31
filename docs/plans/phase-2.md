@@ -450,8 +450,8 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
   `pages/index.vue`, unchanged in behavior.
 - **Shell** (`layouts/default.vue`): a skip link (the first Tab stop); a sidebar (`<nav
   aria-label="Admin">`) with one entry, Status, collapsing behind a menu button on narrow screens
-  (`aria-expanded`, `aria-controls`); a top bar with the church's name, the scheme switch and the
-  version badge; `<main>` holds the page. The switch with its legend is about 60px high, so the
+  (`aria-expanded`, `aria-controls`); a top bar with the church's name, the version badge and the
+  scheme switch; `<main>` holds the page. The switch with its legend is about 60px high, so the
   bar hides the legend from sight (screen readers still read it). It stays on screen from 48rem
   up, where the admin raises `base.css`'s `scroll-padding-top` so that a church name of two lines
   still hides nothing; on a narrower screen the bar wraps and scrolls away with the page.
@@ -461,7 +461,9 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
   words) and "ChapelCore 0.2.0" in Atkinson Hyperlegible Next. The version comes from
   `version.json`, as now. It is the only place the admin uses brand colors (G10). Atkinson's
   `@font-face` is declared in `VersionBadge.vue`, loading the file in `libs/shared/fonts/` (decided
-  2026-12-26).
+  2026-12-26). Below 64rem the badge shows the symbol and the number, so the bar stays low: the name
+  is hidden from sight and screen readers still read it. In forced colors the pill keeps the
+  brand's colors.
 - **The status page** keeps every behavior and every text of 1.7 (the e2e tests prove it); only
   its look changes: a `CcCard` per section, `CcBadge`-style status words (still with ✓ / ! / ✕
   and never color alone), `CcButton` for "Check again" and "Test error reporting", and the error

@@ -1,6 +1,6 @@
 // shell.test.ts — the admin's shell: what surrounds every page.
-// Why: phase-2.md §6.5: a skip link first, a top bar with the church's name and the scheme
-// switch, a navigation named "Admin" behind a menu button on narrow screens, and one <main>.
+// Why: phase-2.md §6.5: a skip link first, a top bar with the church's name, the version badge
+// and the scheme switch, a navigation named "Admin" behind a menu button on narrow screens, and one <main>.
 // How it connects: mounts app/layouts/default.vue in Vitest's `nuxt` project with a paragraph
 // as the page. jsdom applies no styles, so what shows at which width, and the focus ring, are
 // checked by e2e/tests/accessibility.spec.ts.
@@ -27,8 +27,14 @@ describe("the admin's shell", () => {
   it('has one banner with the church name and the color-scheme switch', async () => {
     const { shell } = await mountShell();
     expect(shell.findAll('header')).toHaveLength(1);
-    expect(shell.get('header').text()).toContain('ChapelCore');
+    expect(shell.get('header .admin-church').text()).toBe('ChapelCore');
     expect(shell.get('header').get('legend').text()).toBe('Color scheme');
+  });
+
+  it('has the version badge between the church name and the switch', async () => {
+    const { shell } = await mountShell();
+    const bar = [...shell.get('header').element.children].map((child) => child.classList[0]);
+    expect(bar).toEqual(['admin-church', 'version-badge', 'cc-scheme-switch', 'cc-button']);
   });
 
   it('holds the page in one <main> that can take focus', async () => {

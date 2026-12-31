@@ -1,14 +1,14 @@
 <!--
   layouts/default.vue — the admin's shell: what surrounds every page.
-  Why: phase-2.md §6.5: a skip link (the first Tab stop), a top bar with the church's name and the
-  color-scheme switch, a navigation named "Admin" and one <main> that holds the page. On a narrow
-  screen the navigation is behind a "Menu" button.
+  Why: phase-2.md §6.5: a skip link (the first Tab stop), a top bar with the church's name, the
+  version badge and the color-scheme switch, a navigation named "Admin" and one <main> that holds
+  the page. On a narrow screen the navigation is behind a "Menu" button.
   How it connects: app.vue draws each page inside this layout. The name is the build's
   CHAPELCORE_SITE_NAME and the switch is the component library's CcSchemeSwitch. The colors are
   Libby's theme tokens (nuxt.config.ts loads the stylesheets). The switch's legend is hidden from
   sight (and still read aloud) to keep the top bar low. The bar stays on screen from 48rem up;
   app/assets/css/admin.css keeps that much clear, so the bar doesn't hide the focused element.
-  Tested by test/nuxt/shell.test.ts and e2e/tests/accessibility.spec.ts.
+  Tested by test/nuxt/shell.test.ts, e2e/tests/admin.spec.ts and accessibility.spec.ts.
 -->
 <script setup lang="ts">
 import CcSchemeSwitch from '@chapelcore/vue-ui/components/CcSchemeSwitch.vue';
@@ -43,6 +43,7 @@ function closeMenu(): void {
 
     <header class="admin-topbar">
       <p class="admin-church">{{ siteName }}</p>
+      <VersionBadge />
       <CcSchemeSwitch />
       <button
         ref="menuButton"
@@ -118,6 +119,13 @@ function closeMenu(): void {
   line-height: var(--theme-text-lg-line-height);
 }
 
+/* On a phone the name wraps beside the version badge, which would else take a row of its own. */
+@media not all and (min-width: 35rem) {
+  .admin-church {
+    flex-basis: 10rem;
+  }
+}
+
 /* The switch without its legend on screen: one row high. Screen readers still read it. */
 .admin-topbar :deep(.cc-scheme-switch__legend) {
   position: absolute;
@@ -191,7 +199,7 @@ function closeMenu(): void {
     z-index: 1;
   }
 
-  /* The name takes what the switch leaves and wraps there, so the bar stays low. */
+  /* The name takes what the badge and the switch leave and wraps there, so the bar stays low. */
   .admin-church {
     flex-basis: 0;
   }

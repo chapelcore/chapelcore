@@ -212,7 +212,7 @@ test.describe('the admin shell', () => {
   test('keeps enough clear for a church name that takes two lines', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 360 });
     await ADMIN.open(page);
-    // Any church sets its own name; this one takes two lines beside the switch.
+    // Any church sets its own name; this one takes two lines beside the badge and the switch.
     await page
       .getByRole('banner')
       .getByText(CHURCH)

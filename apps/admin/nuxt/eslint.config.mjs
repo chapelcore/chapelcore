@@ -28,6 +28,11 @@ export default withNuxt({
     ...strictTypeCheckedRules,
     // As in the root config: numbers read naturally in messages; objects and `unknown` stay banned.
     '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    // Prettier writes a void element such as <img /> with the slash.
+    'vue/html-self-closing': [
+      'error',
+      { html: { void: 'any', normal: 'always', component: 'always' } },
+    ],
   },
 })
   // Nuxt's copy can be older than ours and not know a newer rule.

@@ -1,8 +1,8 @@
 // scheme.ts — the four ways a page can end up light or dark, and how a test gets it there.
 // Why: a theme follows the system, and the color-scheme switch can override it either way with
 // `data-theme` on <html> (phase-2.md §6.3 and §6.7), so both directions must be tested.
-// How it connects: used by accessibility.spec.ts. Call emulate() before the page loads and
-// override() once it is ready.
+// How it connects: used by accessibility.spec.ts and admin.spec.ts. Call emulate() before the
+// page loads and override() once it is ready.
 import { expect, type Page } from '@playwright/test';
 
 export interface Scheme {

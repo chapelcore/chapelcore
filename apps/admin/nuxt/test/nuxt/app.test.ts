@@ -24,7 +24,7 @@ describe("the admin's root component", () => {
     const app = await mountSuspended(App, { route: '/' });
     expect(app.findAll('main')).toHaveLength(1);
     expect(app.get('main').findComponent(StatusPage).exists()).toBe(true);
-    expect(app.get('header').text()).toContain('ChapelCore');
+    expect(app.get('header .admin-church').text()).toBe('ChapelCore');
   });
 
   it('has a route at /index.html too, the file the host serves', () => {

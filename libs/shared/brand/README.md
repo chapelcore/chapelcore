@@ -18,10 +18,10 @@ The symbol is a stone arch, the shape of a chapel doorway, held together by its 
 **"Steady software for small churches."** The keystone line, "Everything held together at the core.", is
 for an About page.
 
-**Status:** the admin's build copies graphite's `icons/` for its favicons. The brand colors (in the version
-badge) and Atkinson Hyperlegible Next come into the admin later in Phase 2
-([PLAN.md](../../../PLAN.md) Phase 2 and D21, [phase-2.md §6.5](../../../docs/plans/phase-2.md)). Atkinson's
-file is in [`libs/shared/fonts/`](../fonts/SOURCES.md).
+**Status:** the admin uses graphite ([PLAN.md](../../../PLAN.md) Phase 2 and D21,
+[phase-2.md §6.5](../../../docs/plans/phase-2.md)): its build copies `icons/` for the favicons, and the
+version badge in its top bar takes the colors from `tokens.css` and the symbol from `logo/`, and is set in
+Atkinson Hyperlegible Next from [`libs/shared/fonts/`](../fonts/SOURCES.md).
 
 ## The kits
 
