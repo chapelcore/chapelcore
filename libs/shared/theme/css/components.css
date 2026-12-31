@@ -1,0 +1,394 @@
+/*
+ * components.css — the look of the cc- classes: containers, sections, buttons, badges, cards,
+ * scripture, form fields and the color-scheme switch.
+ * Why: phase-2.md §6.1: plain CSS over semantic tokens, so any frontend can use the same classes.
+ * How it connects: exported as @chapelcore/theme/css/components.css; load it after a theme's
+ * tokens.css and with base.css, which draws the focus ring. The components in
+ * @chapelcore/vue-ui (libs/ts/vue/ui) put these classes on their elements.
+ */
+
+/* ── Layout ── */
+
+/* The original's container: as wide as the window when narrow, then stepped up to 1400px. */
+.cc-container {
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--theme-space-4);
+}
+
+@media (min-width: 640px) {
+  .cc-container {
+    max-width: 640px;
+    padding-inline: var(--theme-space-6);
+  }
+}
+
+@media (min-width: 768px) {
+  .cc-container {
+    max-width: 768px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cc-container {
+    max-width: 1024px;
+    padding-inline: var(--theme-space-8);
+  }
+}
+
+@media (min-width: 1280px) {
+  .cc-container {
+    max-width: 1280px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .cc-container {
+    max-width: 1400px;
+  }
+}
+
+.cc-section {
+  padding-block: var(--theme-space-16);
+}
+
+@media (min-width: 768px) {
+  .cc-section {
+    padding-block: var(--theme-space-24);
+  }
+}
+
+/* ── Buttons ── */
+
+/* The transparent border gives every variant the same size, and shows in forced-colors mode. */
+.cc-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--theme-space-2);
+  margin: 0;
+  padding: var(--theme-space-2) var(--theme-space-5);
+  border: 1.5px solid transparent;
+  border-radius: var(--theme-radius-lg);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  font-weight: 500;
+  line-height: var(--theme-text-sm-line-height);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cc-button--primary {
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+}
+
+.cc-button--primary:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  background: var(--theme-primary-hover);
+}
+
+.cc-button--secondary {
+  border-color: var(--theme-secondary-text);
+  background: transparent;
+  color: var(--theme-secondary-text);
+}
+
+.cc-button--secondary:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  border-color: transparent;
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+}
+
+.cc-button--ghost {
+  background: transparent;
+  color: var(--theme-text);
+}
+
+/* Underlined, because the hover background is the page's own color. */
+.cc-button--ghost:hover:where(:not(:disabled, [aria-disabled='true'])) {
+  background: var(--theme-ghost-hover-bg);
+  text-decoration: underline;
+}
+
+.cc-button:disabled,
+.cc-button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* `display` above would otherwise show an element that has the `hidden` attribute. */
+.cc-button[hidden],
+.cc-badge[hidden] {
+  display: none;
+}
+
+/* ── Badges ── */
+
+.cc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--theme-space-1);
+  padding: var(--theme-space-0-5) var(--theme-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-full);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-xs);
+  font-weight: 500;
+  line-height: var(--theme-text-xs-line-height);
+}
+
+.cc-badge--forest {
+  background: var(--theme-badge-forest-bg);
+  color: var(--theme-badge-forest-text);
+}
+
+.cc-badge--teal {
+  background: var(--theme-badge-teal-bg);
+  color: var(--theme-badge-teal-text);
+}
+
+.cc-badge--gold {
+  background: var(--theme-badge-gold-bg);
+  color: var(--theme-badge-gold-text);
+}
+
+/* ── Cards ── */
+
+/* Links, buttons and the focus ring are approved on this background (tokens.json). */
+.cc-card {
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-2xl);
+  background: var(--theme-surface-raised);
+  box-shadow: var(--theme-shadow-soft-sm);
+  color: var(--theme-text);
+  /* A word wider than the card wraps, and a card in a grid or flex row can shrink to fit. Not
+     `anywhere`, which would also split the words in the card's buttons and badges. */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* A gold rule on top and a deeper shadow. The rule is the top border and a shadow above it, so a
+   featured card is the same size as any other. */
+.cc-card--featured {
+  border-top-color: var(--theme-accent);
+  box-shadow:
+    0 -3px 0 0 var(--theme-accent),
+    var(--theme-shadow-soft-md);
+}
+
+/* Nothing focusable goes in the band: the focus ring isn't approved on it. It takes the card's
+   top corners itself, so the card needs no clipping, which would cut off focus rings. The
+   transparent border shows in forced-colors mode, where the band's color is dropped. */
+.cc-card__header {
+  padding: var(--theme-space-4) var(--theme-space-6);
+  border-block-end: 1px solid transparent;
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--theme-card-header-bg);
+  color: var(--theme-card-header-text);
+}
+
+/* One size at every heading level. */
+.cc-card__title {
+  margin: 0;
+  font-family: var(--theme-font-display);
+  font-size: var(--theme-text-xl);
+  font-weight: 600;
+  line-height: var(--theme-text-xl-line-height);
+}
+
+.cc-card__body {
+  padding: var(--theme-space-6);
+}
+
+/* The body's padding is the space around its content. */
+.cc-card__body > :first-child {
+  margin-top: 0;
+}
+
+.cc-card__body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ── Scripture ── */
+
+/* Put nothing clickable inside: link and focus colors aren't approved on this background. */
+.cc-scripture {
+  margin: var(--theme-space-8) 0;
+  padding: var(--theme-space-6);
+  border-inline-start: 4px solid var(--theme-accent);
+  border-radius: var(--theme-radius-xl);
+  background: var(--theme-scripture-bg);
+  color: var(--theme-text);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* `pre-line` keeps the line breaks of poetry. */
+.cc-scripture__quote {
+  margin: 0;
+  font-family: var(--theme-font-body);
+  font-size: var(--theme-text-lg);
+  font-style: italic;
+  line-height: var(--theme-text-lg-line-height);
+  white-space: pre-line;
+}
+
+.cc-scripture__reference {
+  margin-top: var(--theme-space-2);
+  color: var(--theme-accent-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-xs);
+  font-weight: 600;
+  line-height: var(--theme-text-xs-line-height);
+}
+
+/* The second line keeps screen readers from reading out the dash, where the browser supports it. */
+.cc-scripture__reference::before {
+  content: '— ';
+  content: '— ' / '';
+}
+
+/* ── Form fields ── */
+
+/* The focus ring is base.css's. A field sits on the page or a card, where its colors are approved. */
+.cc-field {
+  /* As in a card, a long word wraps: a field may sit on the page itself. */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.cc-field__label {
+  display: block;
+  margin-bottom: var(--theme-space-1-5);
+  color: var(--theme-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  font-weight: 500;
+  line-height: var(--theme-text-sm-line-height);
+}
+
+.cc-field__required {
+  color: var(--theme-text-muted);
+  font-weight: 400;
+}
+
+.cc-field__hint {
+  margin: 0 0 var(--theme-space-1-5);
+  color: var(--theme-text-muted);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  line-height: var(--theme-text-sm-line-height);
+}
+
+/* 1rem text: below that, iOS zooms the page when the field takes focus. */
+.cc-field__control {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0;
+  /* A browser may draw a select shorter than an input: this is the input's height. */
+  min-height: calc(var(--theme-text-base-line-height) + 2 * var(--theme-space-2) + 2px);
+  padding: var(--theme-space-2) var(--theme-space-4);
+  border: 1px solid var(--theme-border-control);
+  border-radius: var(--theme-radius-lg);
+  background: var(--theme-surface-raised);
+  color: var(--theme-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-base);
+  line-height: var(--theme-text-base-line-height);
+}
+
+.cc-field__control::placeholder {
+  color: var(--theme-placeholder);
+  opacity: 1;
+}
+
+textarea.cc-field__control {
+  resize: vertical;
+}
+
+/* Twice as thick, and drawn inside, so nothing moves when the error appears. */
+.cc-field__control[aria-invalid='true'] {
+  border-color: var(--theme-danger);
+  box-shadow: inset 0 0 0 1px var(--theme-danger);
+}
+
+/* Forced colors drop the shadow, so the border itself is thicker, with less padding to match. */
+@media (forced-colors: active) {
+  .cc-field__control[aria-invalid='true'] {
+    padding: calc(var(--theme-space-2) - 1px) calc(var(--theme-space-4) - 1px);
+    border-width: 2px;
+  }
+}
+
+.cc-field__control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cc-field__error {
+  margin: var(--theme-space-1-5) 0 0;
+  color: var(--theme-danger);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  font-weight: 500;
+  line-height: var(--theme-text-sm-line-height);
+}
+
+/* The paragraph stays for screen readers to watch; with no message it takes no room. */
+.cc-field__error:empty {
+  margin: 0;
+}
+
+/* ── Color-scheme switch ── */
+
+/* It sits on the page, a card or a top bar, where its colors are approved. */
+.cc-scheme-switch {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--theme-text);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  line-height: var(--theme-text-sm-line-height);
+}
+
+.cc-scheme-switch__legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+/* The space is here: browsers place a legend's own margin differently. */
+.cc-scheme-switch__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-space-2);
+  padding-top: var(--theme-space-1-5);
+}
+
+.cc-scheme-switch__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--theme-space-1-5);
+  padding: var(--theme-space-1) var(--theme-space-3);
+  border: 1px solid var(--theme-border-control);
+  border-radius: var(--theme-radius-full);
+  cursor: pointer;
+}
+
+/* The radio's dot shows the choice; the thicker edge, drawn inside, only adds to it. */
+.cc-scheme-switch__option:has(:checked) {
+  border-color: var(--theme-focus);
+  box-shadow: inset 0 0 0 1px var(--theme-focus);
+}
+
+.cc-scheme-switch__radio {
+  margin: 0;
+  accent-color: var(--theme-focus);
+}

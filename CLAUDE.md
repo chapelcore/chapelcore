@@ -19,7 +19,7 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (2026-12-24):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
+**State of the repo (2026-12-30):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
 the contract (`libs/shared/contract`, with its suite), the PHP core (`libs/php/native/core`), the
 Laravel API (`apps/api/laravel`), the TypeScript core (`libs/ts/native/core`), the admin and site
 placeholders (`apps/admin/nuxt`, `apps/web/nuxt`), end-to-end tests (`e2e/`) and the deploy
@@ -28,8 +28,11 @@ pipeline (`scripts/deploy/`, `.github/workflows/deploy.yml`). Its plan is
 production from `main` (after the owner's Approve); production serves the API and the admin, and
 the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/runbooks/release.md),
 [docs/runbooks/hosting.md](docs/runbooks/hosting.md)). **Phase 2** (design system → 0.2.0) is under way
-([docs/plans/phase-2.md](docs/plans/phase-2.md)): iteration 2.2 (Libby's theme in `libs/shared/theme` and the
-contrast gate) is done.
+([docs/plans/phase-2.md](docs/plans/phase-2.md)): iterations 2.2 (Libby's theme in `libs/shared/theme` and the
+contrast gate), 2.3 (self-hosted fonts in `libs/shared/fonts`, the font check, and Libby's logos and
+icons) and 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
+`libs/shared/theme/css`) are done. The admin uses one of the components, but no app loads the theme's
+stylesheets yet (iteration 2.5).
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
@@ -76,9 +79,10 @@ change "looks small".
    against the real API and a real database. A feature isn't working until those pass.
 8. **Contrast gate.** UI changes must pass the automated WCAG AA contrast check in
    light and dark mode. The `contrast` CI job checks that the theme's generated files are
-   current, that every approved color pair meets its minimum in both modes, and that the apps
+   current, that every approved color pair meets its minimum in both modes, that the apps
    use only theme tokens, each in a property that takes its role (text tokens in `color`,
-   background tokens in `background`, and so on). Until the apps are restyled in iteration 2.5,
+   background tokens in `background`, and so on), and that every font file matches its recorded
+   source and every `@font-face` loads one of them. Until the apps are restyled in iteration 2.5,
    the browser's system colors are also allowed
    ([phase-2.md §6.2](docs/plans/phase-2.md), [theme README](libs/shared/theme/README.md)).
 9. **CI/CD for everything that can be automated.** Lint, static analysis, tests,
@@ -160,7 +164,7 @@ See [PLAN.md §2](PLAN.md#2-architecture-at-a-glance). Two rules:
 - **Apps:** `apps/<role>/<framework>`, e.g. `apps/web/nuxt`, `apps/admin/nuxt`, `apps/api/laravel`.
 - **Libraries:** `libs/<language>/<platform>/<name>`, where `native` means no framework,
   e.g. `libs/php/native/core`, `libs/ts/native/core`, `libs/ts/vue/ui`. Language-neutral
-  assets live in `libs/shared/` (`contract`, `theme`, `brand`). The folder states what a library
+  assets live in `libs/shared/` (`contract`, `theme`, `brand`, `fonts`). The folder states what a library
   may depend on.
 
 ---
@@ -260,7 +264,10 @@ the authority for Libby's look; the CSS and the pair list are generated from it
 ([theme README](libs/shared/theme/README.md)). It restores the original Kootenai palette (drift
 analysis: [phase-2.md §3](docs/plans/phase-2.md); the original values, for example:
 `/home/pj/projects/churchos-v7-archive/packages/config/tailwind.config.ts`). The component library
-(iteration 2.4) and the apps (iteration 2.5) start using it ([phase-2.md §9](docs/plans/phase-2.md)).
+(`libs/ts/vue/ui`) puts `cc-` classes on its elements, and the theme's `css/base.css` and
+`css/components.css` style them from semantic tokens ([runbook §10](docs/runbooks/development.md)).
+The apps load no theme stylesheet yet; iteration 2.5 restyles them
+([phase-2.md §9](docs/plans/phase-2.md)).
 
 Principles that carry over: forest green (primary), Kootenai teal (secondary),
 stained-glass gold (accent), teal-tinted charcoal (dark surfaces), warm river stone
@@ -269,11 +276,19 @@ Components use **semantic** tokens, never raw palette values, so another church 
 rebrand by editing tokens only; `pnpm check:colors` fails on any color that isn't a theme token
 (system colors excepted until iteration 2.5).
 
+Fonts are self-hosted (PLAN D23): the projects' own files, unmodified, in `libs/shared/fonts/`, listed
+with their sources and checksums in [SOURCES.md](libs/shared/fonts/SOURCES.md). Libby's three are
+declared in `libby/fonts.css`. Libby's logos and icons are in `libs/shared/theme/libby/logo/`; the
+Church of the Nazarene's logo and name are its registered trademarks, and neither they nor Libby's
+artwork are covered by any license of this repository
+([NOTICE.md](libs/shared/theme/libby/logo/NOTICE.md)).
+
 **Project brand** (PLAN D21): ChapelCore's own logo, icons and colors, separate from church
 themes. The main kit is `graphite` (graphite arch, huckleberry keystone); `keystone` and
 `rose` are alternatives. Each lives in `libs/shared/brand/<kit>/`: `--chapelcore-*` color and
 font tokens, logos, icons, social images and a brand sheet. Fonts: Source Serif 4 (name,
-headings) and Atkinson Hyperlegible Next (interface). It is for ChapelCore's own screens
+headings) and Atkinson Hyperlegible Next (interface); Atkinson's file is in `libs/shared/fonts/`,
+and Source Serif 4's isn't in the repository yet. It is for ChapelCore's own screens
 (admin badge, installer, docs site), never a church's theme. The files are generated outside
 the repository and aren't edited by hand ([libs/shared/brand/README.md](libs/shared/brand/README.md)).
 The apps start using them in Phase 2.
@@ -292,7 +307,7 @@ is `snake_case`; in-code names follow the language or framework standard above.
 ## Commands
 
 From the repo root, with Node 24 active (`fnm use`). Setup:
-[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2026-12-07) and the `check:colors`, `check:contrast` and `theme:build` rows (2026-12-18).
+[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2026-12-07), the `check:colors`, `check:contrast` and `theme:build` rows (2026-12-18), the `check:fonts` row (2026-12-29), and the `@chapelcore/vue-ui` row (2026-12-30).
 Do not document a command until it has been run successfully.
 
 | Command | What it does |
@@ -301,10 +316,11 @@ Do not document a command until it has been run successfully.
 | `pnpm check:pins` | Fail if any dependency or GitHub Action isn't pinned to an exact stable version |
 | `pnpm check:colors` | Fail if a color in the apps, `libs/ts/vue/ui` or the theme's hand-written files doesn't come from a theme token, or a token sits in the wrong kind of property (rules: [theme README](libs/shared/theme/README.md); system colors stay allowed until iteration 2.5) |
 | `pnpm check:contrast` | Fail if any approved color pair of a theme or a brand kit misses its WCAG AA contrast, in light or dark mode |
+| `pnpm check:fonts` | Fail if a file in `libs/shared/fonts/` isn't listed in its `SOURCES.md`, a listed file is missing or differs from its SHA-256, a family folder has no `OFL.txt`, or code under `apps/` or `libs/` has an `@font-face` that loads anything but a listed font, or any of that code names Google Fonts' servers |
 | `pnpm theme:build` · `pnpm theme:build --check` | Write each theme's generated files (`tokens.css`, `pairs.json`, `swatches.css`) from its `tokens.json` · check only: fail when one is missing or out of date, or a theme breaks a rule |
 | `pnpm format` · `pnpm format:check` | Format code files with Prettier · check only (Markdown is not formatted) |
-| `pnpm test:scripts` | Unit tests for `scripts/` (Node's built-in test runner) |
-| `pnpm lint` · `pnpm type-check` · `pnpm test` · `pnpm build` | Run that task in every workspace package through Turborepo (the contract, the TypeScript core and both apps define `lint`, `type-check` and `test`; the core and the apps also `build`; every one of these builds the core first, and the apps' `build` needs `CHAPELCORE_API_BASE`; the `e2e` package defines `lint` and `type-check` only, so `pnpm test` never needs PHP or MariaDB) |
+| `pnpm test:scripts` | Tests for `scripts/` and for the theme's hand-written stylesheets (Node's built-in test runner) |
+| `pnpm lint` · `pnpm type-check` · `pnpm test` · `pnpm build` | Run that task in every workspace package through Turborepo (the contract, the TypeScript core, the component library and both apps define `lint`, `type-check` and `test`; the core and the apps also `build`; every one of these builds the core first, and the apps' `build` needs `CHAPELCORE_API_BASE`; the `e2e` package defines `lint` and `type-check` only, so `pnpm test` never needs PHP or MariaDB) |
 | `pnpm e2e` | Build the apps for the test stack, then run the end-to-end tests (Playwright, Chromium and Firefox) against a real API and the `chapelcore_test` database; needs MariaDB and the one-time browser install ([runbook §9](docs/runbooks/development.md)) |
 | `pnpm contract:suite` | Run the contract suite against the API on both route layouts (starts the APIs itself; uses `chapelcore_test`, so not at the same time as `pnpm e2e` or the Laravel tests) |
 | `pnpm audit` | Known vulnerabilities in npm dependencies |
@@ -314,6 +330,7 @@ Do not document a command until it has been run successfully.
 | `pnpm --filter @chapelcore/core test` | TypeScript core tests only (Vitest; the API client's against a real local HTTP server) |
 | `pnpm --filter @chapelcore/core generate` | Regenerate the core's types from the contract schemas (after any schema change) |
 | `pnpm --filter @chapelcore/core build` | Build the TypeScript core to `dist/` (the apps import it from there; build it before running an app's own commands) |
+| `pnpm --filter @chapelcore/vue-ui test` · `lint` · `type-check` | The component library's tests (Vitest, jsdom), ESLint or `vue-tsc` only (it has no build step; no API needed) |
 | `pnpm --filter @chapelcore/admin test` · `pnpm --filter @chapelcore/web test` | The admin's or the site's tests only (Vitest with `@nuxt/test-utils`; no API needed) |
 | `pnpm --filter @chapelcore/admin dev` · `pnpm --filter @chapelcore/web dev` | Run the admin on `http://localhost:3001/admin/` or the site on `http://localhost:3000` |
 | `composer install --working-dir=libs/shared/contract` | Install the contract's PHP test tools from `composer.lock` |

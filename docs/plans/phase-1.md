@@ -54,6 +54,7 @@
 | §6.7, §8, §8.7, §11, PLAN.md, CLAUDE.md, runbooks | Iteration 1.10 detailed: decisions F1–F8 (§6.7), four checkpoints (§8.7), risks R50–R57, R7, R36 and R37 updated. Production's first deploy is by hand (F1), and the `main` merge is its first workflow run; the 1.9 "Done when" box about production now says what 1.9 did (the environment and key; the `.env` moved to 1.10); the release PR goes into `dev` (F3, CLAUDE.md's Git workflow); PLAN.md's cookie criterion says what can be tested now (F6) and its doctor list drops the mail settings check until Phase 3; release.md §9, hosting.md §4 and github-repository.md say "promotion PR" or "release" where they meant the `staging` → `main` PR, and no longer offer a `www` redirect | Owner, 2026-12-08 |
 | §8.7 | cp3: `releases/placeholder` is removed before the release PR merges, so the runbooks can say it is gone; the "released as 0.1.0" wording in CLAUDE.md and this status joins the two tag boxes as the lines the tag push confirms | Owner, 2026-12-11 |
 | §8.7 | cp3: the second promotion also carries the security updates of PR #159 (nine Composer packages in the API), so the UI check on test is repeated before the `staging` → `main` PR | Owner, 2026-12-23 |
+| §9 | A fifth audit override, `@vercel/nft>glob`; the override versions are listed in `pnpm-workspace.yaml` only | Owner, 2026-12-31 |
 
 ---
 
@@ -394,7 +395,8 @@ error reporter are in `@chapelcore/core` (CLAUDE.md step 6).
   style guide rules from eslint-plugin-vue) plus the *rules* of typescript-eslint's strict
   type-aware set and the root's `restrict-template-expressions` override, with the project
   service reading `.vue` files. Adding typescript-eslint's whole configs would replace the
-  Vue parser. ESLint 10 uses the nearest config file, so the apps' configs replace the root
+  Vue parser. Our typescript-eslint plugin also replaces the one `@nuxt/eslint` brings, which can
+  be older and miss a newer rule. ESLint 10 uses the nearest config file, so the apps' configs replace the root
   one in their folders.
 - **Local development:** the web on `http://localhost:3000`, the admin on
   `http://localhost:3001/admin/`, the API on `localhost:8000`, whose local `.env` sets
@@ -1356,14 +1358,14 @@ pinned exactly. **Nothing is added until you approve it.**
 | `json-schema-to-typescript` *(dev)* | 16.0 | generate TS types from the schemas | keeps types and contract identical | MIT |
 | `@types/node` *(dev)* — ✅ approved 2026-10-21 | 24.19 (matches Node 24) | type descriptions for Node's built-in modules (`node:fs`, `node:path`) used by the tests; no runnable code | TypeScript doesn't know Node's built-ins without it | MIT |
 
-**pnpm settings, ✅ approved 2026-11-21 (1.7):** three `overrides`, each limited to one parent
-and used only at build or test time: `readdir-glob>minimatch` and `editorconfig>minimatch` →
-11.0.9, `js-beautify>glob` → 14.0.6. They replace versions with advisories GHSA-g3hv-75wg-m249
-and GHSA-3g3m-2fjr-6pw4 (Nitro's zip tool, which a static build doesn't run, and Vue Test
-Utils' HTML formatter). Both are a major version above what the parent asks for; each is
-removed when its parent ships a fixed version (licenses ISC and BlueOak-1.0.0). A fourth,
-✅ approved 2026-12-01: `@mapbox/node-pre-gyp>tar` → 8.0.4 for GHSA-25mm-r35j-6hgm (Nitro's
-file tracer, which only looks up prebuilt binaries and never unpacks an archive; BlueOak-1.0.0).
+**pnpm settings, ✅ approved 2026-11-21 (1.7):** exact `overrides`, each limited to one parent
+and used only at build or test time, each at least one major version above what the parent asks
+for and removed when the parent no longer needs it. `pnpm-workspace.yaml` is the list, with each
+one's version, advisories and removal condition. Approved: `readdir-glob>minimatch` (Nitro's zip
+tool, which a static build doesn't run), `editorconfig>minimatch` and `js-beautify>glob` (Vue
+Test Utils' HTML formatter) on 2026-11-21; `@mapbox/node-pre-gyp>tar` (Nitro's file tracer, which
+only looks up prebuilt binaries and never unpacks an archive) on 2026-12-01; `@vercel/nft>glob`
+(the same file tracer) on 2026-12-31. Licenses: ISC and BlueOak-1.0.0.
 `allowBuilds: { esbuild: false }`: pnpm 12 requires a decision for every install script, and
 esbuild's only checks its binary, which comes from its platform package. Node **24.15 or
 later** (`engines`), which Nuxt 4.6.4 and jsdom 31 require; `.nvmrc` stays `24`.

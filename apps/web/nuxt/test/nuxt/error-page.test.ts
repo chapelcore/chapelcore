@@ -12,7 +12,7 @@ import { createError } from '#imports';
 import ErrorPage from '~/error.vue';
 
 function mountPage() {
-  return mountSuspended(ErrorPage, { props: { error: createError({ statusCode: 500 }) } });
+  return mountSuspended(ErrorPage, { props: { error: createError({ status: 500 }) } });
 }
 
 beforeEach(() => {

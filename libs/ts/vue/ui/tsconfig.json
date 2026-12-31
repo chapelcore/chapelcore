@@ -1,0 +1,27 @@
+// tsconfig.json — TypeScript settings for the component library's source, tests and Vitest
+// config (type-check only; no build).
+// Why: CLAUDE.md requires `strict`; these are the TS core's settings, with the resolution a
+// bundler uses, because the apps compile this source with Vite. checkUnknownComponents fails a
+// template that uses a component it didn't import, such as one of Nuxt's.
+// How it connects: `vue-tsc` (the second half of `pnpm type-check`, CI static-analysis) and the
+// ESLint project service read it. tsconfig.src.json extends it to check src/ alone, without Node's
+// types.
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "vueCompilerOptions": {
+    "checkUnknownComponents": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue", "test/**/*.ts", "vitest.config.ts"]
+}

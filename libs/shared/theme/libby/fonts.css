@@ -1,0 +1,49 @@
+/*
+ * fonts.css — the @font-face rules for Libby's three fonts: Cinzel (h1, h2 and card titles), Lora
+ * (running text and scripture) and DM Sans (h3 to h6, navigation, buttons and labels).
+ * Why: the fonts are served from our own server, never from Google Fonts, so visitors' addresses
+ * go to no one else and the files can't change by themselves (docs/plans/phase-2.md §6.4).
+ * How it connects: exported as @chapelcore/theme/libby/fonts.css; the family names are those in
+ * tokens.json's font stacks; the files, unmodified, are in libs/shared/fonts/, and
+ * scripts/check-fonts.mjs checks that every rule loads one of them.
+ */
+
+@font-face {
+  font-family: 'Cinzel';
+  src: url('../../fonts/cinzel/Cinzel[wght].ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lora';
+  src: url('../../fonts/lora/Lora[wght].woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lora';
+  src: url('../../fonts/lora/Lora-Italic[wght].woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../../fonts/dm-sans/DMSans[opsz,wght].woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../../fonts/dm-sans/DMSans-Italic[opsz,wght].woff2') format('woff2');
+  font-style: italic;
+  font-weight: 100 1000;
+  font-display: swap;
+}
