@@ -32,7 +32,8 @@ the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/ru
 contrast gate), 2.3 (self-hosted fonts in `libs/shared/fonts`, the font check, and Libby's logos and
 icons) and 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
 `libs/shared/theme/css`) are done. In iteration 2.5 the admin has its shell (a skip link, a top bar with
-the scheme switch and a navigation) on Libby's theme; its status page and the site aren't restyled yet.
+the scheme switch and a navigation) on Libby's theme, and the site's coming-soon page wears it too, with
+the church's seal and icons when built with the logo setting; the admin's status page isn't restyled yet.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
@@ -266,7 +267,7 @@ analysis: [phase-2.md §3](docs/plans/phase-2.md); the original values, for exam
 `/home/pj/projects/churchos-v7-archive/packages/config/tailwind.config.ts`). The component library
 (`libs/ts/vue/ui`) puts `cc-` classes on its elements, and the theme's `css/base.css` and
 `css/components.css` style them from semantic tokens ([runbook §10](docs/runbooks/development.md)).
-The admin loads them; the site loads none yet. Iteration 2.5 restyles both
+Both apps load them (`css` in each `nuxt.config.ts`); iteration 2.5 restyles their pages
 ([phase-2.md §9](docs/plans/phase-2.md)).
 
 Principles that carry over: forest green (primary), Kootenai teal (secondary),

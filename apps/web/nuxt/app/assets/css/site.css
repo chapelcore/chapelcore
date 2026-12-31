@@ -1,0 +1,82 @@
+/*
+ * site.css — the layout of the public site's coming-soon page, on top of the theme's stylesheets.
+ * Why: phase-2.md §6.5: the church's seal, name and "coming soon" centered, the version at the
+ * foot, and a light and a dark seal that follow the same selectors as the theme's colors.
+ * How it connects: nuxt.config.ts loads it after tokens.css, fonts.css, base.css and
+ * components.css; app/pages/index.vue uses the classes. Colors are theme tokens only.
+ */
+
+.coming-soon {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  text-align: center;
+}
+
+.coming-soon__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--theme-space-8);
+}
+
+/* A long church name wraps inside the page, in lines of even length. */
+.coming-soon h1 {
+  max-width: 100%;
+  margin: 0 0 var(--theme-space-3);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.coming-soon__main p {
+  margin: 0;
+  font-size: var(--theme-text-lg);
+  line-height: var(--theme-text-lg-line-height);
+}
+
+.coming-soon__footer {
+  padding: var(--theme-space-4);
+  color: var(--theme-text-muted);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-text-sm);
+  line-height: var(--theme-text-sm-line-height);
+}
+
+.coming-soon__footer p {
+  margin: 0;
+}
+
+/* The seal: never narrower than 96px, below which the Bible and cross can't be read (§6.5),
+   smaller on a narrow or short screen, with clear space around the whole seal. */
+.church-seal {
+  width: clamp(96px, min(45vw, 40vh), 256px);
+  height: auto;
+  margin-bottom: var(--theme-space-8);
+}
+
+/* One of the two files shows, chosen as tokens.css chooses the colors: by the system's setting,
+   unless data-theme on <html> says otherwise. */
+.church-seal--dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .church-seal--light {
+    display: none;
+  }
+
+  :root:not([data-theme='light']) .church-seal--dark {
+    display: inline;
+  }
+}
+
+:root[data-theme='dark'] .church-seal--light {
+  display: none;
+}
+
+:root[data-theme='dark'] .church-seal--dark {
+  display: inline;
+}

@@ -42,6 +42,15 @@ describe('the web placeholder page', () => {
     expect(config.app.baseURL).toBe('/');
     expect(config.public.apiBase).toBe('http://localhost:8000');
     expect(config.public.siteName).toBe('ChapelCore');
-    expect(config.public.siteLogo).toBe('');
+  });
+
+  it('shows no picture in a build without the logo setting', async () => {
+    const page = await mountSuspended(HomePage);
+    expect(page.find('img').exists()).toBe(false);
+  });
+
+  it("is laid out in the component library's container, as its <main>", async () => {
+    const page = await mountSuspended(HomePage);
+    expect(page.get('main').classes()).toContain('cc-container');
   });
 });

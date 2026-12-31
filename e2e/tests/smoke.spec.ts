@@ -21,7 +21,7 @@ test('the built admin loads under /admin/ with its title', async ({ page }) => {
   await expect(page).toHaveTitle('ChapelCore Admin');
 });
 
-test("the builds hold the church's name, and the site built for it holds the logo setting", async ({
+test("the builds hold the church's name, and only the site built for it links its icons", async ({
   request,
 }) => {
   // The settings the apps bake into the page (stack/build-sites.mjs sets them).
@@ -29,9 +29,9 @@ test("the builds hold the church's name, and the site built for it holds the log
   expect(await (await request.get(`${ORIGINS.adminOk}/admin/`)).text()).toContain(name);
   const site = await (await request.get(`${ORIGINS.webLogo}/`)).text();
   expect(site).toContain(name);
-  expect(site).toContain('siteLogo:"libby"');
+  expect(site).toContain('href="/favicon.svg"');
   const plain = await (await request.get(`${ORIGINS.web}/`)).text();
-  expect(plain).toContain('siteLogo:""');
+  expect(plain).not.toContain('href="/favicon.svg"');
 });
 
 test('the API answers /health with no prefix, and everything is ok', async ({ request }) => {

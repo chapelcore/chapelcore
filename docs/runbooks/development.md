@@ -500,9 +500,10 @@ would write.
 
 Two Nuxt apps, both built to static files by `nuxt generate`. The admin
 (`@chapelcore/admin`) runs only in the browser, under `/admin/`, and for now shows the API's
-health. The site (`@chapelcore/web`) is prerendered HTML, for now a coming-soon page with
-the church's name and the version. Both report errors in the browser to the API, which
-logs them (§6.5).
+health. The site (`@chapelcore/web`) is prerendered HTML, for now a coming-soon page in Libby's
+theme with the church's name and the version; built with `CHAPELCORE_SITE_LOGO=libby` it also
+shows the church's seal and icons. Both report errors in the browser to the API, which logs them
+(§6.5).
 
 ### 8.1 Build the core first
 
@@ -548,9 +549,10 @@ cp apps/web/nuxt/.env.example apps/web/nuxt/.env
 ```
 
 and in both files set `CHAPELCORE_API_BASE=http://localhost:8000/api`. The site's `.env`
-also takes the church's name, `CHAPELCORE_SITE_NAME` (ChapelCore when empty). The
-example's own value is the local API, so once an app has a `.env`, its static build
-(§8.6) uses whatever address that file holds.
+also takes the church's name, `CHAPELCORE_SITE_NAME` (ChapelCore when empty), and
+`CHAPELCORE_SITE_LOGO=libby` for Libby's seal and icons, which builds only with the name
+"Libby Church of the Nazarene". The example's own value is the local API, so once an app has a
+`.env`, its static build (§8.6) uses whatever address that file holds.
 
 Don't set Nuxt's own `NUXT_PUBLIC_…` or `NUXT_APP_…` variables: they would replace these
 settings without their checks, so the apps stop with a message naming the variable.
@@ -588,7 +590,7 @@ It should end with 107 passing tests.
 pnpm --filter @chapelcore/web test
 ```
 
-It should end with 39 passing tests. ESLint and the type check run for every package
+It should end with 50 passing tests. ESLint and the type check run for every package
 with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Four checks guard the theme,
 its use and the fonts, and the `contrast` CI job runs them. The first must report that every generated
 theme file is up to date:
@@ -786,8 +788,7 @@ both.
 
 A themed page also loads, from `@chapelcore/theme` (a dependency to add the same way), the theme's
 `libby/tokens.css` and `libby/fonts.css`, and then `css/base.css` and `css/components.css`
-(`css` in the app's `nuxt.config.ts`). The admin loads them, and is the only app that has the
-library today.
+(`css` in the app's `nuxt.config.ts`). Both apps load them and have the library.
 
 ### 10.3 Add a component
 

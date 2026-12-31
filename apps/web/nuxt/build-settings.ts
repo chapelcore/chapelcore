@@ -5,9 +5,9 @@
 // that church's logo (phase-2.md §6.5).
 // How it connects: nuxt.config.ts calls apiBaseFrom() for runtimeConfig.public.apiBase,
 // requireApiBase() when generating, siteNameFrom() and siteLogoFrom() for
-// runtimeConfig.public.siteName and .siteLogo, and appHead() for the page head. The API and
-// name rules are the admin's, repeated because each app has its own copy. Tested by
-// test/unit/build-settings.test.ts.
+// runtimeConfig.public.siteName and for the logo the build holds (`#church-logo`), and
+// appHead() for the page head. The API and name rules are the admin's, repeated because each
+// app has its own copy. Tested by test/unit/build-settings.test.ts.
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -101,11 +101,20 @@ export function refuseNuxtOverrides(env: Env): void {
   }
 }
 
+/** A church's tab and home-screen icons; a build with its logo copies the files to the root. */
+const CHURCH_ICONS = [
+  { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+  { rel: 'manifest', href: '/site.webmanifest' },
+] as const;
+
 /**
- * The page head: English, the title, not indexed (the placeholder is only on test), and in
- * the browser's own light or dark colors (`color-scheme`, E6), chosen before any CSS loads.
+ * The page head: English, the title, not indexed (the placeholder is only on test), light or
+ * dark as the system says (`color-scheme`), chosen before any CSS loads, and the church's
+ * icons only with its logo (phase-2.md §6.6).
  */
-export function appHead(title: string) {
+export function appHead(title: string, logo: SiteLogo) {
   return {
     htmlAttrs: { lang: 'en' },
     title,
@@ -113,5 +122,6 @@ export function appHead(title: string) {
       { name: 'robots', content: 'noindex' },
       { name: 'color-scheme', content: 'light dark' },
     ],
+    link: logo === '' ? [] : CHURCH_ICONS.map((icon) => ({ ...icon })),
   };
 }

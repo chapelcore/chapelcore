@@ -72,6 +72,10 @@ The icons are generated outside the repository from the logo files and aren't ed
 one, make it again and replace it in a reviewed PR. The PNG, ICO and manifest files can't carry a header
 comment, so this table is their description.
 
+The public site shows the two color seals and copies `icons/` into its build only with
+`CHAPELCORE_SITE_LOGO=libby`. The files are chosen when the site is built
+(`apps/web/nuxt/app/church-logo/`), so a build without the setting holds none of the artwork.
+
 The Church of the Nazarene's logo and name are its registered trademarks, and neither they nor the
 artwork may be reused by others ([NOTICE.md](libby/logo/NOTICE.md)).
 

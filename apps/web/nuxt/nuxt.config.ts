@@ -5,7 +5,15 @@
 // nothing leaves the machine.
 // How it connects: build-settings.ts reads the environment; `nuxt generate` writes
 // .output/public/, which 1.9 deploys to test only. The test folders are added to Nuxt's
-// tsconfigs so the type check and ESLint see them.
+// tsconfigs so the type check and ESLint see them. build.transpile: @chapelcore/vue-ui ships
+// .vue and .ts source, which the app compiles (phase-2.md §6.3).
+// The look (phase-2.md §6.5): Libby's theme, fonts and the shared stylesheets, then site.css.
+// The logo setting decides at build time what `#church-logo` is, and copies the church's icons
+// into the build root; without it the build holds none of the artwork. Each font family's
+// license text goes under licenses/fonts/, since a build otherwise holds the font files alone.
+import { cpSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   apiBaseFrom,
   appHead,
@@ -20,6 +28,10 @@ refuseNuxtOverrides(process.env);
 const siteName = siteNameFrom(process.env);
 const siteLogo = siteLogoFrom(process.env);
 
+/** A folder of libs/shared/, for the files the build copies as they are. */
+const shared = (folder: string) =>
+  fileURLToPath(new URL(`../../../libs/shared/${folder}`, import.meta.url));
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-21',
   modules: [
@@ -31,8 +43,38 @@ export default defineNuxtConfig({
       }
     },
   ],
-  app: { head: appHead(siteName) },
-  runtimeConfig: { public: { apiBase: apiBaseFrom(process.env), siteName, siteLogo } },
+  app: { head: appHead(siteName, siteLogo) },
+  // One of app/church-logo/'s files, so the artwork is imported only by the church's own build.
+  alias: {
+    '#church-logo': fileURLToPath(
+      new URL(`./app/church-logo/${siteLogo || 'none'}.ts`, import.meta.url),
+    ),
+  },
+  css: [
+    '@chapelcore/theme/libby/tokens.css',
+    '@chapelcore/theme/libby/fonts.css',
+    '@chapelcore/theme/css/base.css',
+    '@chapelcore/theme/css/components.css',
+    '~/assets/css/site.css',
+  ],
+  build: { transpile: ['@chapelcore/vue-ui'] },
+  nitro: {
+    publicAssets:
+      siteLogo === '' ? [] : [{ dir: shared(`theme/${siteLogo}/logo/icons`), baseURL: '/' }],
+  },
+  hooks: {
+    'nitro:build:public-assets': (nitro) => {
+      for (const family of readdirSync(shared('fonts'), { withFileTypes: true })) {
+        if (family.isDirectory()) {
+          cpSync(
+            join(shared('fonts'), family.name, 'OFL.txt'),
+            join(nitro.options.output.publicDir, 'licenses/fonts', family.name, 'OFL.txt'),
+          );
+        }
+      }
+    },
+  },
+  runtimeConfig: { public: { apiBase: apiBaseFrom(process.env), siteName } },
   typescript: {
     nodeTsConfig: { include: ['../build-settings.ts', '../vitest.config.ts', '../test/unit/**/*'] },
   },

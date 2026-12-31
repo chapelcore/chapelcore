@@ -38,6 +38,15 @@ const REQUIRED_FILES = [
   'apps/api/laravel/vendor/chapelcore/core/composer.json',
 ];
 
+/** Files a release with the site needs: its RELEASE and the license text of each font. */
+const WEB_FILES = [
+  'web/RELEASE',
+  'web/licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
+  'web/licenses/fonts/cinzel/OFL.txt',
+  'web/licenses/fonts/dm-sans/OFL.txt',
+  'web/licenses/fonts/lora/OFL.txt',
+];
+
 /** Folders that must hold at least one file: the core's code, which `artisan --version` never loads. */
 const REQUIRED_FOLDERS = ['apps/api/laravel/vendor/chapelcore/core/src'];
 
@@ -180,7 +189,7 @@ export function archiveProblems(entries) {
   const files = new Set(entries.filter((e) => e.type === '-').map((e) => e.path));
   const needed = [...REQUIRED_FILES];
   if (entries.some((e) => e.path === 'web' || e.path.startsWith('web/'))) {
-    needed.push('web/RELEASE');
+    needed.push(...WEB_FILES);
   }
   for (const path of needed) {
     if (!files.has(path)) {

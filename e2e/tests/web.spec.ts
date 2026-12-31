@@ -1,9 +1,12 @@
 // web.spec.ts — the public site's placeholder page, with JavaScript off and on.
 // Why: the site is prerendered to static HTML so its text must show with no JavaScript at
 // all, and the site must not send anything to the API (the site reports only unexpected errors, and the placeholder has none).
+// It wears Libby's theme with fonts from its own server, and a church's logo and icons only when
+// built with the logo setting (phase-2.md §6.5 and §6.6).
 // How it connects: runs in Chromium and Firefox against the site built for the API on
-// 127.0.0.1:8100 and served at 127.0.0.1:3100 (stack/build-sites.mjs sets the name
-// "E2E Test Church"). The version comes from version.json (support/version.ts).
+// 127.0.0.1:8100, served at :3100 as "E2E Test Church" and at :3103 with Libby's name and logo
+// (stack/build-sites.mjs). The version comes from version.json (support/version.ts).
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { ORIGINS } from '../stack/settings.mjs';
 import { readVersion } from './support/version.js';
@@ -41,4 +44,121 @@ test.describe('site placeholder page', () => {
     await expectPlaceholder(page);
     expect(toApi).toEqual([]);
   });
+});
+
+/** A file of libs/shared/, as it is in the repository. */
+const shared = (path: string) => readFile(new URL(`../../libs/shared/${path}`, import.meta.url));
+
+/** The icons a page's head names. */
+const ICON_LINKS =
+  'head link[rel="icon"], head link[rel="apple-touch-icon"], head link[rel="manifest"]';
+
+test.describe("the site's look", () => {
+  test('is set in Cinzel, Lora and DM Sans, and asks no other server for anything', async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    await page.goto(`${ORIGINS.web}/`);
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /^"?Cinzel/);
+    await expect(page.getByText('New website coming soon.')).toHaveCSS('font-family', /^"?Lora/);
+    await expect(page.getByRole('contentinfo')).toHaveCSS('font-family', /^"?DM Sans/);
+    // Asking for a family by name downloads nothing: these are the files that arrived.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.fonts]
+            .filter((face) => face.status === 'loaded')
+            .map((face) => face.family.replaceAll('"', ''))
+            .sort(),
+        ),
+      )
+      .toEqual(['Cinzel', 'DM Sans', 'Lora']);
+    expect(requests.filter((url) => !url.startsWith(`${ORIGINS.web}/`))).toEqual([]);
+  });
+
+  test("serves each font's license text", async ({ request }) => {
+    for (const family of ['atkinson-hyperlegible-next', 'cinzel', 'dm-sans', 'lora']) {
+      const served = await request.get(`${ORIGINS.web}/licenses/fonts/${family}/OFL.txt`);
+      const original = await shared(`fonts/${family}/OFL.txt`);
+      expect((await served.body()).equals(original), family).toBe(true);
+    }
+  });
+
+  test('names no icons without the logo setting', async ({ page }) => {
+    await page.goto(`${ORIGINS.web}/`);
+    await expect(page.locator(ICON_LINKS)).toHaveCount(0);
+  });
+
+  test("with it, links the church's icons and serves them unchanged", async ({ page, request }) => {
+    await page.goto(`${ORIGINS.webLogo}/`);
+    for (const [link, file] of [
+      ['[rel="icon"][sizes="32x32"]', 'favicon.ico'],
+      ['[rel="icon"][type="image/svg+xml"]', 'favicon.svg'],
+      ['[rel="apple-touch-icon"]', 'apple-touch-icon.png'],
+      ['[rel="manifest"]', 'site.webmanifest'],
+    ] as const) {
+      await expect(page.locator(`head link${link}`)).toHaveAttribute('href', `/${file}`);
+    }
+    // The manifest names the two large ones. A server that has no such file may answer with the
+    // start page, so the bytes are compared.
+    for (const file of [
+      'favicon.ico',
+      'favicon.svg',
+      'apple-touch-icon.png',
+      'site.webmanifest',
+      'icon-192.png',
+      'icon-512.png',
+    ]) {
+      const served = await request.get(`${ORIGINS.webLogo}/${file}`);
+      const original = await shared(`theme/libby/logo/icons/${file}`);
+      expect((await served.body()).equals(original), file).toBe(true);
+    }
+  });
+
+  test.describe('with JavaScript off, in a dark system', () => {
+    test.use({ javaScriptEnabled: false, colorScheme: 'dark' });
+
+    test('shows one seal, the dark one', async ({ page }) => {
+      await page.goto(`${ORIGINS.webLogo}/`);
+      const seal = page.locator('img').filter({ visible: true });
+      await expect(seal).toHaveCount(1);
+      await expect(seal).toHaveAttribute('src', /libby-naz-seal-color-dark/);
+    });
+  });
+
+  // A small phone, a desktop, a phone on its side, and a desktop window zoomed to 400%, where
+  // only the 96px floor keeps the seal large enough.
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 1280, height: 800 },
+    { width: 640, height: 360 },
+    { width: 320, height: 200 },
+  ]) {
+    const name = `${String(size.width)} by ${String(size.height)}`;
+    test(`leaves clear space around the seal, ${name}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(`${ORIGINS.webLogo}/`);
+      const seal = page.locator('img').filter({ visible: true });
+      await expect(seal).toHaveCount(1);
+      const box = await seal.boundingBox();
+      const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+      if (box === null || heading === null) {
+        throw new Error('The seal or the name has no box.');
+      }
+      expect(box.width).toBeGreaterThanOrEqual(96);
+      // At least 24px of plain page on each side of the whole seal.
+      expect(box.y).toBeGreaterThanOrEqual(24);
+      expect(box.x).toBeGreaterThanOrEqual(24);
+      expect(size.width - (box.x + box.width)).toBeGreaterThanOrEqual(24);
+      expect(heading.y - (box.y + box.height)).toBeGreaterThanOrEqual(24);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+    });
+  }
 });

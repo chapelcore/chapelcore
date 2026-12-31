@@ -122,15 +122,25 @@ describe('refuseNuxtOverrides()', () => {
 });
 
 describe('appHead()', () => {
-  it('sets the language, the title, noindex and both color schemes', () => {
-    expect(appHead('ChapelCore')).toEqual({
+  it('sets the language, the title, noindex and both color schemes, and no icons', () => {
+    expect(appHead('ChapelCore', '')).toEqual({
       htmlAttrs: { lang: 'en' },
       title: 'ChapelCore',
       meta: [
         { name: 'robots', content: 'noindex' },
         { name: 'color-scheme', content: 'light dark' },
       ],
+      link: [],
     });
+  });
+
+  it("links the church's tab and home-screen icons only with its logo", () => {
+    expect(appHead('Libby Church of the Nazarene', 'libby').link).toEqual([
+      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/site.webmanifest' },
+    ]);
   });
 });
 

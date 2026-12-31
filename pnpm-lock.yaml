@@ -246,6 +246,12 @@ importers:
       '@chapelcore/core':
         specifier: workspace:*
         version: link:../../../libs/ts/native/core
+      '@chapelcore/theme':
+        specifier: workspace:*
+        version: link:../../../libs/shared/theme
+      '@chapelcore/vue-ui':
+        specifier: workspace:*
+        version: link:../../../libs/ts/vue/ui
       nuxt:
         specifier: 4.7.1
         version: 4.7.1(f7b1a34fdcd115dcdc74f392444f29cc)

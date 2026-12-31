@@ -487,7 +487,9 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
   JavaScript (1.8's test). The seal's `alt` is empty, since the name is right beside it. On a
   page, the full seal is never shown smaller than 96 px (below that the Bible and cross can't be
   read; the plain seal is used there), with clear space around the whole seal. The home-screen
-  icons are the exception, and §6.6 gives the space inside the seal.
+  icons are the exception, and §6.6 gives the space inside the seal. The logo files are chosen when
+  the site is built (`#church-logo` in `nuxt.config.ts`), so a build without the setting holds none
+  of them; `web-build.spec.ts` reads both builds to check it. The seal is at most 256 px wide.
 - **Light and dark logos follow the switch, not only the system:** two `<img>` elements, shown and
   hidden by the same selectors as the tokens (`prefers-color-scheme` and `data-theme`), never a
   `<picture media>`, which can't see `data-theme`. So the white Nazarene logo never shows on a
@@ -505,10 +507,11 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 
 **Files in a build (2.5):**
 - `libs/shared/fonts/` isn't a package, so Turborepo doesn't hash it: unless the `build` task lists it
-  in `inputs`, a cached build keeps the old fonts.
+  in `inputs`, a cached build keeps the old fonts. The site's build is never restored from the cache
+  (`apps/web/nuxt/turbo.json`): a restore leaves the files of an earlier build in `.output/`, such as
+  a logo build's artwork.
 - A build copies only the font files a stylesheet names, so each app's build also copies every
-  family's `OFL.txt` to `licenses/fonts/<family>/` (the admin's from 2.5 checkpoint 3, the site's from
-  checkpoint 6).
+  family's `OFL.txt` to `licenses/fonts/<family>/`.
 - From `libs/shared/theme/libby/logo/`, the icons are copied from `icons/` only. `apple-touch-icon.png`
   gets its own `<link>`, and no icon is declared `maskable` in the manifest.
 
@@ -802,6 +805,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | `contrast` | Three steps in 2.2, four from 2.3 (6.2), instead of `check-colors` alone; still no install |
 | `lint`, `static-analysis`, `test-js` | Include `@chapelcore/vue-ui` (its lint, type check and tests) through Turborepo; the jobs themselves are unchanged |
 | `e2e` | Accessibility and visual specs; one site built with the logo setting |
+| `contract` | Its test release archive is built with Libby's name and logo, as a deploy is |
 | `visual-baselines.yml` (new, manual only) | Remakes the baselines on a named branch and uploads them |
 | Deploy | Site name and logo for both environments; `deploy:check` requires the admin's icons, the font licenses and `/design` |
 
