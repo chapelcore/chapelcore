@@ -102,7 +102,7 @@ describe('error reporting in the admin', () => {
   it('reports a fatal error that was made from a message', async () => {
     await useNuxtApp().callHook(
       'app:error',
-      createError({ statusCode: 500, message: 'Page data missing', fatal: true }),
+      createError({ status: 500, message: 'Page data missing', fatal: true }),
     );
 
     await vi.waitFor(() => {
