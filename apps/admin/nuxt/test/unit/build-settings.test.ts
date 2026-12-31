@@ -1,8 +1,8 @@
 // build-settings.test.ts — unit tests for the admin's build settings and build info.
-// Why: the API address is baked into the static build, so a production build must never
-// quietly fall back to localhost or carry an address the browser can't use (phase-1.md
-// §6.5 E2, risk R22); the admin must never be indexed; the version and codename come from
-// version.json, never a literal (DOMAIN-MODEL universal rule 12).
+// Why: the API address and the site name are baked into the static build, so a production
+// build must never quietly fall back to localhost or carry an address the browser can't use
+// (phase-1.md §6.5 E2, risk R22); the admin must never be indexed; the version and codename
+// come from version.json, never a literal (DOMAIN-MODEL universal rule 12).
 // How it connects: nuxt.config.ts reads build-settings.ts, and the app reads
 // app/utils/build-info.ts. This runs in Vitest's `unit` project (plain Node, no Nuxt).
 import { describe, expect, it } from 'vitest';
@@ -11,9 +11,11 @@ import { buildInfo } from '../../app/utils/build-info';
 import {
   apiBaseFrom,
   appHead,
+  DEFAULT_SITE_NAME,
   DEV_API_BASE,
   refuseNuxtOverrides,
   requireApiBase,
+  siteNameFrom,
 } from '../../build-settings';
 
 describe('apiBaseFrom()', () => {
@@ -63,6 +65,20 @@ describe('requireApiBase()', () => {
         requireApiBase({ CHAPELCORE_API_BASE: value });
       }, String(value)).toThrow(/CHAPELCORE_API_BASE/);
     }
+  });
+});
+
+describe('siteNameFrom()', () => {
+  it('uses CHAPELCORE_SITE_NAME without surrounding spaces', () => {
+    expect(siteNameFrom({ CHAPELCORE_SITE_NAME: ' Libby Church of the Nazarene ' })).toBe(
+      'Libby Church of the Nazarene',
+    );
+  });
+
+  it('falls back to ChapelCore when the setting is unset or blank', () => {
+    expect(DEFAULT_SITE_NAME).toBe('ChapelCore');
+    expect(siteNameFrom({})).toBe(DEFAULT_SITE_NAME);
+    expect(siteNameFrom({ CHAPELCORE_SITE_NAME: '   ' })).toBe(DEFAULT_SITE_NAME);
   });
 });
 

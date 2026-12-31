@@ -30,6 +30,12 @@ test.describe('admin status page, API healthy', () => {
     await expect(page.getByText('different versions')).toHaveCount(0);
   });
 
+  test('shows the status at /admin/index.html too', async ({ page }) => {
+    await page.goto(`${ORIGINS.adminOk}/admin/index.html`);
+
+    await expect(page.getByRole('status')).toContainText('All systems OK');
+  });
+
   test('shows the API address the admin was built for', async ({ page }) => {
     await page.goto(`${ORIGINS.adminOk}/admin/`);
 

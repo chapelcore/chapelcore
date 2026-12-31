@@ -11,12 +11,14 @@ import {
   appHead,
   refuseNuxtOverrides,
   requireApiBase,
+  siteLogoFrom,
   siteNameFrom,
 } from './build-settings';
 
 refuseNuxtOverrides(process.env);
 
 const siteName = siteNameFrom(process.env);
+const siteLogo = siteLogoFrom(process.env);
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-21',
@@ -30,7 +32,7 @@ export default defineNuxtConfig({
     },
   ],
   app: { head: appHead(siteName) },
-  runtimeConfig: { public: { apiBase: apiBaseFrom(process.env), siteName } },
+  runtimeConfig: { public: { apiBase: apiBaseFrom(process.env), siteName, siteLogo } },
   typescript: {
     nodeTsConfig: { include: ['../build-settings.ts', '../vitest.config.ts', '../test/unit/**/*'] },
   },

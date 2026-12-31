@@ -4,8 +4,9 @@
 // alone: each state has words and a mark (✓ ! ✕), and a status this admin doesn't know is
 // shown neutrally (DOMAIN-MODEL universal rule 5). The client checks only the envelope, so
 // data that isn't shaped like a HealthStatus is caught here.
-// How it connects: tests app/utils/health-view.ts (checkpoint 3); app.vue shows what it
-// returns, and asks versionsDiffer() whether to show the "different versions" note. The health data comes from the contract's own fixtures.
+// How it connects: tests app/utils/health-view.ts; pages/index.vue shows what it
+// returns, and asks versionsDiffer() whether to show the "different versions" note. The
+// health data comes from the contract's own fixtures.
 import { describe, expect, it } from 'vitest';
 import type { FetchError, FetchResult, HealthStatus, ResponseMeta } from '@chapelcore/core';
 import allOk from '../../../../../libs/shared/contract/fixtures/valid/health-status/all-ok.json';

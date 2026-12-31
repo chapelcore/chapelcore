@@ -1,11 +1,13 @@
 // build-settings.ts — the web's build settings, read from environment variables.
 // Why: a static build bakes them in (phase-1.md §6.5 E2). The API address must be one the
 // browser can use, and `nuxt generate` must never quietly fall back to localhost (risk R22).
-// The site name lets each church's build show its own name (E5).
+// The site name lets each church's build show its own name (E5), and the logo setting shows
+// that church's logo (phase-2.md §6.5).
 // How it connects: nuxt.config.ts calls apiBaseFrom() for runtimeConfig.public.apiBase,
-// requireApiBase() when generating, siteNameFrom() for runtimeConfig.public.siteName and
-// appHead() for the page head. The API rules are the admin's, repeated because each app has
-// its own copy. Tested by test/unit/build-settings.test.ts.
+// requireApiBase() when generating, siteNameFrom() and siteLogoFrom() for
+// runtimeConfig.public.siteName and .siteLogo, and appHead() for the page head. The API and
+// name rules are the admin's, repeated because each app has its own copy. Tested by
+// test/unit/build-settings.test.ts.
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -49,6 +51,33 @@ export const DEFAULT_SITE_NAME = 'ChapelCore';
 export function siteNameFrom(env: Env): string {
   const name = (env.CHAPELCORE_SITE_NAME ?? '').trim();
   return name === '' ? DEFAULT_SITE_NAME : name;
+}
+
+/** The church logo a build shows: Libby's, or none. */
+export type SiteLogo = '' | 'libby';
+
+/**
+ * The only name Libby's logo may stand beside: the Nazarene logo is never shown next to
+ * another church's name (phase-2.md §6.5). scripts/deploy/build-release.mjs has the same rule.
+ */
+const LIBBY_NAME = 'Libby Church of the Nazarene';
+
+/**
+ * The church logo from CHAPELCORE_SITE_LOGO, none when unset. Any other value stops the build
+ * rather than leaving the logo out unnoticed.
+ */
+export function siteLogoFrom(env: Env): SiteLogo {
+  const logo = (env.CHAPELCORE_SITE_LOGO ?? '').trim();
+  if (logo === '') {
+    return '';
+  }
+  if (logo !== 'libby') {
+    throw new Error(`CHAPELCORE_SITE_LOGO is "${logo}": use libby, or leave it empty`);
+  }
+  if (siteNameFrom(env) !== LIBBY_NAME) {
+    throw new Error(`CHAPELCORE_SITE_LOGO=libby needs CHAPELCORE_SITE_NAME="${LIBBY_NAME}"`);
+  }
+  return logo;
 }
 
 /** Set by `nuxt dev` itself (its generated dev appSecret); it replaces none of our settings. */

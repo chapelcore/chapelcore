@@ -14,7 +14,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["CHAPELCORE_API_BASE", "CHAPELCORE_SITE_NAME"],
+      "env": ["CHAPELCORE_API_BASE", "CHAPELCORE_SITE_NAME", "CHAPELCORE_SITE_LOGO"],
       "inputs": ["$TURBO_DEFAULT$", ".env"],
       "outputs": [".output/**", "dist/**"]
     },

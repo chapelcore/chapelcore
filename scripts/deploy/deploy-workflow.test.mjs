@@ -25,6 +25,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSettings } from './build-release.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const WORKFLOW = join(ROOT, '.github/workflows/deploy.yml');
@@ -370,6 +371,32 @@ test('target: staging deploys test; main deploys production', (t) => {
     assert.equal(out.api_base, apiBase, ref);
     assert.equal(out.site_url, siteUrl, ref);
     assert.equal(out.deploy_web, web, ref);
+    // the same church in both (phase-2.md §6.5), and the build accepts the pair
+    assert.equal(out.site_name, 'Libby Church of the Nazarene', ref);
+    assert.equal(out.site_logo, 'libby', ref);
+    assert.doesNotThrow(() =>
+      parseSettings(['--env', environment], {
+        CHAPELCORE_API_BASE: out.api_base,
+        CHAPELCORE_SITE_NAME: out.site_name,
+        CHAPELCORE_SITE_LOGO: out.site_logo,
+        CHAPELCORE_DEPLOY_WEB: out.deploy_web,
+      }),
+    );
+  }
+});
+
+test('build: the archive step is given the site name and logo the branch chose', () => {
+  const { jobs } = load();
+  const step = jobs.build.steps.find((s) => script(s).includes('pnpm deploy:build'));
+  assert.ok(step, 'no step runs pnpm deploy:build');
+  for (const [variable, output] of [
+    ['CHAPELCORE_SITE_NAME', 'site_name'],
+    ['CHAPELCORE_SITE_LOGO', 'site_logo'],
+  ]) {
+    assert.ok(
+      step.lines.includes(`          ${variable}: \${{ steps.target.outputs.${output} }}`),
+      variable,
+    );
   }
 });
 

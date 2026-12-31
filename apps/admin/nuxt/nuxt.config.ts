@@ -6,7 +6,13 @@
 // .output/public/, which 1.9 deploys. The test folders are added to Nuxt's tsconfigs so the
 // type check and ESLint see them. build.transpile: @chapelcore/vue-ui ships .vue and .ts source,
 // which the app compiles (phase-2.md §6.3).
-import { apiBaseFrom, appHead, refuseNuxtOverrides, requireApiBase } from './build-settings';
+import {
+  apiBaseFrom,
+  appHead,
+  refuseNuxtOverrides,
+  requireApiBase,
+  siteNameFrom,
+} from './build-settings';
 
 refuseNuxtOverrides(process.env);
 
@@ -24,7 +30,9 @@ export default defineNuxtConfig({
   ssr: false,
   app: { baseURL: '/admin/', head: appHead('ChapelCore Admin') },
   build: { transpile: ['@chapelcore/vue-ui'] },
-  runtimeConfig: { public: { apiBase: apiBaseFrom(process.env) } },
+  runtimeConfig: {
+    public: { apiBase: apiBaseFrom(process.env), siteName: siteNameFrom(process.env) },
+  },
   typescript: {
     nodeTsConfig: { include: ['../build-settings.ts', '../vitest.config.ts', '../test/unit/**/*'] },
   },

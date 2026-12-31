@@ -15,6 +15,7 @@ import {
   DEV_API_BASE,
   refuseNuxtOverrides,
   requireApiBase,
+  siteLogoFrom,
   siteNameFrom,
 } from '../../build-settings';
 
@@ -61,6 +62,37 @@ describe('siteNameFrom()', () => {
     expect(DEFAULT_SITE_NAME).toBe('ChapelCore');
     expect(siteNameFrom({})).toBe(DEFAULT_SITE_NAME);
     expect(siteNameFrom({ CHAPELCORE_SITE_NAME: '   ' })).toBe(DEFAULT_SITE_NAME);
+  });
+});
+
+describe('siteLogoFrom()', () => {
+  const church = { CHAPELCORE_SITE_NAME: 'Libby Church of the Nazarene' };
+
+  it('shows no logo when CHAPELCORE_SITE_LOGO is unset or blank', () => {
+    expect(siteLogoFrom({})).toBe('');
+    expect(siteLogoFrom(church)).toBe('');
+    expect(siteLogoFrom({ ...church, CHAPELCORE_SITE_LOGO: '  ' })).toBe('');
+  });
+
+  it('takes libby, without surrounding spaces', () => {
+    expect(siteLogoFrom({ ...church, CHAPELCORE_SITE_LOGO: ' libby ' })).toBe('libby');
+  });
+
+  it('stops on any other value, naming the setting', () => {
+    for (const logo of ['Libby', 'libyb', 'true', 'none', 'constructor']) {
+      expect(() => siteLogoFrom({ ...church, CHAPELCORE_SITE_LOGO: logo }), logo).toThrow(
+        /CHAPELCORE_SITE_LOGO/,
+      );
+    }
+  });
+
+  it("stops on Libby's logo beside any name but Libby's", () => {
+    for (const name of [undefined, '', 'ChapelCore', 'E2E Test Church', 'Libby Church']) {
+      expect(
+        () => siteLogoFrom({ CHAPELCORE_SITE_NAME: name, CHAPELCORE_SITE_LOGO: 'libby' }),
+        String(name),
+      ).toThrow(/CHAPELCORE_SITE_NAME/);
+    }
   });
 });
 

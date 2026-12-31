@@ -28,6 +28,7 @@ import {
   RELEASE_ID_PATTERN,
   assembleRelease,
   assertNoSymlinks,
+  buildFrontends,
   copyTracked,
   createArchive,
   dirtyPaths,
@@ -94,6 +95,7 @@ test('settings: the environment, the API address, the site name and the web swit
       target: 'test',
       apiBase: 'https://api.test.example.org',
       siteName: 'Libby Church',
+      siteLogo: null,
       deployWeb: true,
       releaseId: ID,
     },
@@ -143,6 +145,115 @@ test('settings: the API address is required', () => {
     () => parseSettings(['--env', 'test'], { CHAPELCORE_API_BASE: '  ' }),
     /CHAPELCORE_API_BASE/,
   );
+});
+
+test('settings: a blank site name or logo is none', () => {
+  const settings = parseSettings(['--env', 'test'], {
+    ...ENV,
+    CHAPELCORE_SITE_NAME: '  ',
+    CHAPELCORE_SITE_LOGO: '  ',
+  });
+  assert.equal(settings.siteName, null);
+  assert.equal(settings.siteLogo, null);
+});
+
+const LIBBY = 'Libby Church of the Nazarene';
+
+test('settings: the one logo is libby, and any other value stops the build', () => {
+  const env = { ...ENV, CHAPELCORE_SITE_NAME: LIBBY };
+  assert.equal(
+    parseSettings(['--env', 'test'], { ...env, CHAPELCORE_SITE_LOGO: ' libby ' }).siteLogo,
+    'libby',
+  );
+  for (const bad of ['Libby', 'libyb', 'true', 'none', 'libby,libby', 'constructor']) {
+    assert.throws(
+      () => parseSettings(['--env', 'test'], { ...env, CHAPELCORE_SITE_LOGO: bad }),
+      /CHAPELCORE_SITE_LOGO/,
+      bad,
+    );
+  }
+});
+
+test("settings: Libby's logo builds only beside Libby's name", () => {
+  for (const name of [undefined, '', 'ChapelCore', 'E2E Test Church', 'Libby Church']) {
+    assert.throws(
+      () =>
+        parseSettings(['--env', 'test'], {
+          ...ENV,
+          CHAPELCORE_SITE_NAME: name,
+          CHAPELCORE_SITE_LOGO: 'libby',
+        }),
+      /CHAPELCORE_SITE_NAME/,
+      JSON.stringify(name),
+    );
+  }
+});
+
+/** Stands in for the Nuxt build: records what each app was given. */
+function builds(settings) {
+  const calls = [];
+  const folders = buildFrontends(settings, (app, pkg, given) => {
+    calls.push({ app, pkg, given });
+    return `${app}/public`;
+  });
+  return { calls, folders };
+}
+
+test('frontends: the admin and the site are given the address, the name and the logo', () => {
+  const { calls, folders } = builds({
+    apiBase: '/api',
+    siteName: LIBBY,
+    siteLogo: 'libby',
+    deployWeb: true,
+  });
+  const given = {
+    CHAPELCORE_API_BASE: '/api',
+    CHAPELCORE_SITE_NAME: LIBBY,
+    CHAPELCORE_SITE_LOGO: 'libby',
+  };
+  assert.deepEqual(calls, [
+    { app: 'admin/nuxt', pkg: '@chapelcore/admin', given },
+    { app: 'web/nuxt', pkg: '@chapelcore/web', given },
+  ]);
+  assert.deepEqual(folders, { adminDir: 'admin/nuxt/public', webDir: 'web/nuxt/public' });
+});
+
+test('frontends: without the site only the admin is built; no name or logo is set as empty', () => {
+  const { calls, folders } = builds({
+    apiBase: '/api',
+    siteName: null,
+    siteLogo: null,
+    deployWeb: false,
+  });
+  // empty rather than absent: an app's own .env never replaces a variable that is set
+  assert.deepEqual(calls, [
+    {
+      app: 'admin/nuxt',
+      pkg: '@chapelcore/admin',
+      given: {
+        CHAPELCORE_API_BASE: '/api',
+        CHAPELCORE_SITE_NAME: '',
+        CHAPELCORE_SITE_LOGO: '',
+      },
+    },
+  ]);
+  assert.equal(folders.webDir, null);
+});
+
+test('turbo: the build task passes every setting a release gives the apps', () => {
+  // Turborepo hides a variable that isn't listed, so `pnpm build` would ignore it
+  // turbo.json may hold whole-line comments, which JSON.parse refuses
+  const source = readFileSync(new URL('../../turbo.json', import.meta.url), 'utf8');
+  const turbo = JSON.parse(source.replace(/^\s*\/\/.*$/gm, ''));
+  const [admin] = builds({
+    apiBase: '/api',
+    siteName: null,
+    siteLogo: null,
+    deployWeb: false,
+  }).calls;
+  for (const name of Object.keys(admin.given)) {
+    assert.ok(turbo.tasks.build.env.includes(name), name);
+  }
 });
 
 // ── Release ids ─────────────────────────────────────────────────────────────

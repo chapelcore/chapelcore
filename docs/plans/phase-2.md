@@ -434,14 +434,15 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 
 ### 6.5 The apps
 
-**Site name and logo (both apps; G16):** today the admin isn't given `CHAPELCORE_SITE_NAME`, test
-builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phase 2 changes this:
+**Site name and logo (both apps; G16):** both builds get the church's name and the logo setting:
 - `build-release.mjs` passes `CHAPELCORE_SITE_NAME` to the admin build too, and `deploy.yml` sets
   "Libby Church of the Nazarene" for test and production.
 - A new build setting, **`CHAPELCORE_SITE_LOGO`** (`libby` or empty, default empty), shows the
   church's logo. `deploy.yml` sets `libby` beside the name. Without it (CI's default build, any
   other church) no logo appears, so the Nazarene logo is never shown next to another name, and
   never by default. The e2e stack builds one site with both settings to test the logo.
+- A build stops on any other value of `CHAPELCORE_SITE_LOGO`, and on `libby` with a site name
+  other than "Libby Church of the Nazarene".
 - turbo.json lists the new setting in the `build` task's `env`; the apps' `.env.example` gain it.
 
 **Admin (`apps/admin/nuxt`):**

@@ -57,7 +57,8 @@ jobs:
               server_env=prod
               api_base=https://api.libbynaz.org
               site_url=https://libbynaz.org
-              site_name=
+              site_name='Libby Church of the Nazarene'
+              site_logo=libby
               deploy_web=false
               ;;
             refs/heads/staging)
@@ -65,7 +66,8 @@ jobs:
               server_env=test
               api_base=https://api.test.libbynaz.org
               site_url=https://test.libbynaz.org
-              site_name=ChapelCore
+              site_name='Libby Church of the Nazarene'
+              site_logo=libby
               deploy_web=true
               ;;
             *)
@@ -79,6 +81,7 @@ jobs:
             echo "api_base=$api_base"
             echo "site_url=$site_url"
             echo "site_name=$site_name"
+            echo "site_logo=$site_logo"
             echo "deploy_web=$deploy_web"
           } >> "$GITHUB_OUTPUT"
 
@@ -97,6 +100,7 @@ jobs:
           ENVIRONMENT: ${{ steps.target.outputs.environment }}
           CHAPELCORE_API_BASE: ${{ steps.target.outputs.api_base }}
           CHAPELCORE_SITE_NAME: ${{ steps.target.outputs.site_name }}
+          CHAPELCORE_SITE_LOGO: ${{ steps.target.outputs.site_logo }}
           CHAPELCORE_DEPLOY_WEB: ${{ steps.target.outputs.deploy_web }}
           RELEASE_ID: ${{ steps.release.outputs.id }}
         run: pnpm deploy:build --env "$ENVIRONMENT"
