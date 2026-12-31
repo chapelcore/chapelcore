@@ -7,3 +7,6 @@
 *.woff2 binary
 pnpm-lock.yaml linguist-generated
 composer.lock linguist-generated
+# The fonts are third-party files kept byte for byte: no line-ending conversion
+# (scripts/check-fonts.mjs compares their checksums).
+libs/shared/fonts/** -text

@@ -3,7 +3,7 @@
 > What you need on your machine to build and test ChapelCore, and how to set it up.
 > Verified by a fresh install on Ubuntu 24.04, under WSL (Windows Subsystem for Linux) or
 > on its own. macOS and other Linux systems aren't written up yet.
-> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8).
+> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8). §10 (the component library) verified 2026-12-30 (iteration 2.4).
 
 Only commands that have been run successfully are listed here. The everyday commands
 (tests, formatting, checks) are in [CLAUDE.md → Commands](../../CLAUDE.md#commands).
@@ -515,7 +515,8 @@ after cloning, and again after each change in `libs/ts/native/core`:
 pnpm --filter @chapelcore/core build
 ```
 
-Without it, the apps' tests fail where they import `@chapelcore/core`.
+Without it, the apps' tests fail where they import `@chapelcore/core`. The component library
+(§10) is different: an app that uses it compiles its source, so there is nothing to build.
 
 ### 8.2 Let the browser call the API (one time)
 
@@ -581,15 +582,15 @@ From your ChapelCore folder, after §8.1. Neither app's tests need the API or Ma
 pnpm --filter @chapelcore/admin test
 ```
 
-It should end with 106 passing tests.
+It should end with 107 passing tests.
 
 ```bash
 pnpm --filter @chapelcore/web test
 ```
 
 It should end with 39 passing tests. ESLint and the type check run for every package
-with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Three checks guard the theme
-and its use, and the `contrast` CI job runs them. The first must report that every generated
+with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Four checks guard the theme,
+its use and the fonts, and the `contrast` CI job runs them. The first must report that every generated
 theme file is up to date:
 
 ```bash
@@ -607,6 +608,12 @@ system colors until iteration 2.5 of Phase 2, [phase-2.md §9](../plans/phase-2.
 
 ```bash
 pnpm check:colors
+```
+
+The fourth must report that every font file matches `libs/shared/fonts/SOURCES.md`:
+
+```bash
+pnpm check:fonts
 ```
 
 ### 8.6 Build the static files
@@ -725,3 +732,80 @@ The `e2e` job runs `pnpm e2e`; when a test fails it uploads the Playwright repor
 and the API's logs as an artifact named `e2e-results` (kept 14 days; open it from the run's
 summary page). The `contract` job runs `pnpm contract:suite` and, when it fails, uploads the
 APIs' logs as `contract-results`.
+
+---
+
+## 10. The component library (`libs/ts/vue/ui`)
+
+The npm package `@chapelcore/vue-ui`: Vue 3 components and composables with no Nuxt imports,
+shipped as `.vue` and `.ts` source with no build step. It holds `CcButton`, `CcBadge`, `CcCard`,
+`CcScripture`, `CcField`, `CcContainer`, `CcSection`, `CcSchemeSwitch` and `useColorScheme()`;
+[phase-2.md §6.3](../plans/phase-2.md) lists their props and behavior, and each file's header says
+how to use it. A component puts a `cc-` class on its element and has no styles of its own: the look
+is in the theme's [`css/`](../../libs/shared/theme/README.md).
+
+### 10.1 Tests and checks
+
+From your ChapelCore folder; none needs the API or MariaDB:
+
+```bash
+pnpm --filter @chapelcore/vue-ui test
+```
+
+It should end with 128 passing tests. ESLint and the type check must report no errors:
+
+```bash
+pnpm --filter @chapelcore/vue-ui lint
+```
+
+```bash
+pnpm --filter @chapelcore/vue-ui type-check
+```
+
+The stylesheets have their own test, which runs with the repository's scripts:
+
+```bash
+pnpm test:scripts
+```
+
+### 10.2 Use it in an app
+
+1. In the app's `package.json`, add `"@chapelcore/vue-ui": "workspace:*"` to `dependencies`, then
+   run `pnpm install`.
+2. In `nuxt.config.ts`, have the app compile the source: `build: { transpile: ['@chapelcore/vue-ui'] }`.
+3. Import what you use, by file; nothing is auto-imported:
+
+```ts
+import CcButton from '@chapelcore/vue-ui/components/CcButton.vue';
+import { useColorScheme } from '@chapelcore/vue-ui/composables/useColorScheme';
+```
+
+`const { scheme } = useColorScheme();`, called in a component's setup, gives the choice (`system`,
+`light` or `dark`); setting `scheme.value` saves it and applies it. `CcSchemeSwitch` already does
+both.
+
+A themed page also loads, from `@chapelcore/theme` (a dependency to add the same way), the theme's
+`libby/tokens.css` and `libby/fonts.css`, and then `css/base.css` and `css/components.css`. No app
+does this yet (iteration 2.5), so in the admin the components have the browser's own look. The admin
+is the only app that has the library today.
+
+### 10.3 Add a component
+
+1. `libs/ts/vue/ui/src/components/CcName.vue`: a header comment, `<script setup lang="ts">`, and a
+   template whose element has the class `cc-name`. Import from `vue` and from this package only,
+   never from Nuxt, and use no Node APIs: the type check fails on both, and on a component the
+   template didn't import.
+2. Its styles go in `libs/shared/theme/css/components.css`, with `var(--theme-…)` values for every
+   color. In `scripts/theme-css.test.mjs`, add its classes to the list of styled classes, and each
+   rule that sets `color` or `background` to the list of colored rules; write `background`, because
+   the test refuses `background-color`. End every `:hover` selector with
+   `:where(:not(:disabled, [aria-disabled='true']))`, as the button's do, and list it in the test
+   without that ending. A component's rules set no `outline`, `overflow`, `clip` or `contain`, which
+   could hide the focus ring.
+3. `libs/ts/vue/ui/test/CcName.test.ts`: mount it with `@vue/test-utils`, as `CcBadge.test.ts` does.
+   Write the tests first and see them fail.
+4. Run the commands in §10.1. Then `git add` the new files, because the color check reads only files
+   git tracks, and run `pnpm check:colors` and `pnpm format:check`.
+
+A composable goes in `src/composables/` and is imported the same way, without the `.ts`. It must not
+touch `window` while a page is prerendered (`useColorScheme.server.test.ts` shows the test).

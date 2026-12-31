@@ -21,7 +21,9 @@ for an About page.
 **Status:** reference files. The apps don't use them yet: until iteration 2.5 of Phase 2, the apps may use
 only theme tokens and system colors, and the color check also scans `.svg` files
 ([phase-2.md §6.2](../../../docs/plans/phase-2.md)). Phase 2 brings the favicons, the brand colors for
-the version badge and the fonts into the admin ([PLAN.md](../../../PLAN.md) Phase 2 and D21).
+the version badge and Atkinson Hyperlegible Next into the admin
+([PLAN.md](../../../PLAN.md) Phase 2 and D21). Atkinson's file is in
+[`libs/shared/fonts/`](../fonts/SOURCES.md).
 
 ## The kits
 
@@ -33,10 +35,9 @@ the version badge and the fonts into the admin ([PLAN.md](../../../PLAN.md) Phas
 
 Open each kit's `brand.html` in a browser for its full brand sheet: the logos on light and dark, clear
 space, minimum sizes, the colors with their contrast, and the fonts. The sheet shows fallback fonts
-(Georgia, Verdana), since no font files are in the repository yet. Two of its sections describe the
-intended design, not decisions: that the fonts are served from our own server (self-hosted or Google
-Fonts is decided at Phase 2's plan review), and "Badge and footer link" (the footer link and its
-setting are open, D21).
+(Georgia, Verdana), since it loads no font files. The fonts are to be served from our own server, never from Google (PLAN D23).
+Its "Badge and footer link" section describes the intended design, not a decision (the footer link and
+its setting are open, D21).
 
 ## What is in a kit
 
@@ -83,9 +84,9 @@ Font License 1.1), which allows this.
 
 ## Open items
 
-- **Fonts:** no font files are in the repository. Self-hosted or Google Fonts is decided at Phase 2's
-  plan review; self-hosted files need the owner's approval and ship with the SIL Open Font License text. A subset of Source Serif must not be named
-  "Source" (Reserved Font Name). Atkinson Hyperlegible Next hasn't been seen rendered yet.
+- **Source Serif 4:** not in the repository. It is added, unmodified and with its SIL Open Font License
+  text, with the first screen that sets text in it (PLAN D23); a subset of it must not be named "Source"
+  (Reserved Font Name).
 - **Trademark and lookalike search** for the symbol: not done yet.
 - **Project license:** not chosen yet (see Rights).
 - **"Powered by ChapelCore" footer link** on church sites: it needs its own plan and a setting in the

@@ -1,0 +1,11 @@
+// tsconfig.src.json — type-checks src/ alone.
+// Why: components run in a browser. tsconfig.json includes Node's types, so a Node-only API in
+// src/ passes there; here `types: []` leaves them out, and it fails to compile.
+// How it connects: `pnpm type-check` runs it before tsconfig.json, which it extends.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue"]
+}

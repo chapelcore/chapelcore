@@ -22,20 +22,24 @@ auditConfig:
 allowBuilds:
   esbuild: false
 
-# Exact versions for advisories that upgrading can't fix yet (phase-1.md §9, R21), each limited
-# to one parent and used only at build or test time. Each is a major version above what its
-# parent asks for; check-pins requires exact versions here.
+# Exact versions for advisories that upgrading the parent doesn't fix here yet (phase-1.md §9,
+# R21), each limited to one parent and used only at build or test time. Each is at least one major
+# version above what its parent asks for; check-pins requires exact versions here.
 overrides:
   # GHSA-g3hv-75wg-m249 in Nitro's zip tool (not used by a static build); remove when
   # readdir-glob depends on minimatch 11.0.1 or later
-  readdir-glob>minimatch: 11.0.10
+  readdir-glob>minimatch: 11.0.25
   # GHSA-g3hv-75wg-m249 in Vue Test Utils' HTML formatter; remove when editorconfig depends
   # on minimatch 11.0.1 or later
-  editorconfig>minimatch: 11.0.10
-  # GHSA-3g3m-2fjr-6pw4 in Vue Test Utils' HTML formatter; remove when js-beautify depends
-  # on glob 14.0.2 or later
-  js-beautify>glob: 14.0.6
+  editorconfig>minimatch: 11.0.25
+  # GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3 in
+  # Vue Test Utils' HTML formatter; remove when the lockfile has js-beautify 2.1.0 or later
+  # with glob 15.0.14 or later
+  js-beautify>glob: 15.0.20
+  # The same four glob advisories in Nitro's file tracer; remove when @vercel/nft depends on
+  # glob 15.0.14 or later
+  '@vercel/nft>glob': 15.0.20
   # GHSA-25mm-r35j-6hgm in node-pre-gyp's tar (Nitro's file tracer only looks up where prebuilt
   # binaries are and never unpacks an archive); remove when @mapbox/node-pre-gyp depends on
   # tar 8.0.0 or later
-  '@mapbox/node-pre-gyp>tar': 8.0.4
+  '@mapbox/node-pre-gyp>tar': 8.2.3

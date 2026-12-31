@@ -25,8 +25,37 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `tokens.css` (light colors in `:root`, dark colors by system setting or `data-theme`, and every other value),
   `pairs.json` and `swatches.css` from its `tokens.json`; `--check` changes nothing and fails when a file is
   missing or out of date or a theme breaks a rule. Nothing is written when any theme breaks a rule
+- **Self-hosted fonts** (`libs/shared/fonts`, iteration 2.3): Cinzel 2.000, Lora 3.021, DM Sans 4.004 and
+  Atkinson Hyperlegible Next 2.001, the projects' own files, unmodified, each family with its SIL Open
+  Font License 1.1 text; `SOURCES.md` lists every file's source and SHA-256, and `.gitattributes` keeps
+  them byte for byte. `@chapelcore/theme/libby/fonts.css` declares Cinzel, Lora and DM Sans
+- **Font check** (`scripts/check-fonts.mjs`, `pnpm check:fonts`, iteration 2.3): fails when a font file is
+  not listed, is missing or differs from its checksum, a family has no `OFL.txt`, an `@font-face` under
+  `apps/` or `libs/` loads anything but a listed font, or any code there names Google Fonts' servers
+- **Libby's logos** (`libs/shared/theme/libby/logo`, iteration 2.3): the seal, the plain seal and the mark
+  as SVG, each in color, color for dark backgrounds, gray and white, with `NOTICE.md` (the Church of the
+  Nazarene's trademarks and the artwork's terms); exported as `@chapelcore/theme/libby/logo/*`
+- **Libby's icons** (`logo/icons/`, iteration 2.3): `favicon.svg` and `favicon.ico` from the simplified
+  plain seal, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from the full seal, and
+  `site.webmanifest`
+- **Component library** (`libs/ts/vue/ui`, `@chapelcore/vue-ui`, iteration 2.4): Vue components shipped as
+  source with no build step and no Nuxt imports: `CcButton`, `CcBadge`, `CcCard`, `CcScripture`, `CcField`,
+  `CcContainer`, `CcSection` and `CcSchemeSwitch` (System / Light / Dark), and the `useColorScheme()`
+  composable, which remembers the choice in `localStorage` under `chapelcore-color-scheme` and sets
+  `data-theme` on `<html>`. It has its own `lint`, `type-check` and `test` tasks
+- **Shared stylesheets** (`libs/shared/theme/css/`, iteration 2.4): `base.css` (element defaults) and
+  `components.css` (the `cc-` classes), from semantic tokens only, exported as
+  `@chapelcore/theme/css/base.css` and `@chapelcore/theme/css/components.css`. No app loads them yet
+- **Corner radius `--theme-radius-2xl`** (1rem) in Libby's theme (iteration 2.4)
+- **Stylesheet test** (`scripts/theme-css.test.mjs`, part of `pnpm test:scripts`, iteration 2.4): checks that
+  each text color in the two stylesheets sits on a background Libby's theme approves for it, and that rules
+  pages rely on (underlined links, the focus ring, the disabled look) are there
+- Development dependencies, for the component library: `@vitejs/plugin-vue` 6.1.2, `eslint-plugin-vue`
+  10.14.0 and `vue-eslint-parser` 10.5.1
 
 ### Changed
+- **Admin status page** (iteration 2.4): its `<main>` is the component library's `CcContainer`. The admin
+  loads no theme stylesheet yet, so it looks as before
 - **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the
   system-color rule and the archive path
 - **Color check and `contrast` CI job** (`scripts/check-colors.mjs`, iteration 2.2): the check no longer only
@@ -36,12 +65,42 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   It also fails on `--chapelcore-*` outside `VersionBadge.vue`, the swatch classes outside `/design`, declaring
   `--theme-*` properties, `opacity` outside `@keyframes` and disabled rules, and filters, blending and the
   other `*-opacity` properties outside disabled rules, except for the values that change nothing
-  (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui` (once it exists)
-  and the theme's hand-written files. The `contrast` job now runs three steps:
-  `build-theme.mjs --check`, `check-contrast.mjs` and `check-colors.mjs`
+  (`opacity: 1`, `filter: none`, `mix-blend-mode: normal` and their kin), which pass in any CSS text. It scans the apps, `libs/ts/vue/ui`
+  and the theme's hand-written files. The `contrast` job now runs four steps:
+  `build-theme.mjs --check`, `check-contrast.mjs`, `check-colors.mjs` and `check-fonts.mjs` (from 2.3)
 - Laravel API: `laravel/framework` 13.46.0 → 13.48.0, with minor and patch updates of other packages Laravel
   depends on, in `composer.lock`
-- Admin and site: Vue 3.5.46 → 3.5.47
+- Admin and site: Vue 3.5.46 → 3.5.48
+- Admin and site lint: the rules of `typescript-eslint`'s strict set run on the workspace's own
+  plugin, not on the copy `@nuxt/eslint` brings, which can be older and miss a newer rule
+
+### Removed
+- `docs/libby-logo-v3.svg` and `docs/inkscape-logo-instructions.md`, replaced by the logos in
+  `libs/shared/theme/libby/logo/`
+
+### Fixed
+- Security updates for nine npm advisories in build, test and development tools:
+  - `ws` 8.23.4, used by the Nuxt DevTools development server (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+    GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525)
+  - `js-yaml` 4.3.3, used to generate the TypeScript core's types and the ESLint settings types
+    (GHSA-2xrw-5p2q-h55j)
+  - `glob` 15.0.20 under Vue Test Utils' HTML formatter and Nitro's file tracer, by pnpm override
+    (GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3)
+- Security updates for 30 advisories:
+  - Laravel API: `egulias/email-validator` 4.0.7 (SMTP command injection, GHSA-gqww-hx7q-rvqm; high CPU use on
+    long domain labels, GHSA-8fc8-4g95-gg3h), `league/commonmark` 2.12.0 (unlimited fetching by the Embed
+    extension, which now embeds 20 URLs per document by default, GHSA-5gh6-chcf-gvwv), `nesbot/carbon` 3.17.0
+    (slow parsing of long dates and intervals, GHSA-5cvh-686p-h46c and GHSA-3hfg-7jjg-93f8) and `nette/utils`
+    4.1.7 (slow transliteration of long text, GHSA-hccp-p4jh-xqp3)
+  - Admin and site: `node-forge` 1.5.0, for certificate and encryption handling advisories
+    (GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr, GHSA-v27q-xm59-5w47, GHSA-j9p8-jr9h-jf4f, GHSA-4f24-j528-49r3,
+    GHSA-8vcw-c7rf-mfwq, GHSA-cr65-7wx4-q5vw, GHSA-4f2g-8g52-xpr2, GHSA-m29p-c7xq-xwj3, GHSA-3749-gxg9-4qm7,
+    GHSA-fx9c-v7fv-x2gr, GHSA-x728-49rf-gm68). It is used only by the development server
+  - Build and test tools: `tar` 8.2.3 (GHSA-2h56-6pjq-xv8m, GHSA-4fq2-59rh-c7cw, GHSA-5vw7-xqq4-x9hg,
+    GHSA-8282-h5g3-523j, GHSA-844h-fxvq-x544, GHSA-9pfw-68pj-348w, GHSA-hjrx-998g-jwmr, GHSA-p4w4-63wp-74wq,
+    GHSA-q375-c72j-q2hj, GHSA-q6pp-gp3x-fc7h, GHSA-qxp6-2fh7-hvwj) and `minimatch` 11.0.25
+    (GHSA-p9q2-3w37-w9wr), with `brace-expansion` 5.1.6 and `@isaacs/nonrecursive-glob-match` 1.1.14, which it
+    needs. The exact versions in the `pnpm-workspace.yaml` overrides moved with them
 
 ## [0.1.0] — 2026-12-23
 

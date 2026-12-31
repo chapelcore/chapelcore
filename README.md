@@ -36,3 +36,6 @@ status page run in production; the new public site isn't built yet. Phase 2 (des
 
 Not chosen yet. The ChapelCore name and logos are reserved (see
 [libs/shared/brand/](libs/shared/brand/README.md#rights)).
+The fonts in `libs/shared/fonts/` are under the SIL Open Font License 1.1 (each folder's `OFL.txt`).
+Libby's logos and icons aren't covered by any license of this repository
+([NOTICE.md](libs/shared/theme/libby/logo/NOTICE.md)).

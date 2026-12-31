@@ -27,6 +27,7 @@ import degraded from '../../../../../libs/shared/contract/fixtures/valid/health-
 import downResponse from '../../../../../libs/shared/contract/fixtures/valid/health-response/down.json';
 import { buildInfo } from '~/utils/build-info';
 import App from '~/app.vue';
+import CcContainer from '@chapelcore/vue-ui/components/CcContainer.vue';
 
 type Health = FetchResult<HealthStatus>;
 
@@ -80,6 +81,12 @@ afterEach(() => {
 });
 
 describe('the admin status page', () => {
+  it("is laid out in the component library's container", async () => {
+    getHealth.mockReturnValueOnce(later().promise);
+    const page = await mountSuspended(App);
+    expect(page.findComponent(CcContainer).find('main.cc-container').exists()).toBe(true);
+  });
+
   it('shows its name, and says it is checking until the API answers', async () => {
     getHealth.mockReturnValueOnce(later().promise);
     const page = await mountSuspended(App);
