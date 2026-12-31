@@ -143,7 +143,11 @@ test.describe('keyboard', () => {
     await expect.poll(() => isOnTop(skip)).toBe(true);
 
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('main')).toBeFocused();
+    const main = page.getByRole('main');
+    await expect(main).toBeFocused();
+    // Its ring is drawn inside it: outside, the top bar and the window's edges would cut it off.
+    await expect(main).toHaveCSS('outline-style', 'solid');
+    await expect(main).toHaveCSS('outline-offset', '-2px');
   });
 
   for (const system of ['light', 'dark'] as const) {
@@ -205,6 +209,38 @@ test.describe('keyboard', () => {
 });
 
 test.describe('the admin shell', () => {
+  test('keeps enough clear for a church name that takes two lines', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 360 });
+    await ADMIN.open(page);
+    // Any church sets its own name; this one takes two lines beside the switch.
+    await page
+      .getByRole('banner')
+      .getByText(CHURCH)
+      .evaluate((name) => {
+        name.textContent = 'The First Church of the Nazarene of the Kootenai River Valley at Libby';
+      });
+    const { bar, clear } = await page.evaluate(() => ({
+      bar: document.querySelector('header')?.getBoundingClientRect().height ?? 0,
+      clear: Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+    }));
+    // Taller than one line's bar, or the name didn't wrap and nothing is proved.
+    expect(bar).toBeGreaterThan(64);
+    expect(clear).toBeGreaterThanOrEqual(bar);
+  });
+
+  test('at 320px, with the menu open, nothing scrolls sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await ADMIN.open(page);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('link', { name: 'Status' })).toBeVisible();
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+
   test('has one banner with the church name, one navigation named "Admin" and one main', async ({
     page,
   }) => {
@@ -240,6 +276,31 @@ test.describe('the admin shell', () => {
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(nav).toBeHidden();
+  });
+
+  test('Escape closes the menu and puts focus back on its button', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await ADMIN.open(page);
+    const menu = page.getByRole('button', { name: 'Menu' });
+    await menu.click();
+    // From the button, Tab goes through the open menu next.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Status' })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toBeFocused();
+  });
+
+  test('choosing a page closes the menu and moves focus to the main content', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await ADMIN.open(page);
+    const menu = page.getByRole('button', { name: 'Menu' });
+    await menu.click();
+
+    await page.getByRole('link', { name: 'Status' }).press('Enter');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('main')).toBeFocused();
   });
 
   test('on a wide screen, the navigation shows without a menu button', async ({ page }) => {

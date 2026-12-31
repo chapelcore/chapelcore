@@ -31,8 +31,8 @@ the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/ru
 ([docs/plans/phase-2.md](docs/plans/phase-2.md)): iterations 2.2 (Libby's theme in `libs/shared/theme` and the
 contrast gate), 2.3 (self-hosted fonts in `libs/shared/fonts`, the font check, and Libby's logos and
 icons) and 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
-`libs/shared/theme/css`) are done. The admin uses one of the components, but no app loads the theme's
-stylesheets yet (iteration 2.5).
+`libs/shared/theme/css`) are done. In iteration 2.5 the admin has its shell (a skip link, a top bar with
+the scheme switch and a navigation) on Libby's theme; its status page and the site aren't restyled yet.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
@@ -266,7 +266,7 @@ analysis: [phase-2.md §3](docs/plans/phase-2.md); the original values, for exam
 `/home/pj/projects/churchos-v7-archive/packages/config/tailwind.config.ts`). The component library
 (`libs/ts/vue/ui`) puts `cc-` classes on its elements, and the theme's `css/base.css` and
 `css/components.css` style them from semantic tokens ([runbook §10](docs/runbooks/development.md)).
-The apps load no theme stylesheet yet; iteration 2.5 restyles them
+The admin loads them; the site loads none yet. Iteration 2.5 restyles both
 ([phase-2.md §9](docs/plans/phase-2.md)).
 
 Principles that carry over: forest green (primary), Kootenai teal (secondary),

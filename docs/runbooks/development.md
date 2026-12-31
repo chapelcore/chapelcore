@@ -785,9 +785,9 @@ import { useColorScheme } from '@chapelcore/vue-ui/composables/useColorScheme';
 both.
 
 A themed page also loads, from `@chapelcore/theme` (a dependency to add the same way), the theme's
-`libby/tokens.css` and `libby/fonts.css`, and then `css/base.css` and `css/components.css`. No app
-does this yet (iteration 2.5), so in the admin the components have the browser's own look. The admin
-is the only app that has the library today.
+`libby/tokens.css` and `libby/fonts.css`, and then `css/base.css` and `css/components.css`
+(`css` in the app's `nuxt.config.ts`). The admin loads them, and is the only app that has the
+library today.
 
 ### 10.3 Add a component
 

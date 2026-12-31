@@ -79,10 +79,13 @@ afterEach(() => {
 });
 
 describe('the admin status page', () => {
-  it("is laid out in the component library's container", async () => {
+  it("is laid out in the component library's container, and leaves <main> to the shell", async () => {
     getHealth.mockReturnValueOnce(later().promise);
     const page = await mountSuspended(StatusPage);
-    expect(page.findComponent(CcContainer).find('main.cc-container').exists()).toBe(true);
+    const container = page.findComponent(CcContainer).element as HTMLElement;
+    expect(container.tagName).toBe('DIV');
+    expect(container.classList).toContain('cc-container');
+    expect(page.find('main').exists()).toBe(false);
   });
 
   it('shows its name, and says it is checking until the API answers', async () => {

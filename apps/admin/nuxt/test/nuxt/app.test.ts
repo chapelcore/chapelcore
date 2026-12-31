@@ -20,6 +20,13 @@ describe("the admin's root component", () => {
     expect(app.get('h1').text()).toBe('ChapelCore Admin');
   });
 
+  it("holds the page in the shell's one <main>, under its top bar", async () => {
+    const app = await mountSuspended(App, { route: '/' });
+    expect(app.findAll('main')).toHaveLength(1);
+    expect(app.get('main').findComponent(StatusPage).exists()).toBe(true);
+    expect(app.get('header').text()).toContain('ChapelCore');
+  });
+
   it('has a route at /index.html too, the file the host serves', () => {
     // the route table is asked: mounting at an address with no route would stay on /
     expect(useRouter().resolve('/index.html').matched).toHaveLength(1);

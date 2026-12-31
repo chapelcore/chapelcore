@@ -4,7 +4,8 @@
   hidden from screen readers), the admin's and the API's versions, and the API address it
   uses. It asks once when it opens and again only when someone clicks "Check again".
   How it connects: the wording comes from healthView() (app/utils/health-view.ts), the call
-  from useApiClient(). Its <main> is the component library's CcContainer. Below the status,
+  from useApiClient(). It sits in the component library's CcContainer, inside the layout's
+  <main>. Below the status,
   the error notice (noticeText() of useErrorNotice(), set by the error-reporting plugin) and a
   button that throws a test error, to prove reporting works end to end. app.vue shows this page
   at /admin/. Tested by test/nuxt/status-page.test.ts.
@@ -49,7 +50,7 @@ function throwTestError(): never {
 </script>
 
 <template>
-  <CcContainer as="main">
+  <CcContainer>
     <h1>ChapelCore Admin</h1>
 
     <!-- The one live region: its text changes, it is never re-created, so each result is announced. -->

@@ -197,6 +197,9 @@ importers:
       '@chapelcore/core':
         specifier: workspace:*
         version: link:../../../libs/ts/native/core
+      '@chapelcore/theme':
+        specifier: workspace:*
+        version: link:../../../libs/shared/theme
       '@chapelcore/vue-ui':
         specifier: workspace:*
         version: link:../../../libs/ts/vue/ui

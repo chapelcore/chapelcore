@@ -45,7 +45,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `data-theme` on `<html>`. It has its own `lint`, `type-check` and `test` tasks
 - **Shared stylesheets** (`libs/shared/theme/css/`, iteration 2.4): `base.css` (element defaults) and
   `components.css` (the `cc-` classes), from semantic tokens only, exported as
-  `@chapelcore/theme/css/base.css` and `@chapelcore/theme/css/components.css`. No app loads them yet
+  `@chapelcore/theme/css/base.css` and `@chapelcore/theme/css/components.css`
 - **Corner radius `--theme-radius-2xl`** (1rem) in Libby's theme (iteration 2.4)
 - **Stylesheet test** (`scripts/theme-css.test.mjs`, part of `pnpm test:scripts`, iteration 2.4): checks that
   each text color in the two stylesheets sits on a background Libby's theme approves for it, and that rules
@@ -55,7 +55,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ### Changed
 - **Admin status page** (iteration 2.4): its `<main>` is the component library's `CcContainer`. The admin
-  loads no theme stylesheet yet, so it looks as before
+  loaded no theme stylesheet in that iteration, so it looked as before
 - **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the
   system-color rule and the archive path
 - **Color check and `contrast` CI job** (`scripts/check-colors.mjs`, iteration 2.2): the check no longer only

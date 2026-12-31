@@ -18,12 +18,21 @@ import { RELEASE_ID_PATTERN, sha256 } from './build-release.mjs';
 
 const ARTISAN = 'apps/api/laravel/artisan';
 
-/** Files the server needs in every release. */
+/** Files every release must hold. */
 const REQUIRED_FILES = [
   'RELEASE',
   'version.json',
   'admin/RELEASE',
   'admin/.htaccess',
+  // The admin's icons, and each font's license text, which nuxt.config.ts copies into the build.
+  'admin/favicon.ico',
+  'admin/favicon.svg',
+  'admin/apple-touch-icon.png',
+  'admin/site.webmanifest',
+  'admin/licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
+  'admin/licenses/fonts/cinzel/OFL.txt',
+  'admin/licenses/fonts/dm-sans/OFL.txt',
+  'admin/licenses/fonts/lora/OFL.txt',
   ARTISAN,
   'apps/api/laravel/vendor/autoload.php',
   'apps/api/laravel/vendor/chapelcore/core/composer.json',

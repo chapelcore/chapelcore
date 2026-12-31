@@ -3,7 +3,8 @@
 // in dependency order, with caching. Turbo hides environment variables from a task unless
 // they are listed (beyond a few of its own, such as PATH), and reuses a cached result unless
 // an input changed, so the apps' build settings, their .env files and version.json are
-// listed (phase-1.md §6.5).
+// listed (phase-1.md §6.5). So are the graphite icons and the fonts, which the admin's build
+// copies and no package holds.
 // How it connects: package.json scripts call `turbo run <task>`; each workspace package
 // defines its own script of that name. lint, type-check, test and dev need the TS core's
 // dist/ first, because the apps import it through its package exports.
@@ -15,7 +16,12 @@
     "build": {
       "dependsOn": ["^build"],
       "env": ["CHAPELCORE_API_BASE", "CHAPELCORE_SITE_NAME", "CHAPELCORE_SITE_LOGO"],
-      "inputs": ["$TURBO_DEFAULT$", ".env"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        "$TURBO_ROOT$/libs/shared/brand/graphite/icons/**",
+        "$TURBO_ROOT$/libs/shared/fonts/**"
+      ],
       "outputs": [".output/**", "dist/**"]
     },
     "lint": { "dependsOn": ["^build"] },

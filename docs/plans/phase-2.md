@@ -452,7 +452,9 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
   aria-label="Admin">`) with one entry, Status, collapsing behind a menu button on narrow screens
   (`aria-expanded`, `aria-controls`); a top bar with the church's name, the scheme switch and the
   version badge; `<main>` holds the page. The switch with its legend is about 60px high, so the
-  bar either hides the legend from sight or raises `base.css`'s `scroll-padding-top` to match.
+  bar hides the legend from sight (screen readers still read it). It stays on screen from 48rem
+  up, where the admin raises `base.css`'s `scroll-padding-top` so that a church name of two lines
+  still hides nothing; on a narrower screen the bar wraps and scrolls away with the page.
 - **Version badge** (`VersionBadge.vue`): a pill with its own brand background
   (`--chapelcore-surface`, border, `text-muted`), so its text is checked against the brand's
   surface, not Libby's top bar. The graphite symbol (light and dark files, `alt=""` beside the
@@ -504,8 +506,9 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 **Files in a build (2.5):**
 - `libs/shared/fonts/` isn't a package, so Turborepo doesn't hash it: unless the `build` task lists it
   in `inputs`, a cached build keeps the old fonts.
-- A build copies only the font files a stylesheet names, so a built site has no `OFL.txt`; 2.5 decides
-  how the license texts ship.
+- A build copies only the font files a stylesheet names, so each app's build also copies every
+  family's `OFL.txt` to `licenses/fonts/<family>/` (the admin's from 2.5 checkpoint 3, the site's from
+  checkpoint 6).
 - From `libs/shared/theme/libby/logo/`, the icons are copied from `icons/` only. `apple-touch-icon.png`
   gets its own `<link>`, and no icon is declared `maskable` in the manifest.
 
@@ -618,8 +621,9 @@ from a system fallback.
   a `run:` line; no secrets; read-only token).
 - `check:pins` covers the new packages and workflow as before. No new GitHub Action.
 - **Deploy:** `deploy.yml` sets the site name and logo for both environments; `build-release.mjs`
-  passes the name and logo to the admin build too; `deploy:check` requires `design/index.html`
-  when the site is included. No change to `server.sh`.
+  passes the name and logo to the admin build too; `deploy:check` requires the admin's linked
+  icons and each font's license text, and `design/index.html` when the site is included. No change
+  to `server.sh`.
 
 ---
 
@@ -632,7 +636,7 @@ from a system fallback.
 | Color lint | `scripts/check-colors.test.mjs` | The existing cases, updated; `accepts()` and `tokenProblem()` for every kind of property and token; every way a style gets in (`<style>`, `style` and `:style`, `v-bind`, SVG attributes, scripts); role per property (`color: var(--theme-accent)` fails, `border-color: var(--theme-accent)` passes); a misspelled or unshared `--theme-` name fails; `--chapelcore-*` outside the badge and swatch classes outside `/design` fail; `opacity`, filters and blending outside `@keyframes` and disabled rules fail; which files are checked (`isChecked()`: logos and generated theme files are exempt, an SVG in an app is not); the real Libby theme |
 | Stylesheets | `scripts/theme-css.test.mjs` | Each text color in `base.css` and `components.css` sits on a background Libby's theme approves for it; every component class is styled; underlined links, the focus ring and the disabled look are there |
 | Fonts | `scripts/check-fonts.test.mjs` | Every file in `SOURCES.md` exists with its SHA-256; every family folder has `OFL.txt`; every `@font-face` points at a listed file |
-| Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a site without `design/index.html` |
+| Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a release without the admin's icons and font licenses, or a site without `design/index.html` |
 | Components | `libs/ts/vue/ui/test/` | §6.3's table; `useColorScheme()` with a stubbed `localStorage` and `matchMedia`, and without `window` |
 | Admin | `apps/admin/nuxt/test/` | 1.7's tests pass unchanged in meaning (texts, roles, states); the shell (landmarks, skip link, menu button), the badge (version from `version.json`), the head script |
 | Web | `apps/web/nuxt/test/` | Logo and favicons only with the setting; the name and text; the footer version; `/design` lists every token in `tokens.json` (a token added without a swatch fails) |
@@ -799,7 +803,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | `lint`, `static-analysis`, `test-js` | Include `@chapelcore/vue-ui` (its lint, type check and tests) through Turborepo; the jobs themselves are unchanged |
 | `e2e` | Accessibility and visual specs; one site built with the logo setting |
 | `visual-baselines.yml` (new, manual only) | Remakes the baselines on a named branch and uploads them |
-| Deploy | Site name and logo for both environments; `deploy:check` requires `/design` |
+| Deploy | Site name and logo for both environments; `deploy:check` requires the admin's icons, the font licenses and `/design` |
 
 Required checks: unchanged names, so no ruleset edit. The new manual workflow isn't a required
 check.
