@@ -77,6 +77,13 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `libs/shared/theme/libby/logo/`
 
 ### Fixed
+- Security updates for nine npm advisories in build, test and development tools:
+  - `ws` 8.23.4, used by the Nuxt DevTools development server (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+    GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525)
+  - `js-yaml` 4.3.3, used to generate the TypeScript core's types and the ESLint settings types
+    (GHSA-2xrw-5p2q-h55j)
+  - `glob` 15.0.20 under Vue Test Utils' HTML formatter and Nitro's file tracer, by pnpm override
+    (GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3)
 - Security updates for 30 advisories:
   - Laravel API: `egulias/email-validator` 4.0.7 (SMTP command injection, GHSA-gqww-hx7q-rvqm; high CPU use on
     long domain labels, GHSA-8fc8-4g95-gg3h), `league/commonmark` 2.12.0 (unlimited fetching by the Embed
