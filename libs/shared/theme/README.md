@@ -19,6 +19,8 @@ used only on ChapelCore's own screens.
 
 | Path | What it is |
 |---|---|
+| `css/base.css` | Element defaults for every theme: page colors and fonts, headings, underlined links, the focus ring, scroll padding and selected text |
+| `css/components.css` | The `cc-` classes (containers, sections, buttons, badges, cards, scripture, form fields, the color-scheme switch), for [`@chapelcore/vue-ui`](../../ts/vue/ui/) and any other frontend. Put nothing focusable in a card's header band (`.cc-card__header`) and nothing clickable inside `.cc-scripture`: the focus ring isn't approved on the first, and link and focus colors aren't approved on the second |
 | `libby/tokens.json` | Libby's theme as data. The only place its colors are written, apart from the logo files |
 | `libby/tokens.css` | Generated: every semantic color and every other value as a `--theme-*` custom property (below) |
 | `libby/pairs.json` | Generated: every approved pair with its role, minimum and light and dark contrast ratio |
@@ -27,14 +29,14 @@ used only on ChapelCore's own screens.
 | `libby/logo/` | Libby's seal and mark as SVG, and `NOTICE.md`, which says who may use them (below) |
 | `libby/logo/icons/` | The browser-tab and home-screen icons and `site.webmanifest` (below) |
 
-The package exports the three generated files, `fonts.css` and everything in `logo/`
+The package exports the two stylesheets in `css/`, the three generated files, `fonts.css` and everything in `logo/`
 (`@chapelcore/theme/libby/tokens.css`, `@chapelcore/theme/libby/logo/libby-naz-seal-color.svg`, and so
 on).
 
 ## Fonts
 
-`libby/fonts.css` declares Cinzel (headings), Lora (running text and scripture, roman and italic) and
-DM Sans (navigation, buttons and labels, roman and italic), under the family names in `tokens.json`'s
+`libby/fonts.css` declares Cinzel (h1, h2 and card titles), Lora (running text and scripture, roman and italic) and
+DM Sans (h3 to h6, navigation, buttons and labels, roman and italic), under the family names in `tokens.json`'s
 font stacks, with `font-display: swap`. It loads the files in
 [`libs/shared/fonts/`](../fonts/SOURCES.md) by relative path, so the files aren't part of this package.
 They are the projects' own files, unmodified (no subsetting, renaming or converting), each family with
@@ -115,6 +117,12 @@ them in this order:
 | `pnpm check:colors` | No color outside the theme, and each token in a property that takes its role |
 | `pnpm check:fonts` | Every file in `libs/shared/fonts/` matches its `SOURCES.md`, each family has its `OFL.txt`, every `@font-face` under `apps/` and `libs/` loads a listed font, and nothing there names Google Fonts' servers |
 
+`pnpm test:scripts` (in the `test-js` job) also tests the two stylesheets in `css/`: each text color in
+them sits on a background that `libby/tokens.json` approves for it (the token's `on` list), and
+rules pages rely on, such as underlined links, the focus ring and the disabled look, are there. A new
+rule that sets `color` or `background` is added to the list in `scripts/theme-css.test.mjs`, or the
+test fails. It reads Libby's tokens only, not another theme's.
+
 ## Using the tokens
 
 Pages and components write `var(--theme-<token>)`, never a color. `pnpm check:colors` reads every
@@ -179,7 +187,7 @@ theme declares it, and stops when a token has different roles in two themes.
 | `prefix` | `theme`, the start of every CSS custom property name |
 | `palette` | The raw colors: family → step → hex (`"forest": { "500": "#2d6a4f" }`), or family → hex for a single color (`"white": "#ffffff"`). Family names have no hyphen |
 | `color` | The semantic color tokens (below) |
-| `font` | Font stacks: `display` (headings), `body` (running text, scripture), `ui` (navigation, buttons, labels) |
+| `font` | Font stacks: `display` (h1, h2, card titles), `body` (running text, scripture), `ui` (h3 to h6, navigation, buttons, labels) |
 | `text` | The type scale: each step's `size` and `lineHeight` |
 | `space` | Spacing steps in quarters of a rem: `4` is 1rem, `1-5` is 0.375rem |
 | `radius`, `shadow`, `motion` | Corner radii, box shadows, and the fade animations' durations, easing and distance |

@@ -1,0 +1,35 @@
+{
+  "name": "@chapelcore/vue-ui",
+  "private": true,
+  "description": "ChapelCore Vue components and composables, shipped as .vue and .ts source with no build step: the apps compile them. Plain Vue with no Nuxt imports; each component puts a cc- class on its element (phase-2.md §6.3).",
+  "type": "module",
+  "exports": {
+    "./components/*": "./src/components/*",
+    "./composables/*": "./src/composables/*.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "type-check": "vue-tsc -p tsconfig.src.json && vue-tsc",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.6.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-vue": "10.12.1",
+    "jsdom": "31.3.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2",
+    "vue": "3.5.47",
+    "vue-eslint-parser": "10.4.2",
+    "vue-tsc": "3.4.2"
+  }
+}
