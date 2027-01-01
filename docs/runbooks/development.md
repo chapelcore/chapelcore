@@ -3,7 +3,7 @@
 > What you need on your machine to build and test ChapelCore, and how to set it up.
 > Verified by a fresh install on Ubuntu 24.04, under WSL (Windows Subsystem for Linux) or
 > on its own. macOS and other Linux systems aren't written up yet.
-> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8). §10 (the component library) verified 2026-12-30 (iteration 2.4).
+> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8), its end-to-end part again 2027-01-01 (iteration 2.5). §10 (the component library) verified 2026-12-30 (iteration 2.4).
 
 Only commands that have been run successfully are listed here. The everyday commands
 (tests, formatting, checks) are in [CLAUDE.md → Commands](../../CLAUDE.md#commands).
@@ -499,8 +499,8 @@ would write.
 ## 8. The admin and the site (`apps/admin/nuxt`, `apps/web/nuxt`)
 
 Two Nuxt apps, both built to static files by `nuxt generate`. The admin
-(`@chapelcore/admin`) runs only in the browser, under `/admin/`, and for now shows the API's
-health. The site (`@chapelcore/web`) is prerendered HTML, for now a coming-soon page in Libby's
+(`@chapelcore/admin`) runs only in the browser, under `/admin/`, and for now has one page, the API's
+health, inside its shell (a top bar and a navigation). The site (`@chapelcore/web`) is prerendered HTML, for now a coming-soon page in Libby's
 theme with the church's name and the version, and a design page at `/design` (no page links to
 it) with the theme's colors, fonts and components; built with `CHAPELCORE_SITE_LOGO=libby` the
 site also shows the church's seal and icons, and the design page every logo file. Both report errors in the browser to the API, which logs them
@@ -549,10 +549,11 @@ cp apps/admin/nuxt/.env.example apps/admin/nuxt/.env
 cp apps/web/nuxt/.env.example apps/web/nuxt/.env
 ```
 
-and in both files set `CHAPELCORE_API_BASE=http://localhost:8000/api`. The site's `.env`
-also takes the church's name, `CHAPELCORE_SITE_NAME` (ChapelCore when empty), and
-`CHAPELCORE_SITE_LOGO=libby` for Libby's seal and icons, which builds only with the name
-"Libby Church of the Nazarene". The example's own value is the local API, so once an app has a
+and in both files set `CHAPELCORE_API_BASE=http://localhost:8000/api`. Each app's `.env`
+also takes the church's name, `CHAPELCORE_SITE_NAME` (ChapelCore when empty). The site's
+also takes `CHAPELCORE_SITE_LOGO=libby` for Libby's seal and icons, which builds only with
+the name "Libby Church of the Nazarene"; the admin shows no church logo and doesn't read it.
+The example's own value is the local API, so once an app has a
 `.env`, its static build (§8.6) uses whatever address that file holds.
 
 Don't set Nuxt's own `NUXT_PUBLIC_…` or `NUXT_APP_…` variables: they would replace these
@@ -670,7 +671,7 @@ pnpm e2e
 
 It builds the core and both apps for the test stack, empties and migrates `chapelcore_test`
 (it refuses to touch any other database), starts everything, runs every test in Chromium and
-Firefox, and stops everything. It should end with 24 passed.
+Firefox, and stops everything. It should end with 210 passed.
 
 **What the two commands start** (all on `127.0.0.1`, never your own servers on 8000, 3000 or 3001):
 
@@ -679,9 +680,12 @@ Firefox, and stops everything. It should end with 24 passed.
 | 8100 | API, no prefix, database working |
 | 8101 | API whose database port is closed (health says `down`) |
 | 8102 | API with the prefix `api` and no CORS (started only by `pnpm contract:suite`) |
-| 3100 | The site, built for 8100 |
+| 3100 | The site, built for 8100, without the logo setting |
 | 3101 | The admin, built for 8100 |
 | 3102 | The admin, built for 8101 |
+| 3103 | The site, built for 8100 with Libby's name and logo |
+
+The two admins are built with Libby's name.
 
 If a port is "already used", an earlier run or a `--ui` window is still open: close it.
 

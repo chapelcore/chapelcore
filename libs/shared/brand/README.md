@@ -89,4 +89,4 @@ Font License 1.1), which allows this.
 - **Project license:** not chosen yet (see Rights).
 - **"Powered by ChapelCore" footer link** on church sites: it needs its own plan and a setting in the
   domain model.
-- **A check in the real product**, once the apps use the brand.
+- **A check in the real product:** the admin's icons and version badge.

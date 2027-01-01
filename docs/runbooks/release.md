@@ -5,7 +5,8 @@
 > [hosting.md](hosting.md); the GitHub settings (environments, secrets, rulesets) are in
 > [github-repository.md](github-repository.md).
 > **Last verified:** 2026-12-07 on test (iteration 1.9), and on production with the hand deploy
-> of 2026-12-09 and the first workflow deploy of 2026-12-11 (iteration 1.10).
+> of 2026-12-09 and the first workflow deploy of 2026-12-11 (iteration 1.10). §7's build and check
+> commands again on 2027-01-01 (iteration 2.5).
 > **Review:** at every release, and whenever the deploy workflow or the scripts change.
 
 **Your ChapelCore folder** means the folder you cloned the repository into. `<env>` is `test` or
@@ -199,18 +200,23 @@ the next request uses it (the API caches no configuration yet; phase-1.md E5).
 
 Use this for the first deploy of an environment, or when GitHub Actions isn't available. It runs
 the same `server.sh` commands as the workflow. From your ChapelCore folder, on a clean checkout
-of the commit to deploy, with Node 24 (`fnm use`):
+of the commit to deploy, with Node 24 (`fnm use`) and its packages installed (`pnpm install`):
 
 ```bash
-export CHAPELCORE_API_BASE=https://api.test.libbynaz.org CHAPELCORE_SITE_NAME=ChapelCore CHAPELCORE_DEPLOY_WEB=true
+export CHAPELCORE_API_BASE=https://api.test.libbynaz.org CHAPELCORE_DEPLOY_WEB=true
+export CHAPELCORE_SITE_NAME='Libby Church of the Nazarene' CHAPELCORE_SITE_LOGO=libby
 pnpm deploy:build --env test
 ID=$(basename dist/deploy/*.tar.gz .tar.gz); echo "$ID"
 pnpm deploy:check dist/deploy/$ID.tar.gz
 ```
 
-(For production use the production address, set `CHAPELCORE_DEPLOY_WEB=false`, pass
-`--env production`, and use `prod` in the folder and `server.sh` arguments below. Production's
-archive holds no `web/`, since the old site keeps `/`.) Upload, using your own SSH alias for the server (here `cc-host`):
+The name and logo are Libby's, as `deploy.yml` sets them; another church sets its own name
+and leaves `CHAPELCORE_SITE_LOGO` empty.
+
+(For production use the production address, the same name and logo, set
+`CHAPELCORE_DEPLOY_WEB=false`, pass `--env production`, and use `prod` in the folder and
+`server.sh` arguments below. Production's archive holds no `web/`, since the old site keeps
+`/`.) Upload, using your own SSH alias for the server (here `cc-host`):
 
 ```bash
 ssh cc-host "mkdir -p 'chapelcore/test/incoming/$ID'"

@@ -441,8 +441,9 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
   church's logo. `deploy.yml` sets `libby` beside the name. Without it (CI's default build, any
   other church) no logo appears, so the Nazarene logo is never shown next to another name, and
   never by default. The e2e stack builds one site with both settings to test the logo.
-- A build stops on any other value of `CHAPELCORE_SITE_LOGO`, and on `libby` with a site name
-  other than "Libby Church of the Nazarene".
+- The release build and the site's build stop on any other value of `CHAPELCORE_SITE_LOGO`,
+  and on `libby` with a site name other than "Libby Church of the Nazarene". The admin's own
+  build doesn't read the setting.
 - turbo.json lists the new setting in the `build` task's `env`; the apps' `.env.example` gain it.
 
 **Admin (`apps/admin/nuxt`):**
@@ -645,7 +646,7 @@ from a system fallback.
 | Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a release without the admin's icons and font licenses, or a site without `design/index.html` |
 | Components | `libs/ts/vue/ui/test/` | §6.3's table; `useColorScheme()` with a stubbed `localStorage` and `matchMedia`, and without `window` |
 | Admin | `apps/admin/nuxt/test/` | 1.7's tests pass unchanged in meaning (texts, roles, states); the shell (landmarks, skip link, menu button), the badge (version from `version.json`), the head script |
-| Web | `apps/web/nuxt/test/` | Logo and favicons only with the setting; the name and text; the footer version; `/design` lists every token in `tokens.json` (a token added without a swatch fails) |
+| Web | `apps/web/nuxt/test/` | Logo and favicons only with the setting; the name and text; the footer version; `/design` lists every color token in `tokens.json` (a token added without a swatch fails) |
 | End-to-end | `e2e/tests/` | §6.7: axe in both browsers and modes, the focus and keyboard assertions, the logo files; screenshots in Chromium; 1.8's tests unchanged |
 
 ---
@@ -720,7 +721,7 @@ shown and written (or typed by you).
 | 4 | Version badge with the brand tokens and Atkinson | `VersionBadge.vue`'s script | The badge in light and dark |
 | 5 | The status page restyled; 1.7's and 1.8's tests unchanged in meaning | — | Stop MariaDB, stop the API: every state still says the same words |
 | 6 | Web: theme, fonts, coming-soon page with the logo setting, favicons | — | `localhost:3000` in both modes; View source still has the text |
-| 7 | Web: `/design` (prerendered); system colors removed from the color check's allow-list | — | `localhost:3000/design`: every token, font and component |
+| 7 | Web: `/design` (prerendered); system colors removed from the color check's allow-list | — | `localhost:3000/design`: every color token, font and component |
 | 8 | Docs: runbook, CLAUDE.md (state, stack), CHANGELOG; PR ready | — | `pnpm e2e` green; then on test after the next promotion |
 
 ### 9.5 Iteration 2.6 checkpoints
@@ -752,7 +753,7 @@ installed; pnpm refuses releases less than a day old (R25).
 | Package | Version | Used for | Why not built-in | Maintenance, security | License |
 |---|---|---|---|---|---|
 | `@axe-core/playwright` *(dev, e2e)* | 4.14.1 | runs axe in Playwright pages | Playwright has no accessibility rules; axe is the reference engine (Lighthouse and the browsers' own tools use it) | Deque Systems; monthly releases (last 2026-11-24); no open advisories | MPL-2.0 |
-| `axe-core` *(dev, through the above)* | 4.14.1 | the rules engine | — | Deque; released 2026-12-11 (installed once it is a day old) | MPL-2.0 |
+| `axe-core` *(dev, through the above)* | 4.14.1 | the rules engine | — | Deque; released 2026-11-16 | MPL-2.0 |
 | `@vitejs/plugin-vue` *(dev, vue-ui)* | **6.1.2** (approved at 6.0.11); the lockfile keeps one copy | lets Vitest compile `.vue` files in a package without Nuxt | Vitest can't read `.vue` files; in the apps `@nuxt/test-utils` does this, the library has no Nuxt | Vue/Vite team; active | MIT |
 | `eslint-plugin-vue` *(dev, vue-ui)* | **10.14.0** (approved at 10.12.1); the lockfile keeps one copy | Vue style guide rules in the library | Approved in Phase 1 (§9 there); new here as a direct dependency, since `@nuxt/eslint` is for Nuxt apps | Vue team; active | MIT |
 | `vue-eslint-parser` *(dev, vue-ui)* | **10.5.1** (approved at 10.4.2), as in the lockfile | reads `.vue` files for ESLint | `eslint-plugin-vue` 10 requires it as a peer dependency | Vue team; active | MIT |
@@ -787,7 +788,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | S1 | Screenshots differ between your WSL arm64 machine and CI's x64 runners | Baselines are made in CI only; the visual file is skipped locally unless asked |
 | S2 | Flaky screenshots (fonts loading, animations, times, the API's state) | `document.fonts.ready`, animations disabled, dynamic text masked, fixed viewports, Chromium only, a small tolerance; any flake is fixed before the baselines are committed |
 | S3 | A component uses a token in a combination nobody approved | The role-aware lint, axe on the rendered pages in both modes and both override directions, `incomplete` contrast results failing; `/design` renders every variant so axe sees each |
-| S4 | axe reports something we can't fix in Phase 2 | An exception needs a written reason in the test and your approval; none expected |
+| S4 | axe reports something we can't fix in Phase 2 | An exception needs a written reason in the test and your approval; there is one (§6.7) |
 | S5 | Reserved Font Names (Lora, Source, maybe Atkinson) misused | Upstream files unmodified, no subsetting, renaming or converting; Source Serif waits until a screen needs it |
 | S6 | The Nazarene trademark in a public repository | Committed under the style guide's local-church permission, with the handoff's fallback ready if the seal is ever questioned (removed files stay in git history); `NOTICE.md`; the logo shows only with `CHAPELCORE_SITE_LOGO=libby`, never by default and never beside another name |
 | S7 | The project has no license yet, while the theme, fonts and logos each have their own terms | Each folder states its terms (OFL per font, NOTICE for the seal, brand README for ChapelCore's marks); the project license stays an open D21 item |
