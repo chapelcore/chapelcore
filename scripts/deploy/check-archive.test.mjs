@@ -38,6 +38,34 @@ final class HealthService {}
 `;
 const PRODUCTION_ONLY = '{"packages":[],"dev":false,"dev-package-names":[]}\n';
 
+/** What the admin's build holds beside its pages: its icons and its fonts' licenses. */
+const ADMIN_FILES = [
+  'favicon.ico',
+  'favicon.svg',
+  'apple-touch-icon.png',
+  'site.webmanifest',
+  'licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
+  'licenses/fonts/cinzel/OFL.txt',
+  'licenses/fonts/dm-sans/OFL.txt',
+  'licenses/fonts/lora/OFL.txt',
+];
+
+/** The license text of each font, which the site's build holds beside its pages. */
+const WEB_LICENSES = [
+  'licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
+  'licenses/fonts/cinzel/OFL.txt',
+  'licenses/fonts/dm-sans/OFL.txt',
+  'licenses/fonts/lora/OFL.txt',
+];
+
+/** A release with the site: its folder, its RELEASE file, the design page and its fonts' licenses. */
+const WEB = [
+  ['d', '755', 'web'],
+  ['-', '644', 'web/RELEASE'],
+  ['-', '644', 'web/design/index.html'],
+  ...WEB_LICENSES.map((path) => ['-', '644', `web/${path}`]),
+];
+
 function scratch(t) {
   const dir = mkdtempSync(join(tmpdir(), 'chapelcore-check-'));
   t.after(() => {
@@ -69,6 +97,7 @@ function build(
     'stage/apps/api/laravel/vendor/chapelcore/core/composer.json': '{}\n',
     'stage/apps/api/laravel/vendor/chapelcore/core/src/Health/HealthService.php': HEALTH_SERVICE,
     'admin-build/index.html': '<html/>\n',
+    ...Object.fromEntries(ADMIN_FILES.map((path) => [`admin-build/${path}`, 'x\n'])),
     'version.json': '{"version":"0.1.0","codename":null}\n',
     ...Object.fromEntries(
       Object.entries(extra).map(([path, content]) => [`stage/${path}`, content]),
@@ -137,6 +166,7 @@ const GOOD = [
   ['d', '755', 'admin'],
   ['-', '644', 'admin/RELEASE'],
   ['-', '644', 'admin/.htaccess'],
+  ...ADMIN_FILES.map((path) => ['-', '644', `admin/${path}`]),
   ['d', '755', 'apps/api/laravel'],
   ['-', '755', 'apps/api/laravel/artisan'],
   ['-', '644', 'apps/api/laravel/vendor/autoload.php'],
@@ -171,6 +201,14 @@ test('listing: only a literal ./ is removed, so a name starting with a dot keeps
 
 test('check: a good archive has no problems', () => {
   assert.deepEqual(archiveProblems(GOOD), []);
+});
+
+test("check: each of the admin's icons and font licenses must be there", () => {
+  for (const file of ADMIN_FILES) {
+    const problems = archiveProblems(without(`admin/${file}`));
+    assert.equal(problems.length, 1, file);
+    assert.match(problems[0], new RegExp(`admin/${file.replaceAll('.', '\\.')}`));
+  }
 });
 
 test('check: a symlink or a hard link is refused', () => {
@@ -224,9 +262,7 @@ test('check: paths the server turns into links are refused, with or without cont
     'apps/api/laravel/public/.well-known',
     'apps/api/laravel/public/.well-known/security.txt',
   ]) {
-    const found = archiveProblems(
-      plus(['d', '755', 'web'], ['-', '644', 'web/RELEASE'], ['-', '644', path]),
-    );
+    const found = archiveProblems(plus(...WEB, ['-', '644', path]));
     assert.equal(found.length, 1, path);
     assert.match(found[0], /link/, path);
   }
@@ -315,10 +351,23 @@ test('check: a release missing a file the server needs is refused, each named', 
 });
 
 test('check: web/ without its RELEASE is refused', () => {
-  const found = archiveProblems(plus(['d', '755', 'web'], ['-', '644', 'web/index.html']));
+  const rest = WEB.filter(([, , path]) => path !== 'web/RELEASE');
+  const found = archiveProblems(plus(...rest, ['-', '644', 'web/index.html']));
   assert.equal(found.length, 1);
   assert.match(found[0], /web\/RELEASE/);
-  assert.deepEqual(archiveProblems(plus(['d', '755', 'web'], ['-', '644', 'web/RELEASE'])), []);
+  assert.deepEqual(archiveProblems(plus(...WEB)), []);
+});
+
+test("check: a release with the site must hold each of its fonts' licenses", () => {
+  for (const license of WEB_LICENSES) {
+    const rest = WEB.filter(([, , path]) => path !== `web/${license}`);
+    assert.deepEqual(archiveProblems(plus(...rest)), [`missing file: web/${license}`], license);
+  }
+});
+
+test('check: a release with the site must hold the design page', () => {
+  const rest = WEB.filter(([, , path]) => path !== 'web/design/index.html');
+  assert.deepEqual(archiveProblems(plus(...rest)), ['missing file: web/design/index.html']);
 });
 
 // ── The whole check on real archives ────────────────────────────────────────

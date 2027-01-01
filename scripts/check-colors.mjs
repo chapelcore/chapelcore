@@ -10,7 +10,7 @@
 // that page) fail; so do opacity, filters and blending outside the places where they can't hide
 // a contrast problem. The values that change nothing (opacity: 1, filter: none, mix-blend-mode:
 // normal and their kin) pass in any CSS text. The browser's system colors (Canvas, CanvasText, …)
-// stay allowed until 2.5 restyles the apps (phase-1.md §6.5, rule E6).
+// fail like any other color, also inside @media (forced-colors: active).
 // It is an allow-list that errs on the side of failing: text that merely looks like a color
 // declaration (a custom property holding a label, "Background: #105" inside a script string)
 // fails too. It does not see colors behind computed keys (`{ [key]: 'red' }`), CSS escapes,
@@ -33,24 +33,13 @@ const DESIGN_FILE = 'apps/web/nuxt/app/pages/design.vue';
 
 // ── Raw colors: what may be written as a value ──────────────────────────────
 
-const ALLOWED_COLORS = [
-  'Canvas',
-  'CanvasText',
-  'LinkText',
-  'VisitedText',
-  'ButtonFace',
-  'ButtonText',
-  'ButtonBorder',
-  'Field',
-  'FieldText',
-];
 // Words that may appear in a color-taking property without being a color.
 const KEYWORDS = `currentcolor transparent inherit initial unset revert none auto
 solid dashed dotted double groove ridge inset outset hidden thin medium thick
 underline overline line-through wavy dot circle sesame filled open
 no-repeat repeat repeat-x repeat-y space round cover contain center top bottom left right
 fixed scroll local border-box padding-box content-box text to`.split(/\s+/);
-const ALLOWED_WORDS = new Set([...ALLOWED_COLORS.map((c) => c.toLowerCase()), ...KEYWORDS]);
+const ALLOWED_WORDS = new Set(KEYWORDS);
 // Functions whose arguments are checked like the rest of the value. Any other function
 // (rgb(), gradients, color-mix(), drop-shadow(), v-bind(), …) fails; url() is skipped.
 const ALLOWED_FUNCTIONS = new Set(['var', 'calc', 'min', 'max', 'clamp']);
@@ -80,8 +69,7 @@ const COLOR_ATTRIBUTES = new Map([
 const COMPUTED = 'computed-in-code';
 
 const HINT =
-  'use a theme token (var(--theme-…)), one of the allowed system colors ' +
-  `(${ALLOWED_COLORS.join(', ')}), currentColor, transparent or inherit (phase-2.md §6.2)`;
+  'use a theme token (var(--theme-…)), currentColor, transparent or inherit (phase-2.md §6.2)';
 
 /** Does this property take a color (so its value is searched for color values)? */
 function takesColor(property) {
@@ -283,7 +271,7 @@ accept(['ui'], 'accent-color');
 /**
  * The kinds of token a property takes: a list of 'text', 'ui', 'decorative', 'background' and
  * 'shadow'. The list is empty when the property takes a color but no token (text-shadow,
- * stop-color, scrollbar-color, …: system colors only, until 2.5), and the answer is null when it
+ * stop-color, scrollbar-color, …: only keywords such as transparent), and the answer is null when it
  * takes no color at all (border-radius, padding, font-family, a custom property, …).
  */
 export function accepts(property) {
@@ -435,7 +423,8 @@ function valueProblems(value) {
   let i = 0;
   while (i < v.length) {
     const c = v[i];
-    if (/[\s,/()]/.test(c)) {
+    // Separators, and calc()'s operators, which have a space after them (a sign doesn't).
+    if (/[\s,/()]/.test(c) || (/[-+*]/.test(c) && /\s/.test(v[i + 1] ?? ''))) {
       i += 1;
       continue;
     }
@@ -738,7 +727,7 @@ function checkCode(code, offset, env, styleCode = false) {
       offset + at + lead,
       expression,
       `"${expression}" in ${css}: a color computed in code can't be checked; write a theme ` +
-        'token or an allowed system color as a string',
+        'token as a string',
       css,
     );
   };
@@ -757,7 +746,7 @@ function checkCode(code, offset, env, styleCode = false) {
         offset + m.index,
         m[1],
         `"${m[1]}" in ${css}: a color computed in code can't be checked; write a theme ` +
-          'token or an allowed system color as a string',
+          'token as a string',
         css,
       );
     }

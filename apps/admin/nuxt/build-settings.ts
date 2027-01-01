@@ -1,9 +1,11 @@
 // build-settings.ts — the admin's build settings, read from environment variables.
 // Why: a static build bakes them in (phase-1.md §6.5 E2). The API address must be one the
 // browser can use, and `nuxt generate` must never quietly fall back to localhost (risk R22).
+// The site name is the church the admin belongs to (phase-2.md §6.5).
 // How it connects: nuxt.config.ts calls apiBaseFrom() for runtimeConfig.public.apiBase,
-// requireApiBase() when generating, and appHead() for the page head. Each app has its own
-// copy (the web's adds the site name). Tested by test/unit/build-settings.test.ts.
+// requireApiBase() when generating, siteNameFrom() for runtimeConfig.public.siteName and
+// appHead() for the page head. Each app has its own copy (the web's adds the church logo).
+// Tested by test/unit/build-settings.test.ts.
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -40,6 +42,15 @@ export function requireApiBase(env: Env): void {
   apiBaseFrom(env);
 }
 
+/** Used when CHAPELCORE_SITE_NAME is unset. */
+export const DEFAULT_SITE_NAME = 'ChapelCore';
+
+/** The church's name from CHAPELCORE_SITE_NAME, or ChapelCore. */
+export function siteNameFrom(env: Env): string {
+  const name = (env.CHAPELCORE_SITE_NAME ?? '').trim();
+  return name === '' ? DEFAULT_SITE_NAME : name;
+}
+
 /** Set by `nuxt dev` itself (its generated dev appSecret); it replaces none of our settings. */
 const NUXT_OWN = new Set(['NUXT_APP_SECRET_GENERATED']);
 
@@ -62,8 +73,8 @@ export function refuseNuxtOverrides(env: Env): void {
 }
 
 /**
- * The page head: English, the title, never indexed, and in the browser's own light or dark
- * colors (`color-scheme`, E6), chosen before any CSS loads.
+ * The page head: English, the title, never indexed, and made for light and dark (`color-scheme`),
+ * which the browser applies before any CSS loads.
  */
 export function appHead(title: string) {
   return {

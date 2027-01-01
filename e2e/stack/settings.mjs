@@ -31,6 +31,8 @@ export const PORTS = {
   adminOk: 3101,
   /** The admin, built for the API on 8101. */
   adminDbDown: 3102,
+  /** The site, built with Libby's name and logo for the API on 8100. */
+  webLogo: 3103,
 };
 
 /** @param {number} port */
@@ -43,6 +45,7 @@ export const ORIGINS = {
   web: origin(PORTS.web),
   adminOk: origin(PORTS.adminOk),
   adminDbDown: origin(PORTS.adminDbDown),
+  webLogo: origin(PORTS.webLogo),
 };
 
 /** The Laravel app: where artisan runs, and the public folder `php -S` must be started in. */
@@ -110,7 +113,9 @@ function apiEnvironment({ port, prefix, corsOrigins, dbPort }) {
   };
 }
 
-const browserOrigins = [ORIGINS.adminOk, ORIGINS.adminDbDown, ORIGINS.web].join(',');
+const browserOrigins = [ORIGINS.adminOk, ORIGINS.adminDbDown, ORIGINS.web, ORIGINS.webLogo].join(
+  ',',
+);
 
 /**
  * The three test APIs: its port, its environment and the file its access log goes to.

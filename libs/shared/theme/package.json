@@ -5,6 +5,7 @@
   "exports": {
     "./css/base.css": "./css/base.css",
     "./css/components.css": "./css/components.css",
+    "./libby/tokens.json": "./libby/tokens.json",
     "./libby/tokens.css": "./libby/tokens.css",
     "./libby/pairs.json": "./libby/pairs.json",
     "./libby/swatches.css": "./libby/swatches.css",

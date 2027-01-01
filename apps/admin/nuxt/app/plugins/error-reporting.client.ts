@@ -11,7 +11,7 @@
 // listens to on `window`. In development Vue throws a component's error again after the
 // hook, so the console shows "Uncaught Error" and the page's `error` event sees it too; the
 // reporter treats that as a repeat, so it is still one report. Each new error's outcome goes
-// to useErrorNotice() for the notice in app.vue, and a fatal error's to useFatalReport() for
+// to useErrorNotice() for the notice in pages/index.vue, and a fatal error's to useFatalReport() for
 // error.vue. Tested by test/nuxt/error-reporting*.test.ts.
 import { createErrorReporter, type ReportOutcome } from '@chapelcore/core';
 

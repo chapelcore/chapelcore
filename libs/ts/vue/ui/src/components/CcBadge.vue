@@ -6,7 +6,7 @@
   @chapelcore/theme. Each tone's text and background are an approved pair in tokens.json.
 -->
 <script setup lang="ts">
-const { tone = 'forest' } = defineProps<{ tone?: 'forest' | 'teal' | 'gold' }>();
+const { tone = 'forest' } = defineProps<{ tone?: 'forest' | 'teal' | 'gold' | 'danger' }>();
 </script>
 
 <template>

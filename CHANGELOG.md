@@ -12,6 +12,34 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Admin shell** (iteration 2.5): the admin wears Libby's theme and fonts and has a skip link (the first
+  Tab stop), a top bar with the church's name and the System / Light / Dark switch, and a navigation named
+  "Admin" with one entry, Status, which on narrow screens is behind a "Menu" button. A stored Light or Dark
+  choice is applied before the page is first drawn. Its tab and home-screen icons and web manifest are
+  ChapelCore's graphite ones, and each font family's license text is under `/admin/licenses/fonts/`;
+  `pnpm deploy:check` requires the license texts and the SVG, ICO, Apple touch and manifest files
+- **Public site in Libby's theme** (iteration 2.5): the coming-soon page has Libby's colors and fonts and
+  follows the system's light or dark setting. A build with `CHAPELCORE_SITE_LOGO=libby` also shows the
+  church's seal above the name and has Libby's icons and web manifest; a build without it holds none of the
+  artwork. Each font family's license text is under `/licenses/fonts/`, which `pnpm deploy:check` requires
+  in a release that has the site
+- **Logo setting** (iteration 2.5): the build setting `CHAPELCORE_SITE_LOGO`, `libby` or empty (the
+  default). The release build and the site's build stop on any other value, and on `libby` with a site name
+  other than "Libby Church of the Nazarene". The admin now takes `CHAPELCORE_SITE_NAME` too, and the release
+  build always sets both settings, empty when not given, so an app's `.env` can't add one to a release. The deploy
+  workflow sets both settings to Libby's for test and production, and CI builds its release archive with
+  them
+- **Accessibility tests** (iteration 2.5): the end-to-end tests run axe (`@axe-core/playwright` 4.14.1, a
+  new development dependency) on the admin, the coming-soon page and `/design`, in Chromium and Firefox,
+  light and dark, and check focus rings, the skip link, the menu and which logo shows. The test stack also
+  builds the site with Libby's name and logo, on port 3103
+- **Design page** (iteration 2.5): the public site's `/design` shows the palette, every color token, the
+  contrast of every approved pair, the fonts and every component of the library, with the System / Light /
+  Dark switch. A build with `CHAPELCORE_SITE_LOGO=libby` also shows each logo file on a background of its
+  own. The page is `noindex`, and `pnpm deploy:check` requires it in a release that has the site
+- **Version badge** (iteration 2.5): the admin's top bar shows ChapelCore's symbol, name and version (the
+  one in `version.json`) in the graphite brand's colors and Atkinson Hyperlegible Next; below 64rem it shows
+  the symbol and the number, and screen readers still read the name
 - **Theme package** (`libs/shared/theme`, iteration 2.2): Libby's theme as data in `libby/tokens.json`: the
   palette, the semantic color tokens (each with a role and a light and a dark value; text and ui tokens also have an
   `on` list of the backgrounds they are approved on), fonts, type scale, spacing, corner radii, shadows and motion. Its README explains
@@ -45,7 +73,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `data-theme` on `<html>`. It has its own `lint`, `type-check` and `test` tasks
 - **Shared stylesheets** (`libs/shared/theme/css/`, iteration 2.4): `base.css` (element defaults) and
   `components.css` (the `cc-` classes), from semantic tokens only, exported as
-  `@chapelcore/theme/css/base.css` and `@chapelcore/theme/css/components.css`. No app loads them yet
+  `@chapelcore/theme/css/base.css` and `@chapelcore/theme/css/components.css`
 - **Corner radius `--theme-radius-2xl`** (1rem) in Libby's theme (iteration 2.4)
 - **Stylesheet test** (`scripts/theme-css.test.mjs`, part of `pnpm test:scripts`, iteration 2.4): checks that
   each text color in the two stylesheets sits on a background Libby's theme approves for it, and that rules
@@ -54,8 +82,19 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   10.14.0 and `vue-eslint-parser` 10.5.1
 
 ### Changed
-- **Admin status page** (iteration 2.4): its `<main>` is the component library's `CcContainer`. The admin
-  loads no theme stylesheet yet, so it looks as before
+- **Color check** (iteration 2.5): the browser's system colors (`Canvas`, `CanvasText`, …) fail like any
+  other color
+- **Build cache** (iteration 2.5): the apps' `build` task also depends on `libs/shared/fonts/`, the graphite
+  brand kit and `CHAPELCORE_SITE_LOGO`, and the site's build is never restored from Turborepo's cache
+- **Theme package** (iteration 2.5): `@chapelcore/theme` also exports `libby/tokens.json`
+- **Color check** (iteration 2.5): `calc()`'s `+`, `-` and `*` operators pass in a property that takes a
+  color
+- **Featured cards** (iteration 2.5): the header band and the gold top border follow the card's rounded
+  corners
+- **Admin status page** (iteration 2.5): laid out in three cards, with each status word in a colored badge
+  (a check that is down uses the badge's new `danger` tone), the component library's buttons and the error
+  notice on `danger-bg`. Its words and behavior are the same; "Check again" is now in the status card, above
+  the versions. The ✓ and ✕ marks are drawn in CSS, since DM Sans has neither
 - **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the
   system-color rule and the archive path
 - **Color check and `contrast` CI job** (`scripts/check-colors.mjs`, iteration 2.2): the check no longer only

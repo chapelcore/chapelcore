@@ -15,7 +15,7 @@ describe('CcBadge', () => {
     expect(badge.classes()).toEqual(['cc-badge', 'cc-badge--forest']);
   });
 
-  it.each(['forest', 'teal', 'gold'] as const)('has the %s tone class', (tone) => {
+  it.each(['forest', 'teal', 'gold', 'danger'] as const)('has the %s tone class', (tone) => {
     const badge = mount(CcBadge, { props: { tone }, slots });
     expect(badge.classes()).toEqual(['cc-badge', `cc-badge--${tone}`]);
     expect(badge.text()).toBe('Youth');

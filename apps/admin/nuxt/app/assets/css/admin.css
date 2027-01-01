@@ -1,0 +1,19 @@
+/*
+ * admin.css — what the admin sets on top of the theme's stylesheets.
+ * Why: phase-2.md §6.4: the admin is set in the theme's interface font (DM Sans for Libby)
+ * throughout; the display and reading fonts are for the public site. §6.5: its top bar stays on
+ * screen, so more room is kept clear than base.css keeps.
+ * How it connects: nuxt.config.ts loads it after base.css, whose rules it replaces (both have no
+ * specificity, so the later one wins). The top bar is in app/layouts/default.vue.
+ */
+
+:where(body, h1, h2) {
+  font-family: var(--theme-font-ui);
+}
+
+/* Room for the top bar with a church name of two lines, from the width where the bar stays. */
+@media (min-width: 48rem) {
+  :where(html) {
+    scroll-padding-top: var(--theme-space-24);
+  }
+}

@@ -2,8 +2,9 @@
 // Why: when this fails, the problem is the stack, not the application, and the other tests
 // would fail for confusing reasons (phase-1.md §6.6).
 // How it connects: runs in Chromium and Firefox against the servers playwright.config.ts
-// starts; the three checks map to risks R26 (storage path), R27 and R29 (the address and the
-// settings come from the stack, not from a .env).
+// starts; the API and log checks map to risks R26 (storage path), R27 and R29 (the address and
+// the settings come from the stack, not from a .env), and the build check to the name and logo
+// settings stack/build-sites.mjs gives (phase-2.md §6.5).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -18,6 +19,19 @@ const validReport = new URL(
 test('the built admin loads under /admin/ with its title', async ({ page }) => {
   await page.goto(`${ORIGINS.adminOk}/admin/`);
   await expect(page).toHaveTitle('ChapelCore Admin');
+});
+
+test("the builds hold the church's name, and only the site built for it links its icons", async ({
+  request,
+}) => {
+  // The settings the apps bake into the page (stack/build-sites.mjs sets them).
+  const name = 'siteName:"Libby Church of the Nazarene"';
+  expect(await (await request.get(`${ORIGINS.adminOk}/admin/`)).text()).toContain(name);
+  const site = await (await request.get(`${ORIGINS.webLogo}/`)).text();
+  expect(site).toContain(name);
+  expect(site).toContain('href="/favicon.svg"');
+  const plain = await (await request.get(`${ORIGINS.web}/`)).text();
+  expect(plain).not.toContain('href="/favicon.svg"');
 });
 
 test('the API answers /health with no prefix, and everything is ok', async ({ request }) => {

@@ -29,9 +29,9 @@ used only on ChapelCore's own screens.
 | `libby/logo/` | Libby's seal and mark as SVG, and `NOTICE.md`, which says who may use them (below) |
 | `libby/logo/icons/` | The browser-tab and home-screen icons and `site.webmanifest` (below) |
 
-The package exports the two stylesheets in `css/`, the three generated files, `fonts.css` and everything in `logo/`
-(`@chapelcore/theme/libby/tokens.css`, `@chapelcore/theme/libby/logo/libby-naz-seal-color.svg`, and so
-on).
+The package exports the two stylesheets in `css/`, `tokens.json`, the three generated files, `fonts.css` and
+everything in `logo/` (`@chapelcore/theme/libby/tokens.css`,
+`@chapelcore/theme/libby/logo/libby-naz-seal-color.svg`, and so on).
 
 ## Fonts
 
@@ -71,6 +71,10 @@ The icons in `libby/logo/icons/`:
 The icons are generated outside the repository from the logo files and aren't edited by hand; to change
 one, make it again and replace it in a reviewed PR. The PNG, ICO and manifest files can't carry a header
 comment, so this table is their description.
+
+With `CHAPELCORE_SITE_LOGO=libby`, the public site shows the two color seals on its coming-soon page and
+all 12 SVGs on `/design`, and copies `icons/` into its build. The files are chosen when the site is built
+(`apps/web/nuxt/app/church-logo/`), so a build without the setting holds none of the artwork.
 
 The Church of the Nazarene's logo and name are its registered trademarks, and neither they nor the
 artwork may be reused by others ([NOTICE.md](libby/logo/NOTICE.md)).
@@ -147,8 +151,8 @@ the accent is decorative gold (2.37:1 on the light background), for rules and or
 These also fail:
 
 - a hex code, `rgb()` and the other color functions, gradients, named colors, a color computed in
-  code, and `background: currentColor`; the browser's system colors (`Canvas`, `CanvasText`, …) stay
-  allowed until the apps are restyled in iteration 2.5 ([phase-2.md §9](../../../docs/plans/phase-2.md));
+  code, `background: currentColor`, and the browser's system colors (`Canvas`, `CanvasText`, …), also
+  inside `@media (forced-colors: active)`;
 - a custom property of your own that holds a color or shadow token (`--btn-bg: var(--theme-primary)`):
   use the tokens directly;
 - a custom property that isn't a theme token, used in a property that takes a color

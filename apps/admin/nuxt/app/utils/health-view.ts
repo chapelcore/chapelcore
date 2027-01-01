@@ -4,7 +4,7 @@
 // never shown by color alone: words, with a mark (✓ ! ✕) that the page hides from screen
 // readers; a status this admin doesn't know is shown neutrally (DOMAIN-MODEL universal
 // rule 5), and the checks keep the API's order (rule 7).
-// How it connects: app.vue shows CHECKING, then healthView() of what getHealth() returned,
+// How it connects: pages/index.vue shows CHECKING, then healthView() of what getHealth() returned,
 // and asks versionsDiffer() whether to show the "different versions" note. Tested by
 // test/unit/health-view.test.ts. Plain TypeScript: no Nuxt auto-imports, since the unit
 // tests run it in Node.

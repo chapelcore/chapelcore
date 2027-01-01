@@ -3,7 +3,7 @@
 // with the reference code when the API sent one, and says when the error could not be
 // reported or was over the page's limit, so whoever sees it knows whether there is a log
 // entry to look for.
-// How it connects: tests app/utils/error-notice.ts (checkpoint 4); app.vue shows what it
+// How it connects: tests app/utils/error-notice.ts; pages/index.vue shows what it
 // returns, for the outcome the error-reporting plugin keeps in useErrorNotice().
 import { describe, expect, it } from 'vitest';
 import { noticeText } from '../../app/utils/error-notice';

@@ -4,8 +4,8 @@
 // tests, no secrets and no symbolic links (phase-1.md §6.7, R14). Doing it in one script lets
 // CI and a developer build the same archive, and lets small fixtures test every rule.
 // How it connects: `pnpm deploy:build --env test|production` runs main() below, which reads
-// CHAPELCORE_API_BASE, CHAPELCORE_SITE_NAME, CHAPELCORE_DEPLOY_WEB and RELEASE_ID and writes
-// `dist/deploy/<id>.tar.gz`, a copy of server.sh and `checksums.sha256` (which lists both). The
+// CHAPELCORE_API_BASE, CHAPELCORE_SITE_NAME, CHAPELCORE_SITE_LOGO, CHAPELCORE_DEPLOY_WEB and
+// RELEASE_ID and writes `dist/deploy/<id>.tar.gz`, a copy of server.sh and `checksums.sha256` (which lists both). The
 // deploy workflow (deploy.yml) uploads all three; server.sh unpacks the archive and makes the
 // links; check-archive.mjs inspects the result. Every other function here is pure over a folder, so the tests call it
 // with fixtures instead of running Composer or Nuxt.
@@ -60,6 +60,12 @@ const NOINDEX_HTACCESS = `# Written by scripts/deploy/build-release.mjs: keeps s
 `;
 const DISALLOW_ROBOTS = 'User-agent: *\nDisallow: /\n';
 
+/**
+ * The only name Libby's logo may stand beside: the Nazarene logo is never built next to another
+ * church's name (phase-2.md §6.5). The web's build-settings.ts has the same rule.
+ */
+const LIBBY_NAME = 'Libby Church of the Nazarene';
+
 // ── Settings and ids ────────────────────────────────────────────────────────
 
 /**
@@ -92,6 +98,15 @@ export function parseSettings(argv, env) {
     throw new Error(`CHAPELCORE_DEPLOY_WEB is "${web}": use true or false`);
   }
 
+  const siteName = (env.CHAPELCORE_SITE_NAME ?? '').trim() || null;
+  const siteLogo = (env.CHAPELCORE_SITE_LOGO ?? '').trim() || null;
+  if (siteLogo !== null && siteLogo !== 'libby') {
+    throw new Error(`CHAPELCORE_SITE_LOGO is "${siteLogo}": use libby, or leave it empty`);
+  }
+  if (siteLogo === 'libby' && siteName !== LIBBY_NAME) {
+    throw new Error(`CHAPELCORE_SITE_LOGO=libby needs CHAPELCORE_SITE_NAME="${LIBBY_NAME}"`);
+  }
+
   const releaseId = env.RELEASE_ID ?? null;
   if (releaseId !== null && !RELEASE_ID_PATTERN.test(releaseId)) {
     throw new Error(
@@ -102,7 +117,8 @@ export function parseSettings(argv, env) {
   return {
     target,
     apiBase,
-    siteName: (env.CHAPELCORE_SITE_NAME ?? '').trim() || null,
+    siteName,
+    siteLogo,
     deployWeb: web === 'true',
     releaseId,
   };
@@ -496,6 +512,29 @@ function buildFrontend(app, pkg, settings) {
   return join(root, 'apps', app, '.output/public');
 }
 
+/**
+ * Build the admin, and the site when this release has one, with the same settings. The name
+ * and logo are always set, empty when the build wasn't given them: Nuxt never replaces a set
+ * variable from an app's own .env, so a developer's file can't add a name or a logo to a
+ * release.
+ *
+ * @param {{ apiBase: string, siteName: string | null, siteLogo: string | null,
+ *   deployWeb: boolean }} settings
+ * @param {typeof buildFrontend} build
+ * @returns {{ adminDir: string, webDir: string | null }} the built files
+ */
+export function buildFrontends({ apiBase, siteName, siteLogo, deployWeb }, build) {
+  const given = {
+    CHAPELCORE_API_BASE: apiBase,
+    CHAPELCORE_SITE_NAME: siteName ?? '',
+    CHAPELCORE_SITE_LOGO: siteLogo ?? '',
+  };
+  return {
+    adminDir: build('admin/nuxt', '@chapelcore/admin', given),
+    webDir: deployWeb ? build('web/nuxt', '@chapelcore/web', given) : null,
+  };
+}
+
 /** @param {string[]} argv */
 function main(argv) {
   const settings = parseSettings(argv, process.env);
@@ -545,15 +584,7 @@ function main(argv) {
 
     console.log('Building the frontends…');
     run('pnpm', ['--filter', '@chapelcore/core', 'build']);
-    const adminDir = buildFrontend('admin/nuxt', '@chapelcore/admin', {
-      CHAPELCORE_API_BASE: settings.apiBase,
-    });
-    const webDir = settings.deployWeb
-      ? buildFrontend('web/nuxt', '@chapelcore/web', {
-          CHAPELCORE_API_BASE: settings.apiBase,
-          ...(settings.siteName === null ? {} : { CHAPELCORE_SITE_NAME: settings.siteName }),
-        })
-      : null;
+    const { adminDir, webDir } = buildFrontends(settings, buildFrontend);
 
     console.log('Assembling and packing the release…');
     assembleRelease({

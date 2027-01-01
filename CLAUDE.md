@@ -19,7 +19,7 @@ ChapelCore (formerly ChurchOS) is a modular, open-source church CMS. It is built
 the Nazarene, where it will replace https://libbynaz.org, and is designed so any
 church can self-host it on inexpensive cPanel shared hosting.
 
-**State of the repo (2026-12-30):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
+**State of the repo (2027-01-01):** Phase 1 is done and released as **0.1.0** (tag `v0.1.0`):
 the contract (`libs/shared/contract`, with its suite), the PHP core (`libs/php/native/core`), the
 Laravel API (`apps/api/laravel`), the TypeScript core (`libs/ts/native/core`), the admin and site
 placeholders (`apps/admin/nuxt`, `apps/web/nuxt`), end-to-end tests (`e2e/`) and the deploy
@@ -30,9 +30,13 @@ the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/ru
 [docs/runbooks/hosting.md](docs/runbooks/hosting.md)). **Phase 2** (design system → 0.2.0) is under way
 ([docs/plans/phase-2.md](docs/plans/phase-2.md)): iterations 2.2 (Libby's theme in `libs/shared/theme` and the
 contrast gate), 2.3 (self-hosted fonts in `libs/shared/fonts`, the font check, and Libby's logos and
-icons) and 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
-`libs/shared/theme/css`) are done. The admin uses one of the components, but no app loads the theme's
-stylesheets yet (iteration 2.5).
+icons), 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
+`libs/shared/theme/css`) and 2.5 (the apps in Libby's theme) are done. Since 2.5 the admin has its shell
+(a skip link, a top bar with the church's name, the version badge and the scheme switch, and a
+navigation) and its status page is built from the component library; the site's coming-soon page wears
+the theme, with the church's seal and icons when built with the logo setting, and `/design` shows the
+theme's colors, fonts and components; the end-to-end tests include accessibility checks. None of Phase 2 is released
+yet (0.2.0 is iteration 2.7).
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.
@@ -82,8 +86,7 @@ change "looks small".
    current, that every approved color pair meets its minimum in both modes, that the apps
    use only theme tokens, each in a property that takes its role (text tokens in `color`,
    background tokens in `background`, and so on), and that every font file matches its recorded
-   source and every `@font-face` loads one of them. Until the apps are restyled in iteration 2.5,
-   the browser's system colors are also allowed
+   source and every `@font-face` loads one of them
    ([phase-2.md §6.2](docs/plans/phase-2.md), [theme README](libs/shared/theme/README.md)).
 9. **CI/CD for everything that can be automated.** Lint, static analysis, tests,
    builds, deploys, migrations and post-deploy health checks run in GitHub Actions.
@@ -144,10 +147,11 @@ labels, and quoted text (for example PHPStan's `analyse` command, which our
 |---|---|
 | Public site | Nuxt (Vue 3), statically generated |
 | Admin | Nuxt (Vue 3), static SPA |
+| Styles | Plain CSS from theme tokens (PLAN D22), with the component library in `libs/ts/vue/ui` |
 | API | Laravel on **PHP 8.5** (8.4 minimum supported), over `libs/php/native/core` |
 | Database | MariaDB 11.4 (default); PostgreSQL supported via config, tested from Phase 3 (PLAN D20) |
 | Auth | Laravel session auth via Sanctum (cookie-based SPA auth) |
-| Tests | PHPUnit · Vitest · contract suite · end-to-end browser tests |
+| Tests | PHPUnit · Vitest · contract suite · end-to-end browser tests (Playwright, with axe accessibility checks) |
 | Monorepo | pnpm workspaces + Turborepo; Composer for PHP |
 | CI/CD | GitHub Actions → SSH deploy to Namecheap |
 | Hosting | Namecheap Stellar Business (cPanel, PHP selector, MariaDB, SSH, cron) |
@@ -266,15 +270,14 @@ analysis: [phase-2.md §3](docs/plans/phase-2.md); the original values, for exam
 `/home/pj/projects/churchos-v7-archive/packages/config/tailwind.config.ts`). The component library
 (`libs/ts/vue/ui`) puts `cc-` classes on its elements, and the theme's `css/base.css` and
 `css/components.css` style them from semantic tokens ([runbook §10](docs/runbooks/development.md)).
-The apps load no theme stylesheet yet; iteration 2.5 restyles them
-([phase-2.md §9](docs/plans/phase-2.md)).
+Both apps load them (`css` in each `nuxt.config.ts`) and build their pages on them; the site's
+`/design` page shows every color token, font and component ([phase-2.md §6.5](docs/plans/phase-2.md)).
 
 Principles that carry over: forest green (primary), Kootenai teal (secondary),
 stained-glass gold (accent), teal-tinted charcoal (dark surfaces), warm river stone
 (light surfaces). Fonts: Cinzel (display), Lora (body, scripture), DM Sans (UI).
 Components use **semantic** tokens, never raw palette values, so another church can
-rebrand by editing tokens only; `pnpm check:colors` fails on any color that isn't a theme token
-(system colors excepted until iteration 2.5).
+rebrand by editing tokens only; `pnpm check:colors` fails on any color that isn't a theme token.
 
 Fonts are self-hosted (PLAN D23): the projects' own files, unmodified, in `libs/shared/fonts/`, listed
 with their sources and checksums in [SOURCES.md](libs/shared/fonts/SOURCES.md). Libby's three are
@@ -291,7 +294,8 @@ headings) and Atkinson Hyperlegible Next (interface); Atkinson's file is in `lib
 and Source Serif 4's isn't in the repository yet. It is for ChapelCore's own screens
 (admin badge, installer, docs site), never a church's theme. The files are generated outside
 the repository and aren't edited by hand ([libs/shared/brand/README.md](libs/shared/brand/README.md)).
-The apps start using them in Phase 2.
+The admin uses graphite for its icons and its version badge; the public site uses none of the
+brand.
 
 ---
 
@@ -307,14 +311,14 @@ is `snake_case`; in-code names follow the language or framework standard above.
 ## Commands
 
 From the repo root, with Node 24 active (`fnm use`). Setup:
-[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2026-12-07), the `check:colors`, `check:contrast` and `theme:build` rows (2026-12-18), the `check:fonts` row (2026-12-29), and the `@chapelcore/vue-ui` row (2026-12-30).
+[docs/runbooks/development.md](docs/runbooks/development.md). All verified 2026-12-02, except the two `deploy:` rows (2027-01-01), the `check:colors`, `check:contrast` and `theme:build` rows (2026-12-18), the `check:fonts` row (2026-12-29), and the `@chapelcore/vue-ui` row (2026-12-30).
 Do not document a command until it has been run successfully.
 
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install every workspace package's dependencies |
 | `pnpm check:pins` | Fail if any dependency or GitHub Action isn't pinned to an exact stable version |
-| `pnpm check:colors` | Fail if a color in the apps, `libs/ts/vue/ui` or the theme's hand-written files doesn't come from a theme token, or a token sits in the wrong kind of property (rules: [theme README](libs/shared/theme/README.md); system colors stay allowed until iteration 2.5) |
+| `pnpm check:colors` | Fail if a color in the apps, `libs/ts/vue/ui` or the theme's hand-written files doesn't come from a theme token, or a token sits in the wrong kind of property (rules: [theme README](libs/shared/theme/README.md)) |
 | `pnpm check:contrast` | Fail if any approved color pair of a theme or a brand kit misses its WCAG AA contrast, in light or dark mode |
 | `pnpm check:fonts` | Fail if a file in `libs/shared/fonts/` isn't listed in its `SOURCES.md`, a listed file is missing or differs from its SHA-256, a family folder has no `OFL.txt`, or code under `apps/` or `libs/` has an `@font-face` that loads anything but a listed font, or any of that code names Google Fonts' servers |
 | `pnpm theme:build` · `pnpm theme:build --check` | Write each theme's generated files (`tokens.css`, `pairs.json`, `swatches.css`) from its `tokens.json` · check only: fail when one is missing or out of date, or a theme breaks a rule |
@@ -324,7 +328,7 @@ Do not document a command until it has been run successfully.
 | `pnpm e2e` | Build the apps for the test stack, then run the end-to-end tests (Playwright, Chromium and Firefox) against a real API and the `chapelcore_test` database; needs MariaDB and the one-time browser install ([runbook §9](docs/runbooks/development.md)) |
 | `pnpm contract:suite` | Run the contract suite against the API on both route layouts (starts the APIs itself; uses `chapelcore_test`, so not at the same time as `pnpm e2e` or the Laravel tests) |
 | `pnpm audit` | Known vulnerabilities in npm dependencies |
-| `pnpm deploy:build --env test` (or `production`) | Build the release archive and its checksums in `dist/deploy/` (refuses a working tree with uncommitted changes in the apps, libs, `version.json` or `server.sh`; the apps' build address comes from `CHAPELCORE_API_BASE`, and the site is included when `CHAPELCORE_DEPLOY_WEB=true`) |
+| `pnpm deploy:build --env test` (or `production`) | Build the release archive and its checksums in `dist/deploy/` (refuses a working tree with uncommitted changes in the apps, libs, `version.json` or `server.sh`; the apps' build address comes from `CHAPELCORE_API_BASE` and the church's name from `CHAPELCORE_SITE_NAME`, `CHAPELCORE_SITE_LOGO=libby` adds Libby's seal and icons to the site and builds only with Libby's name, and the site is included when `CHAPELCORE_DEPLOY_WEB=true`) |
 | `pnpm deploy:check dist/deploy/<id>.tar.gz` | Check a release archive: contents, modes, no links or dev packages, and that `artisan --version` runs from it |
 | `pnpm --filter @chapelcore/contract test` | Contract self-tests in TypeScript (ajv) only |
 | `pnpm --filter @chapelcore/core test` | TypeScript core tests only (Vitest; the API client's against a real local HTTP server) |

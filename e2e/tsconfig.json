@@ -8,7 +8,8 @@
     "target": "es2024",
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "lib": ["es2024"],
+    // "dom": the tests' page.evaluate() callbacks run in the browser.
+    "lib": ["es2024", "dom", "dom.iterable"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,

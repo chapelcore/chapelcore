@@ -8,6 +8,7 @@
 // How it connects: run with Node's built-in test runner (`pnpm test:scripts`). There is no
 // YAML parser in the repository, so the file is read line by line: jobs are the keys
 // two spaces in, steps start with `      - `. Nothing here needs a network, a host or PHP.
+// The last test holds ci.yml's test archive to the same site name and logo.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSettings } from './build-release.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const WORKFLOW = join(ROOT, '.github/workflows/deploy.yml');
@@ -370,6 +372,32 @@ test('target: staging deploys test; main deploys production', (t) => {
     assert.equal(out.api_base, apiBase, ref);
     assert.equal(out.site_url, siteUrl, ref);
     assert.equal(out.deploy_web, web, ref);
+    // the same church in both (phase-2.md §6.5), and the build accepts the pair
+    assert.equal(out.site_name, 'Libby Church of the Nazarene', ref);
+    assert.equal(out.site_logo, 'libby', ref);
+    assert.doesNotThrow(() =>
+      parseSettings(['--env', environment], {
+        CHAPELCORE_API_BASE: out.api_base,
+        CHAPELCORE_SITE_NAME: out.site_name,
+        CHAPELCORE_SITE_LOGO: out.site_logo,
+        CHAPELCORE_DEPLOY_WEB: out.deploy_web,
+      }),
+    );
+  }
+});
+
+test('build: the archive step is given the site name and logo the branch chose', () => {
+  const { jobs } = load();
+  const step = jobs.build.steps.find((s) => script(s).includes('pnpm deploy:build'));
+  assert.ok(step, 'no step runs pnpm deploy:build');
+  for (const [variable, output] of [
+    ['CHAPELCORE_SITE_NAME', 'site_name'],
+    ['CHAPELCORE_SITE_LOGO', 'site_logo'],
+  ]) {
+    assert.ok(
+      step.lines.includes(`          ${variable}: \${{ steps.target.outputs.${output} }}`),
+      variable,
+    );
   }
 });
 
@@ -715,4 +743,18 @@ test('rollback: never builds a command from a target that is not a plain release
     assert.notEqual(result.status, 0, `${JSON.stringify(target)} was accepted`);
     assert.equal(box.args('ssh'), null, 'ssh must not be called');
   }
+});
+
+test('ci: the test archive is packed with the site name and logo a deploy uses', (t) => {
+  const { jobs } = load();
+  const box = sandbox(t);
+  const source = script(stepById(jobs, 'build', 'target'));
+  assert.equal(runScript(box, source, { REF: 'refs/heads/main' }).status, 0);
+  const { site_name: name, site_logo: logo } = outputs(box);
+  const step = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
+    .split(/^ {6}- /m)
+    .find((text) => text.includes('pnpm deploy:build'));
+  assert.ok(step, 'no step of ci.yml runs pnpm deploy:build');
+  assert.ok(step.includes(`\n          CHAPELCORE_SITE_NAME: ${name}\n`), name);
+  assert.ok(step.includes(`\n          CHAPELCORE_SITE_LOGO: ${logo}\n`), logo);
 });

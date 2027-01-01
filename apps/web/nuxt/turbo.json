@@ -1,0 +1,11 @@
+// turbo.json — the site's build is never restored from Turborepo's cache.
+// Why: restoring a cached build writes its files into .output/ without removing what is already
+// there, so a build without the church's logo would keep the artwork of an earlier build with it
+// (phase-2.md §6.5). `nuxt generate` empties the folder itself.
+// How it connects: extends the root turbo.json; only `cache` differs for this package.
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": { "cache": false }
+  }
+}

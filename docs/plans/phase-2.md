@@ -144,8 +144,8 @@ it, **decorative** is never text and never the only sign of anything, so it has 
 | `border` | stone-300 `#d5ccbf` | charcoal-600 `#2c3e44` | decorative | Card and divider lines |
 | `border-control` | charcoal-400 `#566c73` | charcoal-300 `#7e9097` | ui | Borders of inputs and outlined buttons |
 | `focus` | kootenai-600 `#2e6470` | kootenai-300 `#61afbc` | ui | Focus ring, drawn 2 px outside the element, so it sits on the surface |
-| `danger` | ember-600 `#a63a2c` | ember-300 `#e88e80` | text | Error text and error borders |
-| `danger-bg` | ember-50 `#fbeeec` | ember-900 `#3d1f1b` | background | Error notice |
+| `danger` | ember-600 `#a63a2c` | ember-300 `#e88e80` | text | Error text, error borders and the danger badge's words |
+| `danger-bg` | ember-50 `#fbeeec` | ember-900 `#3d1f1b` | background | Error notice and the danger badge |
 | `badge-forest-bg` / `-text` | forest-100 / forest-700 | forest-900 / forest-200 | background / text | Green badge |
 | `badge-teal-bg` / `-text` | kootenai-100 / kootenai-700 | kootenai-900 / kootenai-200 | background / text | Teal badge |
 | `badge-gold-bg` / `-text` | gold-100 / gold-800 | gold-900 / gold-200 | background / text | Gold badge |
@@ -215,7 +215,7 @@ kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pair
 
 ```
 libs/shared/theme/                         @chapelcore/theme (CSS and data only, no build tool)
-├── package.json                           exports the CSS, pairs.json and the logo files; no dependencies
+├── package.json                           exports the CSS, tokens.json, pairs.json and the logo files; no dependencies
 ├── README.md                              what a theme is, the token rules, how a church rebrands
 ├── css/
 │   ├── base.css                           element defaults (body, headings, links, focus) from semantic tokens
@@ -294,10 +294,10 @@ install (Node's built-in modules and git). Four steps:
    git tracks in `apps/*/nuxt`, `libs/ts/vue/ui` and `libs/shared/theme`, except each theme's
    generated `tokens.css` and `swatches.css` and its `logo/` folder. Color values live in
    `tokens.json`, the generated files, the brand kits and the logos (exempt from contrast
-   minimums, WCAG 1.4.3); in the checked files no color value may be written except the system
-   colors of E6. A token's role comes from `tokens.json`'s `color` group and its name from the
-   generated `tokens.css`. A token with different roles in two themes stops the check; a name
-   that not every theme declares isn't a token, so using it fails. The rules (a `var()` fallback
+   minimums, WCAG 1.4.3); in the checked files no color value may be written. A token's role
+   comes from `tokens.json`'s `color` group and its name from the generated `tokens.css`. A token
+   with different roles in two themes stops the check; a name that not every theme declares isn't
+   a token, so using it fails. The rules (a `var()` fallback
    is checked too):
    - **Which tokens a property takes** (a shorthand and its color longhands, so
      `text-decoration-thickness` takes none). `color`, `caret-color`, `text-decoration`,
@@ -321,8 +321,8 @@ install (Node's built-in modules and git). Four steps:
      `cc-design-swatch-` classes and `swatches.css` only in `apps/web/nuxt/app/pages/design.vue`.
    - **No raw colors.** Hex, `rgb()` and the other color functions, gradients, named colors and
      colors computed in code fail, and so does `background: currentColor` (a text color behind
-     content has no approved pair). The system colors of E6 stay allowed until 2.5 restyles the
-     apps, then they go.
+     content has no approved pair). The browser's system colors (`Canvas`, `CanvasText`, …) fail
+     too, also inside `@media (forced-colors: active)`.
    - **Opacity, filters and blending** change contrast where no check can see it. `opacity` is
      allowed in `@keyframes` and in disabled rules; `fill-opacity`, `stroke-opacity`,
      `stop-opacity`, `flood-opacity`, `filter`, `backdrop-filter`, `mix-blend-mode` and
@@ -371,7 +371,7 @@ build step (G15). Components are imported explicitly, never auto-imported. Each 
 |---|---|---|
 | `CcButton` | `variant`: primary, secondary, ghost; `type` default `button`; renders `<a>` when given `href`; `disabled` | Role and name; default type; disabled is not clickable; link form |
 | `CcCard` | optional `title` (a string, so nothing focusable goes in the header band), `as` heading level (default h2); `featured` (a gold top rule and a deeper shadow) | Header only when titled; heading level; slot content |
-| `CcBadge` | `tone`: forest, teal, gold; text only (never color alone) | Class per tone; text rendered |
+| `CcBadge` | `tone`: forest, teal, gold, danger; text only (never color alone) | Class per tone; text rendered |
 | `CcField` | label, `type` (text, email, textarea, select), hint, `error`, `v-model`; a select's `options` (`value`, `label`); `required` (also written beside the label) and `disabled`; ids from `useId()` wired with `aria-describedby`, `aria-invalid` when in error; the error starts with "Error:" and is announced politely when it appears; `class`, `style` and `hidden` stay on the wrapper, other attributes reach the control, except `id`, `aria-describedby` and `aria-invalid`, which the field sets | Label is associated; hint and error are described; invalid state; the same ids prerendered and in the browser |
 | `CcScripture` | `quote` (Lora italic) and `reference` (`accent-text`) strings, `<figure>` + `<blockquote>` + `<figcaption>`; no slot, so nothing clickable goes inside (link and focus colors aren't approved on `scripture-bg`) | Structure and reference |
 | `CcContainer`, `CcSection` | width and vertical rhythm from the original; `as` element | Element and class |
@@ -434,14 +434,16 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 
 ### 6.5 The apps
 
-**Site name and logo (both apps; G16):** today the admin isn't given `CHAPELCORE_SITE_NAME`, test
-builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phase 2 changes this:
+**Site name and logo (both apps; G16):** both builds get the church's name and the logo setting:
 - `build-release.mjs` passes `CHAPELCORE_SITE_NAME` to the admin build too, and `deploy.yml` sets
   "Libby Church of the Nazarene" for test and production.
 - A new build setting, **`CHAPELCORE_SITE_LOGO`** (`libby` or empty, default empty), shows the
   church's logo. `deploy.yml` sets `libby` beside the name. Without it (CI's default build, any
   other church) no logo appears, so the Nazarene logo is never shown next to another name, and
   never by default. The e2e stack builds one site with both settings to test the logo.
+- The release build and the site's build stop on any other value of `CHAPELCORE_SITE_LOGO`,
+  and on `libby` with a site name other than "Libby Church of the Nazarene". The admin's own
+  build doesn't read the setting.
 - turbo.json lists the new setting in the `build` task's `env`; the apps' `.env.example` gain it.
 
 **Admin (`apps/admin/nuxt`):**
@@ -449,20 +451,24 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
   `pages/index.vue`, unchanged in behavior.
 - **Shell** (`layouts/default.vue`): a skip link (the first Tab stop); a sidebar (`<nav
   aria-label="Admin">`) with one entry, Status, collapsing behind a menu button on narrow screens
-  (`aria-expanded`, `aria-controls`); a top bar with the church's name, the scheme switch and the
-  version badge; `<main>` holds the page. The switch with its legend is about 60px high, so the
-  bar either hides the legend from sight or raises `base.css`'s `scroll-padding-top` to match.
+  (`aria-expanded`, `aria-controls`); a top bar with the church's name, the version badge and the
+  scheme switch; `<main>` holds the page. The switch with its legend is about 60px high, so the
+  bar hides the legend from sight (screen readers still read it). It stays on screen from 48rem
+  up, where the admin raises `base.css`'s `scroll-padding-top` so that a church name of two lines
+  still hides nothing; on a narrower screen the bar wraps and scrolls away with the page.
 - **Version badge** (`VersionBadge.vue`): a pill with its own brand background
   (`--chapelcore-surface`, border, `text-muted`), so its text is checked against the brand's
   surface, not Libby's top bar. The graphite symbol (light and dark files, `alt=""` beside the
   words) and "ChapelCore 0.2.0" in Atkinson Hyperlegible Next. The version comes from
   `version.json`, as now. It is the only place the admin uses brand colors (G10). Atkinson's
   `@font-face` is declared in `VersionBadge.vue`, loading the file in `libs/shared/fonts/` (decided
-  2026-12-26).
+  2026-12-26). Below 64rem the badge shows the symbol and the number, so the bar stays low: the name
+  is hidden from sight and screen readers still read it. In forced colors the pill keeps the
+  brand's colors.
 - **The status page** keeps every behavior and every text of 1.7 (the e2e tests prove it); only
   its look changes: a `CcCard` per section, `CcBadge`-style status words (still with ✓ / ! / ✕
   and never color alone), `CcButton` for "Check again" and "Test error reporting", and the error
-  notice on `danger-bg`.
+  notice on `danger-bg`. "Check again" sits in the status card, above the versions.
 - **No flash of the wrong scheme:** the admin is a single-page app whose CSS paints before any
   plugin runs, so a three-line inline script in `<head>` reads the stored choice and sets
   `data-theme` first. It repeats `useColorScheme()`'s rule: the same key, only `light` or `dark`,
@@ -477,14 +483,17 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
 
 **Web (`apps/web/nuxt`):**
 - **Structure:** `app.vue` becomes `<NuxtPage/>`; `pages/index.vue` and `pages/design.vue`;
-  `nitro.prerender.routes` lists `/design` (nothing links to it, so the crawler wouldn't find it),
+  `prerender.routes` lists `/design` (nothing links to it),
   and `deploy:check` requires `design/index.html` in a release that has the site.
 - **Coming-soon page:** with `CHAPELCORE_SITE_LOGO=libby`, the church seal; the site name in
   Cinzel, "New website coming soon." in Lora, the version in the footer. Still readable with no
   JavaScript (1.8's test). The seal's `alt` is empty, since the name is right beside it. On a
   page, the full seal is never shown smaller than 96 px (below that the Bible and cross can't be
   read; the plain seal is used there), with clear space around the whole seal. The home-screen
-  icons are the exception, and §6.6 gives the space inside the seal.
+  icons are the exception, and §6.6 gives the space inside the seal. The logo files are chosen when
+  the site is built (`#church-logo` and `#church-logo-variants` in `nuxt.config.ts`), so a build
+  without the setting holds none of them; `web-build.spec.ts` reads both builds to check it. The
+  seal is at most 256 px wide.
 - **Light and dark logos follow the switch, not only the system:** two `<img>` elements, shown and
   hidden by the same selectors as the tokens (`prefers-color-scheme` and `data-theme`), never a
   `<picture media>`, which can't see `data-theme`. So the white Nazarene logo never shows on a
@@ -502,25 +511,27 @@ builds the site as "ChapelCore" and production sets no name (`deploy.yml`). Phas
 
 **Files in a build (2.5):**
 - `libs/shared/fonts/` isn't a package, so Turborepo doesn't hash it: unless the `build` task lists it
-  in `inputs`, a cached build keeps the old fonts.
-- A build copies only the font files a stylesheet names, so a built site has no `OFL.txt`; 2.5 decides
-  how the license texts ship.
+  in `inputs`, a cached build keeps the old fonts. The site's build is never restored from the cache
+  (`apps/web/nuxt/turbo.json`): a restore leaves the files of an earlier build in `.output/`, such as
+  a logo build's artwork.
+- A build copies only the font files a stylesheet names, so each app's build also copies every
+  family's `OFL.txt` to `licenses/fonts/<family>/`.
 - From `libs/shared/theme/libby/logo/`, the icons are copied from `icons/` only. `apple-touch-icon.png`
   gets its own `<link>`, and no icon is declared `maskable` in the manifest.
 
 **Carried over from 2.4, for 2.5** (the head script's rule and the switch's height are under
 "Admin" above):
-- `data-theme` stays on `<html>` after client-side navigation away from `/design`, so the chosen
-  scheme follows to other pages of the site until a full load, although public pages are meant to
-  follow the system only. 2.5 decides whether to keep or clear it.
+- `data-theme` stays on `<html>` after client-side navigation away from `/design`, although public
+  pages are meant to follow the system only. It is kept: every link on the site loads its page
+  afresh, so the choice reaches no other page. Phase 4's navigation has to decide again.
 - The radios of `CcSchemeSwitch` have `autocomplete="off"`, because without it Chromium, after Back,
   put an old choice over the stored one in a built app (the dev server didn't show it). The e2e tests
-  should cover Back in Chromium, and the axe run has to pass with that attribute on a radio (not
-  tried yet).
+  cover Back in Chromium, and axe passes with that attribute on a radio.
 - Not verified: a page restored from the back/forward cache might show an old scheme.
-- Two cosmetic card issues: a featured card has a small notch at its top corners, and when two cards
-  are forced side by side at 320 px, a button with a long word (such as "Registration") sticks out of
-  its card.
+- A featured card's header band and top border follow the card's rounded corners. When two cards
+  are forced side by side at 320 px, a button with a long word (such as "Registration") still sticks
+  out of its card: it is left so, since the fix would split words in buttons, and `/design` stacks
+  its cards at that width.
 
 **Both:** `color-scheme: light dark` in the head; the stored choice applied before the first paint
 in the admin; the prerendered public pages follow the system only, and `/design`'s switch applies
@@ -567,13 +578,14 @@ after load.
 ### 6.7 End-to-end: accessibility and visual drift
 
 **Accessibility (`accessibility.spec.ts`):** `@axe-core/playwright` runs axe on the admin (status
-OK, the database-down API, the API unreachable), the coming-soon page and `/design`, in Chromium
-and Firefox, with the color scheme emulated light and dark, with the switch set the other way
+OK, the database-down API, the API unreachable, the error notice shown), the coming-soon page and
+`/design`, in Chromium and Firefox, with the color scheme emulated light and dark, with the switch set the other way
 round (so the `data-theme` overrides are covered), and with `reducedMotion: 'reduce'` so no fade
 is caught halfway. Tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, plus the
 `best-practice` rules for landmarks and regions. **Zero violations**, and axe's `incomplete`
 color-contrast results fail too; an exception needs a written reason in the test and your
-approval.
+approval. There is one: axe can't judge the ✓ and ✕ status marks in any color, so the test checks
+instead that each mark has the color of its words.
 
 axe doesn't test focus indicators or obscured focus, so explicit assertions do:
 - Tab reaches the skip link first; the skip link moves focus to `<main>`.
@@ -616,8 +628,9 @@ from a system fallback.
   a `run:` line; no secrets; read-only token).
 - `check:pins` covers the new packages and workflow as before. No new GitHub Action.
 - **Deploy:** `deploy.yml` sets the site name and logo for both environments; `build-release.mjs`
-  passes the name and logo to the admin build too; `deploy:check` requires `design/index.html`
-  when the site is included. No change to `server.sh`.
+  passes the name and logo to the admin build too; `deploy:check` requires the admin's linked
+  icons and each font's license text, and `design/index.html` when the site is included. No change
+  to `server.sh`.
 
 ---
 
@@ -630,10 +643,10 @@ from a system fallback.
 | Color lint | `scripts/check-colors.test.mjs` | The existing cases, updated; `accepts()` and `tokenProblem()` for every kind of property and token; every way a style gets in (`<style>`, `style` and `:style`, `v-bind`, SVG attributes, scripts); role per property (`color: var(--theme-accent)` fails, `border-color: var(--theme-accent)` passes); a misspelled or unshared `--theme-` name fails; `--chapelcore-*` outside the badge and swatch classes outside `/design` fail; `opacity`, filters and blending outside `@keyframes` and disabled rules fail; which files are checked (`isChecked()`: logos and generated theme files are exempt, an SVG in an app is not); the real Libby theme |
 | Stylesheets | `scripts/theme-css.test.mjs` | Each text color in `base.css` and `components.css` sits on a background Libby's theme approves for it; every component class is styled; underlined links, the focus ring and the disabled look are there |
 | Fonts | `scripts/check-fonts.test.mjs` | Every file in `SOURCES.md` exists with its SHA-256; every family folder has `OFL.txt`; every `@font-face` points at a listed file |
-| Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a site without `design/index.html` |
+| Deploy | `scripts/deploy/*.test.mjs` | The admin build receives the name and logo; `deploy.yml` sets them for both environments; `deploy:check` refuses a release without the admin's icons and font licenses, or a site without `design/index.html` |
 | Components | `libs/ts/vue/ui/test/` | §6.3's table; `useColorScheme()` with a stubbed `localStorage` and `matchMedia`, and without `window` |
 | Admin | `apps/admin/nuxt/test/` | 1.7's tests pass unchanged in meaning (texts, roles, states); the shell (landmarks, skip link, menu button), the badge (version from `version.json`), the head script |
-| Web | `apps/web/nuxt/test/` | Logo and favicons only with the setting; the name and text; the footer version; `/design` lists every token in `tokens.json` (a token added without a swatch fails) |
+| Web | `apps/web/nuxt/test/` | Logo and favicons only with the setting; the name and text; the footer version; `/design` lists every color token in `tokens.json` (a token added without a swatch fails) |
 | End-to-end | `e2e/tests/` | §6.7: axe in both browsers and modes, the focus and keyboard assertions, the logo files; screenshots in Chromium; 1.8's tests unchanged |
 
 ---
@@ -708,7 +721,7 @@ shown and written (or typed by you).
 | 4 | Version badge with the brand tokens and Atkinson | `VersionBadge.vue`'s script | The badge in light and dark |
 | 5 | The status page restyled; 1.7's and 1.8's tests unchanged in meaning | — | Stop MariaDB, stop the API: every state still says the same words |
 | 6 | Web: theme, fonts, coming-soon page with the logo setting, favicons | — | `localhost:3000` in both modes; View source still has the text |
-| 7 | Web: `/design` (prerendered); system colors removed from the color check's allow-list | — | `localhost:3000/design`: every token, font and component |
+| 7 | Web: `/design` (prerendered); system colors removed from the color check's allow-list | — | `localhost:3000/design`: every color token, font and component |
 | 8 | Docs: runbook, CLAUDE.md (state, stack), CHANGELOG; PR ready | — | `pnpm e2e` green; then on test after the next promotion |
 
 ### 9.5 Iteration 2.6 checkpoints
@@ -740,7 +753,7 @@ installed; pnpm refuses releases less than a day old (R25).
 | Package | Version | Used for | Why not built-in | Maintenance, security | License |
 |---|---|---|---|---|---|
 | `@axe-core/playwright` *(dev, e2e)* | 4.14.1 | runs axe in Playwright pages | Playwright has no accessibility rules; axe is the reference engine (Lighthouse and the browsers' own tools use it) | Deque Systems; monthly releases (last 2026-11-24); no open advisories | MPL-2.0 |
-| `axe-core` *(dev, through the above)* | 4.14.1 | the rules engine | — | Deque; released 2026-12-11 (installed once it is a day old) | MPL-2.0 |
+| `axe-core` *(dev, through the above)* | 4.14.1 | the rules engine | — | Deque; released 2026-11-16 | MPL-2.0 |
 | `@vitejs/plugin-vue` *(dev, vue-ui)* | **6.1.2** (approved at 6.0.11); the lockfile keeps one copy | lets Vitest compile `.vue` files in a package without Nuxt | Vitest can't read `.vue` files; in the apps `@nuxt/test-utils` does this, the library has no Nuxt | Vue/Vite team; active | MIT |
 | `eslint-plugin-vue` *(dev, vue-ui)* | **10.14.0** (approved at 10.12.1); the lockfile keeps one copy | Vue style guide rules in the library | Approved in Phase 1 (§9 there); new here as a direct dependency, since `@nuxt/eslint` is for Nuxt apps | Vue team; active | MIT |
 | `vue-eslint-parser` *(dev, vue-ui)* | **10.5.1** (approved at 10.4.2), as in the lockfile | reads `.vue` files for ESLint | `eslint-plugin-vue` 10 requires it as a peer dependency | Vue team; active | MIT |
@@ -775,7 +788,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | S1 | Screenshots differ between your WSL arm64 machine and CI's x64 runners | Baselines are made in CI only; the visual file is skipped locally unless asked |
 | S2 | Flaky screenshots (fonts loading, animations, times, the API's state) | `document.fonts.ready`, animations disabled, dynamic text masked, fixed viewports, Chromium only, a small tolerance; any flake is fixed before the baselines are committed |
 | S3 | A component uses a token in a combination nobody approved | The role-aware lint, axe on the rendered pages in both modes and both override directions, `incomplete` contrast results failing; `/design` renders every variant so axe sees each |
-| S4 | axe reports something we can't fix in Phase 2 | An exception needs a written reason in the test and your approval; none expected |
+| S4 | axe reports something we can't fix in Phase 2 | An exception needs a written reason in the test and your approval; there is one (§6.7) |
 | S5 | Reserved Font Names (Lora, Source, maybe Atkinson) misused | Upstream files unmodified, no subsetting, renaming or converting; Source Serif waits until a screen needs it |
 | S6 | The Nazarene trademark in a public repository | Committed under the style guide's local-church permission, with the handoff's fallback ready if the seal is ever questioned (removed files stay in git history); `NOTICE.md`; the logo shows only with `CHAPELCORE_SITE_LOGO=libby`, never by default and never beside another name |
 | S7 | The project has no license yet, while the theme, fonts and logos each have their own terms | Each folder states its terms (OFL per font, NOTICE for the seal, brand README for ChapelCore's marks); the project license stays an open D21 item |
@@ -796,8 +809,9 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | `contrast` | Three steps in 2.2, four from 2.3 (6.2), instead of `check-colors` alone; still no install |
 | `lint`, `static-analysis`, `test-js` | Include `@chapelcore/vue-ui` (its lint, type check and tests) through Turborepo; the jobs themselves are unchanged |
 | `e2e` | Accessibility and visual specs; one site built with the logo setting |
+| `contract` | Its test release archive is built with Libby's name and logo, as a deploy is |
 | `visual-baselines.yml` (new, manual only) | Remakes the baselines on a named branch and uploads them |
-| Deploy | Site name and logo for both environments; `deploy:check` requires `/design` |
+| Deploy | Site name and logo for both environments; `deploy:check` requires the admin's icons, the font licenses and `/design` |
 
 Required checks: unchanged names, so no ruleset edit. The new manual workflow isn't a required
 check.

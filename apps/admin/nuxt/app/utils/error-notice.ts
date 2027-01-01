@@ -2,7 +2,7 @@
 // Why: phase-1.md §6.5: after an unexpected error the admin says "Something went wrong.", with
 // the reference code when the API sent one, or why there is no log entry to look for: the
 // report could not be sent, or the page is over its limit.
-// How it connects: app.vue shows noticeText() of useErrorNotice(), which the error-reporting
+// How it connects: pages/index.vue shows noticeText() of useErrorNotice(), which the error-reporting
 // plugin sets. Plain TypeScript, no Nuxt auto-imports. Tested by test/unit/error-notice.test.ts.
 import type { ReportOutcome } from '@chapelcore/core';
 

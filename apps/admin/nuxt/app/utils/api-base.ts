@@ -2,7 +2,7 @@
 // Why: CHAPELCORE_API_BASE may be a path on this site such as /api (D16 same-origin layout),
 // but ApiClient takes an absolute URL, so a relative base is resolved against the page's
 // origin at run time (phase-1.md §6.5, build settings).
-// How it connects: useApiClient() and app.vue call it with window.location.origin. Tested by
+// How it connects: useApiClient() and pages/index.vue call it with window.location.origin. Tested by
 // test/unit/api-base.test.ts. Plain TypeScript, no Nuxt auto-imports.
 
 /**

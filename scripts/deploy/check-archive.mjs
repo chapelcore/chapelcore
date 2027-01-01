@@ -18,15 +18,35 @@ import { RELEASE_ID_PATTERN, sha256 } from './build-release.mjs';
 
 const ARTISAN = 'apps/api/laravel/artisan';
 
-/** Files the server needs in every release. */
+/** Files every release must hold. */
 const REQUIRED_FILES = [
   'RELEASE',
   'version.json',
   'admin/RELEASE',
   'admin/.htaccess',
+  // The admin's icons, and each font's license text, which nuxt.config.ts copies into the build.
+  'admin/favicon.ico',
+  'admin/favicon.svg',
+  'admin/apple-touch-icon.png',
+  'admin/site.webmanifest',
+  'admin/licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
+  'admin/licenses/fonts/cinzel/OFL.txt',
+  'admin/licenses/fonts/dm-sans/OFL.txt',
+  'admin/licenses/fonts/lora/OFL.txt',
   ARTISAN,
   'apps/api/laravel/vendor/autoload.php',
   'apps/api/laravel/vendor/chapelcore/core/composer.json',
+];
+
+/** Files a release with the site needs: its RELEASE, the design page and each font's license text. */
+const WEB_FILES = [
+  'web/RELEASE',
+  // No page links to /design, so a release without it would look whole.
+  'web/design/index.html',
+  'web/licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
+  'web/licenses/fonts/cinzel/OFL.txt',
+  'web/licenses/fonts/dm-sans/OFL.txt',
+  'web/licenses/fonts/lora/OFL.txt',
 ];
 
 /** Folders that must hold at least one file: the core's code, which `artisan --version` never loads. */
@@ -171,7 +191,7 @@ export function archiveProblems(entries) {
   const files = new Set(entries.filter((e) => e.type === '-').map((e) => e.path));
   const needed = [...REQUIRED_FILES];
   if (entries.some((e) => e.path === 'web' || e.path.startsWith('web/'))) {
-    needed.push('web/RELEASE');
+    needed.push(...WEB_FILES);
   }
   for (const path of needed) {
     if (!files.has(path)) {

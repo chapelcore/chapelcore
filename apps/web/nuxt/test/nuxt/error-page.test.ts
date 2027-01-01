@@ -20,6 +20,11 @@ beforeEach(() => {
 });
 
 describe('the web error page', () => {
+  it("is laid out in the component library's container, as its own <main>", async () => {
+    const page = await mountPage();
+    expect(page.get('main').classes()).toContain('cc-container');
+  });
+
   it('says something went wrong and gives the reference code', async () => {
     useFatalReport().value = { status: 'sent', requestId: '7F3K-92QD' };
     const page = await mountPage();

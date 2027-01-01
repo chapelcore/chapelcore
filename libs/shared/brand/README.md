@@ -18,12 +18,10 @@ The symbol is a stone arch, the shape of a chapel doorway, held together by its 
 **"Steady software for small churches."** The keystone line, "Everything held together at the core.", is
 for an About page.
 
-**Status:** reference files. The apps don't use them yet: until iteration 2.5 of Phase 2, the apps may use
-only theme tokens and system colors, and the color check also scans `.svg` files
-([phase-2.md §6.2](../../../docs/plans/phase-2.md)). Phase 2 brings the favicons, the brand colors for
-the version badge and Atkinson Hyperlegible Next into the admin
-([PLAN.md](../../../PLAN.md) Phase 2 and D21). Atkinson's file is in
-[`libs/shared/fonts/`](../fonts/SOURCES.md).
+**Status:** the admin uses graphite ([PLAN.md](../../../PLAN.md) Phase 2 and D21,
+[phase-2.md §6.5](../../../docs/plans/phase-2.md)): its build copies `icons/` for the favicons, and the
+version badge in its top bar takes the colors from `tokens.css` and the symbol from `logo/`, and is set in
+Atkinson Hyperlegible Next from [`libs/shared/fonts/`](../fonts/SOURCES.md).
 
 ## The kits
 
@@ -91,4 +89,4 @@ Font License 1.1), which allows this.
 - **Project license:** not chosen yet (see Rights).
 - **"Powered by ChapelCore" footer link** on church sites: it needs its own plan and a setting in the
   domain model.
-- **A check in the real product**, once the apps use the brand.
+- **A check in the real product:** the admin's icons and version badge.
