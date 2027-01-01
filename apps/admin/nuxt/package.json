@@ -1,7 +1,7 @@
 {
   "name": "@chapelcore/admin",
   "private": true,
-  "description": "ChapelCore admin: a browser-only Nuxt app built static and served under /admin/. Phase 1 shows the API's health; it uses @chapelcore/core for everything but the page (phase-1.md §6.5).",
+  "description": "ChapelCore admin: a browser-only Nuxt app built static and served under /admin/. A shell in Libby's theme around the API's status page, with the ChapelCore version badge; it uses @chapelcore/core for everything but the page (phase-2.md §6.5).",
   "type": "module",
   "scripts": {
     "postinstall": "nuxt prepare",
