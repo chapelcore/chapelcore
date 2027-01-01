@@ -57,6 +57,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   10.14.0 and `vue-eslint-parser` 10.5.1
 
 ### Changed
+- **Admin status page** (iteration 2.5): laid out in three cards, with each status word in a colored badge
+  (a check that is down uses the badge's new `danger` tone), the component library's buttons and the error
+  notice on `danger-bg`. Its words and behavior are the same; "Check again" is now in the status card, above
+  the versions. The ✓ and ✕ marks are drawn in CSS, since DM Sans has neither
 - **Admin status page** (iteration 2.4): its `<main>` is the component library's `CcContainer`. The admin
   loaded no theme stylesheet in that iteration, so it looked as before
 - **CLAUDE.md step 8 and "Design system"** (iteration 2.2): the theme and its checks replace the

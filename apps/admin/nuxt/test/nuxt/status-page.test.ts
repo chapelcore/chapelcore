@@ -3,6 +3,9 @@
 // `role="status"` region (so a screen reader announces each new result, and only that), each
 // check in the API's order, both versions, and the API address it uses; "Check again" repeats
 // the call and nothing polls. Marks (✓ ! ✕) are hidden from screen readers.
+// phase-2.md §6.5: three cards, each status word a badge in the tone for its status, the
+// component library's buttons. jsdom applies no styles, so the colors, the notice's background
+// and the drawn marks are checked by e2e/tests/accessibility.spec.ts.
 // How it connects: mounts app/pages/index.vue in Vitest's `nuxt` project (@nuxt/test-utils, jsdom)
 // with useApiClient() replaced by a stub (E8); the client is tested against a real server in
 // the core, and the real API is checked by the Playwright suite. The wording is tested in
@@ -25,6 +28,8 @@ import degraded from '../../../../../libs/shared/contract/fixtures/valid/health-
 import downResponse from '../../../../../libs/shared/contract/fixtures/valid/health-response/down.json';
 import { buildInfo } from '~/utils/build-info';
 import StatusPage from '~/pages/index.vue';
+import CcBadge from '@chapelcore/vue-ui/components/CcBadge.vue';
+import CcCard from '@chapelcore/vue-ui/components/CcCard.vue';
 import CcContainer from '@chapelcore/vue-ui/components/CcContainer.vue';
 
 type Health = FetchResult<HealthStatus>;
@@ -94,7 +99,7 @@ describe('the admin status page', () => {
     expect(page.get('h1').text()).toBe('ChapelCore Admin');
     expect(page.get('[role="status"]').text()).toBe('Checking the API…');
     // html() runs Vue Test Utils' formatter, which uses the overridden glob (phase-1.md §9)
-    expect(page.html()).toContain('<h1>ChapelCore Admin</h1>');
+    expect(page.html()).toMatch(/<h1[^>]*>ChapelCore Admin<\/h1>/);
   });
 
   it('says "All systems OK" and lists each check', async () => {
@@ -347,5 +352,107 @@ describe('the error notice and the test button', () => {
     } finally {
       stopListening();
     }
+  });
+});
+
+/** Each badge's words and tone, top to bottom: the summary's, then one per check. */
+function badges(page: Awaited<ReturnType<typeof mountWith>>) {
+  return page.findAllComponents(CcBadge).map((badge) => [
+    badge.text(),
+    badge
+      .classes()
+      .find((name) => name.startsWith('cc-badge--'))
+      ?.replace('cc-badge--', ''),
+  ]);
+}
+
+describe('the look of the status page', () => {
+  it('has three untitled cards: the status, the versions and address, the error report', async () => {
+    const page = await mountWith(answer(allOk));
+    const cards = page.findAllComponents(CcCard);
+    expect(cards).toHaveLength(3);
+    const [status, about, report] = cards;
+    expect(status?.find('[role="status"]').exists()).toBe(true);
+    expect(status?.findAll('li')).toHaveLength(3);
+    expect(status?.get('button').text()).toBe('Check again');
+    expect(about?.text()).toContain('Admin version');
+    expect(about?.text()).toContain('API version');
+    expect(about?.text()).toContain('API address:');
+    expect(report?.find('[role="alert"]').exists()).toBe(true);
+    expect(report?.get('button').text()).toBe('Test error reporting');
+    // A card's title would be words the page didn't have.
+    expect(page.find('h2').exists()).toBe(false);
+  });
+
+  it.each([
+    [
+      'all systems OK',
+      answer(allOk),
+      [
+        ['✓ All systems OK', 'forest'],
+        ['OK', 'forest'],
+        ['OK', 'forest'],
+        ['OK', 'forest'],
+      ],
+    ],
+    [
+      'a warning',
+      answer(degraded),
+      [
+        ['! Working, with warnings', 'gold'],
+        ['OK', 'forest'],
+        ['Warning', 'gold'],
+        ['OK', 'forest'],
+      ],
+    ],
+    [
+      'something down',
+      answer(downResponse.data),
+      [
+        ['✕ The API reports a problem', 'danger'],
+        ['Down', 'danger'],
+        ['OK', 'forest'],
+        ['OK', 'forest'],
+      ],
+    ],
+    [
+      'statuses it does not know',
+      answer({
+        ...allOk,
+        status: 'maintenance',
+        checks: [{ name: 'cache', status: 'paused', message: null }],
+      }),
+      [
+        ['Unknown status', 'teal'],
+        ['Unknown status', 'teal'],
+      ],
+    ],
+    [
+      'an unreachable API',
+      failed({ kind: 'network', message: 'Could not reach the server.' }),
+      [["✕ Can't reach the API", 'danger']],
+    ],
+  ])('shows each status word as a badge in its tone: %s', async (_case, result, expected) => {
+    expect(badges(await mountWith(result))).toEqual(expected);
+  });
+
+  it('shows "Checking the API…" in a neutral badge', async () => {
+    getHealth.mockReturnValueOnce(later().promise);
+    const page = await mountSuspended(StatusPage);
+    expect(badges(page)).toEqual([['Checking the API…', 'teal']]);
+  });
+
+  it('names each mark for the stylesheet that draws it', async () => {
+    const page = await mountWith(answer(degraded));
+    const marks = page.findAll('[aria-hidden="true"]');
+    expect(marks.map((mark) => mark.attributes('data-mark'))).toEqual(['!', '✓', '!', '✓']);
+  });
+
+  it('uses the library\'s buttons, with "Check again" as the main one', async () => {
+    const page = await mountWith(answer(allOk));
+    expect(page.findAll('button').map((button) => button.classes())).toEqual([
+      ['cc-button', 'cc-button--primary'],
+      ['cc-button', 'cc-button--secondary'],
+    ]);
   });
 });

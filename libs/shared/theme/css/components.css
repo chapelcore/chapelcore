@@ -155,6 +155,11 @@
   color: var(--theme-badge-gold-text);
 }
 
+.cc-badge--danger {
+  background: var(--theme-danger-bg);
+  color: var(--theme-danger);
+}
+
 /* ── Cards ── */
 
 /* Links, buttons and the focus ring are approved on this background (tokens.json). */

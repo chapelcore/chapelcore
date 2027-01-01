@@ -144,8 +144,8 @@ it, **decorative** is never text and never the only sign of anything, so it has 
 | `border` | stone-300 `#d5ccbf` | charcoal-600 `#2c3e44` | decorative | Card and divider lines |
 | `border-control` | charcoal-400 `#566c73` | charcoal-300 `#7e9097` | ui | Borders of inputs and outlined buttons |
 | `focus` | kootenai-600 `#2e6470` | kootenai-300 `#61afbc` | ui | Focus ring, drawn 2 px outside the element, so it sits on the surface |
-| `danger` | ember-600 `#a63a2c` | ember-300 `#e88e80` | text | Error text and error borders |
-| `danger-bg` | ember-50 `#fbeeec` | ember-900 `#3d1f1b` | background | Error notice |
+| `danger` | ember-600 `#a63a2c` | ember-300 `#e88e80` | text | Error text, error borders and the danger badge's words |
+| `danger-bg` | ember-50 `#fbeeec` | ember-900 `#3d1f1b` | background | Error notice and the danger badge |
 | `badge-forest-bg` / `-text` | forest-100 / forest-700 | forest-900 / forest-200 | background / text | Green badge |
 | `badge-teal-bg` / `-text` | kootenai-100 / kootenai-700 | kootenai-900 / kootenai-200 | background / text | Teal badge |
 | `badge-gold-bg` / `-text` | gold-100 / gold-800 | gold-900 / gold-200 | background / text | Gold badge |
@@ -371,7 +371,7 @@ build step (G15). Components are imported explicitly, never auto-imported. Each 
 |---|---|---|
 | `CcButton` | `variant`: primary, secondary, ghost; `type` default `button`; renders `<a>` when given `href`; `disabled` | Role and name; default type; disabled is not clickable; link form |
 | `CcCard` | optional `title` (a string, so nothing focusable goes in the header band), `as` heading level (default h2); `featured` (a gold top rule and a deeper shadow) | Header only when titled; heading level; slot content |
-| `CcBadge` | `tone`: forest, teal, gold; text only (never color alone) | Class per tone; text rendered |
+| `CcBadge` | `tone`: forest, teal, gold, danger; text only (never color alone) | Class per tone; text rendered |
 | `CcField` | label, `type` (text, email, textarea, select), hint, `error`, `v-model`; a select's `options` (`value`, `label`); `required` (also written beside the label) and `disabled`; ids from `useId()` wired with `aria-describedby`, `aria-invalid` when in error; the error starts with "Error:" and is announced politely when it appears; `class`, `style` and `hidden` stay on the wrapper, other attributes reach the control, except `id`, `aria-describedby` and `aria-invalid`, which the field sets | Label is associated; hint and error are described; invalid state; the same ids prerendered and in the browser |
 | `CcScripture` | `quote` (Lora italic) and `reference` (`accent-text`) strings, `<figure>` + `<blockquote>` + `<figcaption>`; no slot, so nothing clickable goes inside (link and focus colors aren't approved on `scripture-bg`) | Structure and reference |
 | `CcContainer`, `CcSection` | width and vertical rhythm from the original; `as` element | Element and class |
@@ -467,7 +467,7 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 - **The status page** keeps every behavior and every text of 1.7 (the e2e tests prove it); only
   its look changes: a `CcCard` per section, `CcBadge`-style status words (still with ✓ / ! / ✕
   and never color alone), `CcButton` for "Check again" and "Test error reporting", and the error
-  notice on `danger-bg`.
+  notice on `danger-bg`. "Check again" sits in the status card, above the versions.
 - **No flash of the wrong scheme:** the admin is a single-page app whose CSS paints before any
   plugin runs, so a three-line inline script in `<head>` reads the stored choice and sets
   `data-theme` first. It repeats `useColorScheme()`'s rule: the same key, only `light` or `dark`,
@@ -576,8 +576,8 @@ after load.
 ### 6.7 End-to-end: accessibility and visual drift
 
 **Accessibility (`accessibility.spec.ts`):** `@axe-core/playwright` runs axe on the admin (status
-OK, the database-down API, the API unreachable), the coming-soon page and `/design`, in Chromium
-and Firefox, with the color scheme emulated light and dark, with the switch set the other way
+OK, the database-down API, the API unreachable, the error notice shown), the coming-soon page and
+`/design`, in Chromium and Firefox, with the color scheme emulated light and dark, with the switch set the other way
 round (so the `data-theme` overrides are covered), and with `reducedMotion: 'reduce'` so no fade
 is caught halfway. Tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, plus the
 `best-practice` rules for landmarks and regions. **Zero violations**, and axe's `incomplete`

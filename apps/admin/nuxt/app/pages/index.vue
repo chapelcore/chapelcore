@@ -5,14 +5,19 @@
   uses. It asks once when it opens and again only when someone clicks "Check again".
   How it connects: the wording comes from healthView() (app/utils/health-view.ts), the call
   from useApiClient(). It sits in the component library's CcContainer, inside the layout's
-  <main>. Below the status,
-  the error notice (noticeText() of useErrorNotice(), set by the error-reporting plugin) and a
-  button that throws a test error, to prove reporting works end to end. app.vue shows this page
-  at /admin/. Tested by test/nuxt/status-page.test.ts.
+  <main>, in three CcCards: the status, the versions and address, and the error report (the
+  notice, noticeText() of useErrorNotice(), set by the error-reporting plugin, and a button that
+  throws a test error, to prove reporting works end to end). Each status word is a CcBadge whose
+  tone follows its mark. The ✓ and ✕ are drawn here in CSS, since the admin's font has neither.
+  app.vue shows this page at /admin/. Tested by test/nuxt/status-page.test.ts,
+  e2e/tests/admin.spec.ts and accessibility.spec.ts.
 -->
 <script setup lang="ts">
+import CcBadge from '@chapelcore/vue-ui/components/CcBadge.vue';
+import CcButton from '@chapelcore/vue-ui/components/CcButton.vue';
+import CcCard from '@chapelcore/vue-ui/components/CcCard.vue';
 import CcContainer from '@chapelcore/vue-ui/components/CcContainer.vue';
-import type { HealthView } from '~/utils/health-view';
+import type { HealthView, Mark } from '~/utils/health-view';
 
 // The host also serves this page's file by name, /admin/index.html, which is an address too.
 definePageMeta({ alias: ['/index.html'] });
@@ -38,6 +43,11 @@ async function check() {
 
 onMounted(check);
 
+// A badge's tone follows the mark healthView() chose; without one (checking, or a status this
+// admin doesn't know) it is the neutral teal.
+const TONES = { '✓': 'forest', '!': 'gold', '✕': 'danger' } as const;
+const toneFor = (mark: Mark | null) => (mark === null ? 'teal' : TONES[mark]);
+
 const notice = useErrorNotice();
 
 // Each click throws a new error ("Test error 1", "Test error 2", …), so each one is reported
@@ -50,43 +60,160 @@ function throwTestError(): never {
 </script>
 
 <template>
-  <CcContainer>
+  <CcContainer class="status-page">
     <h1>ChapelCore Admin</h1>
 
-    <!-- The one live region: its text changes, it is never re-created, so each result is announced. -->
-    <p role="status">
-      <span v-if="view.mark" aria-hidden="true">{{ view.mark }}</span>
-      {{ view.summary }}
-    </p>
-    <p v-if="view.detail">{{ view.detail }}</p>
-    <p v-if="view.requestId">Reference: {{ view.requestId }}</p>
+    <CcCard>
+      <!-- The one live region: its text changes, it is never re-created, so each result is
+           announced. -->
+      <p role="status">
+        <CcBadge class="status-summary" :tone="toneFor(view.mark)">
+          <span v-if="view.mark" class="status-mark" :data-mark="view.mark" aria-hidden="true">{{
+            view.mark
+          }}</span>
+          {{ view.summary }}
+        </CcBadge>
+      </p>
+      <p v-if="view.detail">{{ view.detail }}</p>
+      <p v-if="view.requestId">Reference: {{ view.requestId }}</p>
 
-    <ul v-if="view.checks.length > 0">
-      <li v-for="item in view.checks" :key="item.name">
-        <span v-if="item.mark" aria-hidden="true">{{ item.mark }}</span>
-        {{ item.name }}: {{ item.status }}
-        <template v-if="item.message"> — {{ item.message }}</template>
-      </li>
-    </ul>
+      <!-- `role="list"`: Safari stops announcing a list that has no bullets without it. -->
+      <ul v-if="view.checks.length > 0" class="status-checks" role="list">
+        <li v-for="item in view.checks" :key="item.name">
+          <span v-if="item.mark" class="status-mark" :data-mark="item.mark" aria-hidden="true">{{
+            item.mark
+          }}</span>
+          {{ item.name }}: <CcBadge :tone="toneFor(item.mark)">{{ item.status }}</CcBadge>
+          <template v-if="item.message"> — {{ item.message }}</template>
+        </li>
+      </ul>
 
-    <p>
-      Admin version {{ buildInfo.version }}
-      <template v-if="buildInfo.codename">({{ buildInfo.codename }})</template>
-    </p>
-    <p v-if="view.apiVersion">
-      API version {{ view.apiVersion.version }}
-      <template v-if="view.apiVersion.codename">({{ view.apiVersion.codename }})</template>
-    </p>
-    <p v-if="versionsDiffer(buildInfo, view.apiVersion)">
-      The admin and the API are on different versions.
-    </p>
+      <CcButton @click="check">Check again</CcButton>
+    </CcCard>
 
-    <p>API address: {{ address }}</p>
-    <button type="button" @click="check">Check again</button>
+    <CcCard>
+      <p>
+        Admin version {{ buildInfo.version }}
+        <template v-if="buildInfo.codename">({{ buildInfo.codename }})</template>
+      </p>
+      <p v-if="view.apiVersion">
+        API version {{ view.apiVersion.version }}
+        <template v-if="view.apiVersion.codename">({{ view.apiVersion.codename }})</template>
+      </p>
+      <p v-if="versionsDiffer(buildInfo, view.apiVersion)">
+        The admin and the API are on different versions.
+      </p>
+      <p>API address: {{ address }}</p>
+    </CcCard>
 
-    <!-- Always on the page and never re-created, so a screen reader announces it whenever its
-         text changes (two errors with the same notice in a row are announced once). -->
-    <p role="alert">{{ noticeText(notice) }}</p>
-    <button type="button" @click="throwTestError">Test error reporting</button>
+    <CcCard>
+      <!-- Always on the page and never re-created, so a screen reader announces it whenever its
+           text changes (two errors with the same notice in a row are announced once). Empty, it
+           takes no room; it is never hidden, or it wouldn't be announced. -->
+      <p class="status-alert" role="alert">{{ noticeText(notice) }}</p>
+      <CcButton variant="secondary" @click="throwTestError">Test error reporting</CcButton>
+    </CcCard>
   </CcContainer>
 </template>
+
+<style scoped>
+.status-page {
+  display: grid;
+  grid-template-columns: minmax(0, 40rem);
+  gap: var(--theme-space-4);
+}
+
+.status-page h1 {
+  margin: 0;
+  font-size: var(--theme-text-3xl);
+  line-height: var(--theme-text-3xl-line-height);
+}
+
+/* The page's main words: a larger badge, its pill shape kept so it doesn't pass for a button. */
+.status-summary {
+  gap: var(--theme-space-2);
+  padding: var(--theme-space-2) var(--theme-space-4);
+  font-size: var(--theme-text-lg);
+  font-weight: 600;
+  line-height: var(--theme-text-lg-line-height);
+}
+
+/* When the words wrap, the mark stays beside the first line. */
+.status-summary .status-mark {
+  align-self: flex-start;
+  margin-top: calc((var(--theme-text-lg-line-height) - 1em) / 2);
+}
+
+/* The column may be narrower than a long word, which then wraps as it does in the card. */
+.status-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--theme-space-2);
+  margin-block: var(--theme-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* The box each mark takes. The ✓ and ✕ characters stay in the page, for the words a test or a
+   copy reads, but are moved out of it; a stroke is drawn in the color of the words beside it. */
+.status-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  vertical-align: -0.125em;
+}
+
+.status-mark[data-mark='✓'],
+.status-mark[data-mark='✕'] {
+  overflow: hidden;
+  text-indent: 200%;
+  white-space: nowrap;
+}
+
+.status-mark[data-mark='!'] {
+  text-align: center;
+  vertical-align: baseline;
+}
+
+.status-mark[data-mark='✓']::before {
+  position: absolute;
+  top: 0.1em;
+  left: 0.32em;
+  width: 0.36em;
+  height: 0.65em;
+  border: solid;
+  border-width: 0 0.15em 0.15em 0;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.status-mark[data-mark='✕']::before,
+.status-mark[data-mark='✕']::after {
+  position: absolute;
+  top: 0.075em;
+  left: 0.425em;
+  height: 0.85em;
+  border-inline-start: 0.15em solid;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.status-mark[data-mark='✕']::after {
+  transform: rotate(-45deg);
+}
+
+.status-alert {
+  margin: 0;
+}
+
+.status-alert:not(:empty) {
+  margin-bottom: var(--theme-space-4);
+  padding: var(--theme-space-3) var(--theme-space-4);
+  border-inline-start: 4px solid var(--theme-danger);
+  border-radius: var(--theme-radius-lg);
+  background: var(--theme-danger-bg);
+}
+</style>

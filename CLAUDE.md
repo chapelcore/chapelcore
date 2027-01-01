@@ -32,8 +32,9 @@ the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/ru
 contrast gate), 2.3 (self-hosted fonts in `libs/shared/fonts`, the font check, and Libby's logos and
 icons) and 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
 `libs/shared/theme/css`) are done. In iteration 2.5 the admin has its shell (a skip link, a top bar with
-the scheme switch and a navigation) on Libby's theme, and the site's coming-soon page wears it too, with
-the church's seal and icons when built with the logo setting; the admin's status page isn't restyled yet.
+the scheme switch and a navigation) on Libby's theme and its status page in the component library's
+cards, badges and buttons, and the site's coming-soon page wears the theme too, with the church's seal
+and icons when built with the logo setting.
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
 `archive/fastapi-0.x`; its code is no longer in the working tree. Do not extend it.

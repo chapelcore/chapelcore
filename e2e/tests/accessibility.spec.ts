@@ -1,6 +1,7 @@
 // accessibility.spec.ts — can everyone use the admin and the site, in light and in dark?
 // Why: phase-2.md §6.7: axe finds what rules can find; focus rings, the skip link, the top bar,
-// the menu button and the logo files need assertions of their own.
+// the menu button, the logo files and the status page's error notice and drawn marks need
+// assertions of their own.
 // How it connects: runs in Chromium and Firefox against the built admin (:3101, and :3102 for
 // the database-down API), the plain site (:3100) and the site built with Libby's name and logo
 // (:3103); stack/build-sites.mjs sets those names. Roles and names are the ones the apps must
@@ -79,8 +80,20 @@ async function openSite(page: Page, origin: string, name: string): Promise<void>
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
+/**
+ * The admin with its error notice showing. The report is refused, so nothing reaches the API
+ * (which takes only a few reports a minute) and the notice says it couldn't be reported.
+ */
+async function openWithNotice(page: Page): Promise<void> {
+  await page.route(`${ORIGINS.api}/diagnostics/client-errors`, (route) => route.abort());
+  await ADMIN.open(page);
+  await page.getByRole('button', { name: 'Test error reporting' }).click();
+  await expect(page.getByRole('alert')).toContainText('It could not be reported');
+}
+
 const SCREENS: readonly Screen[] = [
   ADMIN,
+  { name: 'admin, error notice shown', hasSwitch: true, open: openWithNotice },
   {
     name: 'admin, database down',
     hasSwitch: true,
@@ -309,6 +322,69 @@ test.describe('the admin shell', () => {
 
     await expect(page.getByRole('navigation', { name: 'Admin' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+  });
+});
+
+test.describe('the status page', () => {
+  test('its error notice takes no room until there is one, then sits on danger-bg', async ({
+    page,
+  }) => {
+    const danger = await tokenColors('danger-bg');
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.route(`${ORIGINS.api}/diagnostics/client-errors`, (route) => route.abort());
+    await ADMIN.open(page);
+
+    const notice = page.getByRole('alert');
+    await expect(notice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // No room: neither a box of its own nor margins around it.
+    for (const property of ['height', 'margin-top', 'margin-bottom']) {
+      await expect(notice).toHaveCSS(property, '0px');
+    }
+
+    await page.getByRole('button', { name: 'Test error reporting' }).click();
+    await expect(notice).toHaveCSS('background-color', danger.light);
+  });
+
+  test('draws its ✓ and ✕ marks itself, so no system font does', async ({ page }) => {
+    await page.goto(`${ORIGINS.adminDbDown}/admin/`);
+    await expect(page.getByRole('status')).toContainText('The API reports a problem');
+
+    for (const mark of ['✓', '✕']) {
+      const element = page.locator(`[aria-hidden="true"][data-mark="${mark}"]`).first();
+      await expect(element).toBeAttached();
+      const drawn = await element.evaluate((node) => {
+        const words = getComputedStyle(node.parentElement as Element).color;
+        // The sides of a box each mark is drawn with: a check is one box's right and bottom
+        // edges, a cross is the start edge of two turned bars.
+        const strokes: [string, string][] =
+          node.getAttribute('data-mark') === '✓'
+            ? [
+                ['::before', 'right'],
+                ['::before', 'bottom'],
+              ]
+            : [
+                ['::before', 'left'],
+                ['::after', 'left'],
+              ];
+        return {
+          // The character stays in the page, moved out of its box.
+          overflow: getComputedStyle(node).overflow,
+          indent: getComputedStyle(node).textIndent,
+          strokes: strokes.map(([part, side]) => {
+            const style = getComputedStyle(node, part);
+            return (
+              style.content === '""' &&
+              // A stroke with no length would be invisible.
+              Number.parseFloat(style.height) > 0 &&
+              style.getPropertyValue(`border-${side}-style`) === 'solid' &&
+              Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0 &&
+              style.getPropertyValue(`border-${side}-color`) === words
+            );
+          }),
+        };
+      });
+      expect(drawn, mark).toEqual({ overflow: 'hidden', indent: '200%', strokes: [true, true] });
+    }
   });
 });
 

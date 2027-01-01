@@ -584,7 +584,7 @@ From your ChapelCore folder, after §8.1. Neither app's tests need the API or Ma
 pnpm --filter @chapelcore/admin test
 ```
 
-It should end with 107 passing tests.
+It should end with 145 passing tests.
 
 ```bash
 pnpm --filter @chapelcore/web test
@@ -754,7 +754,7 @@ From your ChapelCore folder; none needs the API or MariaDB:
 pnpm --filter @chapelcore/vue-ui test
 ```
 
-It should end with 128 passing tests. ESLint and the type check must report no errors:
+It should end with 129 passing tests. ESLint and the type check must report no errors:
 
 ```bash
 pnpm --filter @chapelcore/vue-ui lint
