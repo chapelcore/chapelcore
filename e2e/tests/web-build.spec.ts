@@ -13,7 +13,7 @@ import { SITES_DIR } from '../stack/settings.mjs';
 
 const LOGOS = fileURLToPath(new URL('../../libs/shared/theme/libby/logo/', import.meta.url));
 
-/** What a site with the logo publishes: the two color seals and the icons. */
+/** What a site with the logo publishes: every logo file, for the design page, and the icons. */
 const SHIPPED = [
   'icons/apple-touch-icon.png',
   'icons/favicon.ico',
@@ -21,8 +21,18 @@ const SHIPPED = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/site.webmanifest',
+  'libby-naz-mark-color-dark.svg',
+  'libby-naz-mark-color.svg',
+  'libby-naz-mark-gray.svg',
+  'libby-naz-mark-white.svg',
   'libby-naz-seal-color-dark.svg',
   'libby-naz-seal-color.svg',
+  'libby-naz-seal-gray.svg',
+  'libby-naz-seal-plain-color-dark.svg',
+  'libby-naz-seal-plain-color.svg',
+  'libby-naz-seal-plain-gray.svg',
+  'libby-naz-seal-plain-white.svg',
+  'libby-naz-seal-white.svg',
 ];
 
 /** Every file under a folder: its path in it and its bytes. */
@@ -101,14 +111,14 @@ test("a site built without the logo setting holds none of Libby's artwork", asyn
   expect(found).toEqual([]);
 });
 
-test('a site built with it holds the two color seals and the icons, and no other logo', async () => {
+test('a site built with it holds every logo file and the icons, each as a file of its own', async () => {
   const originals = await artwork();
   const built = await filesIn(`${SITES_DIR}web-logo`);
   const held = new Set(built.flatMap(([, content]) => copiedIn(content, originals)));
   expect([...held].sort()).toEqual(SHIPPED);
 
-  // A small drawing is written into a script or a page instead of being copied as a file, so no
-  // file but the copies may draw any of it.
+  // A build may write a small file into a script or a page instead of copying it; the site's
+  // doesn't do that with a logo, so no file but the copies may draw any of one.
   const drawn = drawings(originals);
   const inline = built
     .filter(([, content]) => !originals.some(([, bytes]) => content.equals(bytes)))

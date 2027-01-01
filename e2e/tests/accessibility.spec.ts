@@ -10,9 +10,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ORIGINS } from '../stack/settings.mjs';
 import { expectNoAxeProblems } from './support/axe.js';
 import { expectFocusRings, expectNothingUnderTopBar } from './support/focus.js';
+import { hydrated } from './support/hydration.js';
 import { expectDraws } from './support/logos.js';
 import { SCHEMES, emulate, override, schemeRadio } from './support/scheme.js';
-import { tokenColors } from './support/tokens.js';
+import { everyTokenColor, tokenColors } from './support/tokens.js';
 import { readVersion } from './support/version.js';
 
 const CHURCH = 'Libby Church of the Nazarene';
@@ -30,21 +31,6 @@ interface Screen {
 async function openAdmin(page: Page, origin: string, summary: string): Promise<void> {
   await page.goto(`${origin}/admin/`);
   await expect(page.getByRole('status')).toContainText(summary);
-}
-
-/**
- * A prerendered page shows its radios before its script runs, and a click then is lost. Nuxt
- * says when it has taken the page over.
- */
-async function hydrated(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const nuxt = window as unknown as { useNuxtApp?: () => { isHydrating?: boolean } };
-        return nuxt.useNuxtApp?.().isHydrating;
-      }),
-    )
-    .toBe(false);
 }
 
 /** Is the element what is drawn at its own middle? A clipped or covered one is not. */
@@ -388,6 +374,36 @@ test.describe('the status page', () => {
   });
 });
 
+test.describe("the design page's samples", () => {
+  for (const system of ['light', 'dark'] as const) {
+    test(`each color token's sample is drawn in its color: ${system}`, async ({ page }) => {
+      const expected = await everyTokenColor(system);
+      await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
+      await DESIGN.open(page);
+
+      const drawn = await page.locator('[data-token]').evaluateAll((rows) =>
+        rows.map((row) => {
+          const style = getComputedStyle(row.querySelector('.design-sample') ?? row);
+          return {
+            name: row.getAttribute('data-token') ?? '',
+            background: style.backgroundColor,
+            text: style.color,
+            ui: style.borderTopColor,
+            decorative: style.borderTopColor,
+          };
+        }),
+      );
+      expect(
+        Object.fromEntries(
+          drawn.map((sample) => [sample.name, sample[expected[sample.name]?.role ?? 'text']]),
+        ),
+      ).toEqual(
+        Object.fromEntries(Object.entries(expected).map(([name, token]) => [name, token.color])),
+      );
+    });
+  }
+});
+
 test.describe('logos', () => {
   for (const scheme of SCHEMES) {
     const file = scheme.shows === 'dark' ? '-color-dark.svg' : '-color.svg';
@@ -417,6 +433,46 @@ test.describe('logos', () => {
       await expect(symbol).toHaveCount(1);
       await expect(symbol).toHaveAttribute('alt', '');
       await expectDraws(symbol, `${SYMBOL}-${scheme.shows}.svg`);
+    });
+  }
+
+  /** The design page's logo files, by their captions: the file, and the panel it is drawn for. */
+  const PANELS = ['seal', 'seal-plain', 'mark'].flatMap((form) => {
+    const name = { seal: 'Seal', 'seal-plain': 'Plain seal', mark: 'Mark' }[form] ?? form;
+    return [
+      { caption: `${name}, color`, file: `${form}-color`, panel: 'light' },
+      { caption: `${name}, gray`, file: `${form}-gray`, panel: 'light' },
+      { caption: `${name}, color for dark`, file: `${form}-color-dark`, panel: 'dark' },
+      { caption: `${name}, white`, file: `${form}-white`, panel: 'dark' },
+    ] as const;
+  });
+
+  test('the design page draws each logo file', async ({ page }) => {
+    await DESIGN.open(page);
+    await expect(page.locator('figure img')).toHaveCount(PANELS.length);
+    for (const { caption, file } of PANELS) {
+      const figure = page.getByRole('figure').filter({ hasText: new RegExp(`^${caption}$`) });
+      const image = figure.getByRole('img', { name: CHURCH });
+      await expect(image).toBeVisible();
+      await expectDraws(image, `theme/libby/logo/libby-naz-${file}.svg`);
+      // Below 96px the Bible and cross can't be read (§6.5).
+      expect((await image.boundingBox())?.width).toBeGreaterThanOrEqual(96);
+    }
+  });
+
+  for (const scheme of SCHEMES) {
+    test(`the design page's logo panels keep their own backgrounds: ${scheme.name}`, async ({
+      page,
+    }) => {
+      const surface = await tokenColors('surface');
+      await emulate(page, scheme);
+      await DESIGN.open(page);
+      await override(page, scheme, true);
+
+      for (const { caption, panel } of PANELS) {
+        const figure = page.getByRole('figure').filter({ hasText: new RegExp(`^${caption}$`) });
+        await expect(figure.locator('div'), caption).toHaveCSS('background-color', surface[panel]);
+      }
     });
   }
 

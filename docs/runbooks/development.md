@@ -501,8 +501,9 @@ would write.
 Two Nuxt apps, both built to static files by `nuxt generate`. The admin
 (`@chapelcore/admin`) runs only in the browser, under `/admin/`, and for now shows the API's
 health. The site (`@chapelcore/web`) is prerendered HTML, for now a coming-soon page in Libby's
-theme with the church's name and the version; built with `CHAPELCORE_SITE_LOGO=libby` it also
-shows the church's seal and icons. Both report errors in the browser to the API, which logs them
+theme with the church's name and the version, and a design page at `/design` (no page links to
+it) with the theme's colors, fonts and components; built with `CHAPELCORE_SITE_LOGO=libby` the
+site also shows the church's seal and icons, and the design page every logo file. Both report errors in the browser to the API, which logs them
 (§6.5).
 
 ### 8.1 Build the core first
@@ -560,7 +561,7 @@ settings without their checks, so the apps stop with a message naming the variab
 ### 8.4 Run the apps
 
 With the API running (§6.5), start each app in a terminal of its own; each runs until you
-press Ctrl+C. The site, on `http://localhost:3000`:
+press Ctrl+C. The site, on `http://localhost:3000` (its design page is at `/design`):
 
 ```bash
 pnpm --filter @chapelcore/web dev
@@ -590,7 +591,7 @@ It should end with 145 passing tests.
 pnpm --filter @chapelcore/web test
 ```
 
-It should end with 50 passing tests. ESLint and the type check run for every package
+It should end with 65 passing tests. ESLint and the type check run for every package
 with `pnpm lint` and `pnpm type-check` (CLAUDE.md → Commands). Four checks guard the theme,
 its use and the fonts, and the `contrast` CI job runs them. The first must report that every generated
 theme file is up to date:
@@ -605,8 +606,8 @@ The second must report that every approved pair passes WCAG AA in light and dark
 pnpm check:contrast
 ```
 
-The third must report that every color comes from the theme (the apps may still use the allowed
-system colors until iteration 2.5 of Phase 2, [phase-2.md §9](../plans/phase-2.md)):
+The third must report that every color comes from the theme
+([theme README](../../libs/shared/theme/README.md)):
 
 ```bash
 pnpm check:colors

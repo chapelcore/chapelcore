@@ -8,8 +8,9 @@
 // tsconfigs so the type check and ESLint see them. build.transpile: @chapelcore/vue-ui ships
 // .vue and .ts source, which the app compiles (phase-2.md §6.3).
 // The look (phase-2.md §6.5): Libby's theme, fonts and the shared stylesheets, then site.css.
-// The logo setting decides at build time what `#church-logo` is, and copies the church's icons
-// into the build root; without it the build holds none of the artwork. Each font family's
+// The logo setting decides at build time what `#church-logo` and `#church-logo-variants` are,
+// and copies the church's icons into the build root; without it the build holds none of the
+// artwork. Each font family's
 // license text goes under licenses/fonts/, since a build otherwise holds the font files alone.
 import { cpSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,6 +33,10 @@ const siteLogo = siteLogoFrom(process.env);
 const shared = (folder: string) =>
   fileURLToPath(new URL(`../../../libs/shared/${folder}`, import.meta.url));
 
+/** The file of app/church-logo/ for the logo setting. */
+const churchLogoFile = (suffix: '' | '-variants') =>
+  fileURLToPath(new URL(`./app/church-logo/${siteLogo || 'none'}${suffix}.ts`, import.meta.url));
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-21',
   modules: [
@@ -44,11 +49,10 @@ export default defineNuxtConfig({
     },
   ],
   app: { head: appHead(siteName, siteLogo) },
-  // One of app/church-logo/'s files, so the artwork is imported only by the church's own build.
+  // Files of app/church-logo/, so the artwork is imported only by the church's own build.
   alias: {
-    '#church-logo': fileURLToPath(
-      new URL(`./app/church-logo/${siteLogo || 'none'}.ts`, import.meta.url),
-    ),
+    '#church-logo': churchLogoFile(''),
+    '#church-logo-variants': churchLogoFile('-variants'),
   },
   css: [
     '@chapelcore/theme/libby/tokens.css',
@@ -58,6 +62,15 @@ export default defineNuxtConfig({
     '~/assets/css/site.css',
   ],
   build: { transpile: ['@chapelcore/vue-ui'] },
+  // A logo is always published as its own file, never written into a script or a page.
+  vite: {
+    build: {
+      assetsInlineLimit: (file: string) =>
+        /\/theme\/[^/]+\/logo\//.test(file) ? false : undefined,
+    },
+  },
+  // No page links to /design, so it is listed rather than left to be found.
+  prerender: { routes: ['/design'] },
   nitro: {
     publicAssets:
       siteLogo === '' ? [] : [{ dir: shared(`theme/${siteLogo}/logo/icons`), baseURL: '/' }],

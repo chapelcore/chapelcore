@@ -84,8 +84,7 @@ change "looks small".
    current, that every approved color pair meets its minimum in both modes, that the apps
    use only theme tokens, each in a property that takes its role (text tokens in `color`,
    background tokens in `background`, and so on), and that every font file matches its recorded
-   source and every `@font-face` loads one of them. Until the apps are restyled in iteration 2.5,
-   the browser's system colors are also allowed
+   source and every `@font-face` loads one of them
    ([phase-2.md §6.2](docs/plans/phase-2.md), [theme README](libs/shared/theme/README.md)).
 9. **CI/CD for everything that can be automated.** Lint, static analysis, tests,
    builds, deploys, migrations and post-deploy health checks run in GitHub Actions.
@@ -275,8 +274,7 @@ Principles that carry over: forest green (primary), Kootenai teal (secondary),
 stained-glass gold (accent), teal-tinted charcoal (dark surfaces), warm river stone
 (light surfaces). Fonts: Cinzel (display), Lora (body, scripture), DM Sans (UI).
 Components use **semantic** tokens, never raw palette values, so another church can
-rebrand by editing tokens only; `pnpm check:colors` fails on any color that isn't a theme token
-(system colors excepted until iteration 2.5).
+rebrand by editing tokens only; `pnpm check:colors` fails on any color that isn't a theme token.
 
 Fonts are self-hosted (PLAN D23): the projects' own files, unmodified, in `libs/shared/fonts/`, listed
 with their sources and checksums in [SOURCES.md](libs/shared/fonts/SOURCES.md). Libby's three are
@@ -316,7 +314,7 @@ Do not document a command until it has been run successfully.
 |---|---|
 | `pnpm install` | Install every workspace package's dependencies |
 | `pnpm check:pins` | Fail if any dependency or GitHub Action isn't pinned to an exact stable version |
-| `pnpm check:colors` | Fail if a color in the apps, `libs/ts/vue/ui` or the theme's hand-written files doesn't come from a theme token, or a token sits in the wrong kind of property (rules: [theme README](libs/shared/theme/README.md); system colors stay allowed until iteration 2.5) |
+| `pnpm check:colors` | Fail if a color in the apps, `libs/ts/vue/ui` or the theme's hand-written files doesn't come from a theme token, or a token sits in the wrong kind of property (rules: [theme README](libs/shared/theme/README.md)) |
 | `pnpm check:contrast` | Fail if any approved color pair of a theme or a brand kit misses its WCAG AA contrast, in light or dark mode |
 | `pnpm check:fonts` | Fail if a file in `libs/shared/fonts/` isn't listed in its `SOURCES.md`, a listed file is missing or differs from its SHA-256, a family folder has no `OFL.txt`, or code under `apps/` or `libs/` has an `@font-face` that loads anything but a listed font, or any of that code names Google Fonts' servers |
 | `pnpm theme:build` · `pnpm theme:build --check` | Write each theme's generated files (`tokens.css`, `pairs.json`, `swatches.css`) from its `tokens.json` · check only: fail when one is missing or out of date, or a theme breaks a rule |

@@ -38,9 +38,11 @@ const REQUIRED_FILES = [
   'apps/api/laravel/vendor/chapelcore/core/composer.json',
 ];
 
-/** Files a release with the site needs: its RELEASE and the license text of each font. */
+/** Files a release with the site needs: its RELEASE, the design page and each font's license text. */
 const WEB_FILES = [
   'web/RELEASE',
+  // No page links to /design, so a release without it would look whole.
+  'web/design/index.html',
   'web/licenses/fonts/atkinson-hyperlegible-next/OFL.txt',
   'web/licenses/fonts/cinzel/OFL.txt',
   'web/licenses/fonts/dm-sans/OFL.txt',

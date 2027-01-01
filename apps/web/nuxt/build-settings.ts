@@ -5,8 +5,8 @@
 // that church's logo (phase-2.md §6.5).
 // How it connects: nuxt.config.ts calls apiBaseFrom() for runtimeConfig.public.apiBase,
 // requireApiBase() when generating, siteNameFrom() and siteLogoFrom() for
-// runtimeConfig.public.siteName and for the logo the build holds (`#church-logo`), and
-// appHead() for the page head. The API and name rules are the admin's, repeated because each
+// runtimeConfig.public.siteName and for the logo files the build holds (`#church-logo` and
+// `#church-logo-variants`), and appHead() for the page head. The API and name rules are the admin's, repeated because each
 // app has its own copy. Tested by test/unit/build-settings.test.ts.
 
 export type Env = Readonly<Record<string, string | undefined>>;

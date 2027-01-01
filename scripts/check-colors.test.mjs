@@ -418,10 +418,10 @@ test('a component-local custom property cannot carry a color token', () => {
 // ── Declaring theme and brand properties ────────────────────────────────────
 
 test('declaring a --theme- property fails, in CSS and from code', () => {
-  assert.equal(count('.x { --theme-text: Canvas; }'), 1);
+  assert.equal(count('.x { --theme-text: inherit; }'), 1);
   const sfc = lines(
     '<template>',
-    `  <p :style="{ '--theme-link': 'Canvas' }">a</p>`,
+    `  <p :style="{ '--theme-link': 'inherit' }">a</p>`,
     '</template>',
   );
   const problems = check(sfc, 'x.vue');
@@ -432,7 +432,7 @@ test('declaring a --theme- property fails, in CSS and from code', () => {
 test('declaring a --chapelcore- property fails, even in the version badge', () => {
   // The badge may use the brand's properties, but only the brand kits declare them
   // (phase-2.md §6.2).
-  const sfc = lines('<style>', '.badge { --chapelcore-text: Canvas; }', '</style>');
+  const sfc = lines('<style>', '.badge { --chapelcore-text: inherit; }', '</style>');
   assert.equal(count(sfc, 'apps/admin/nuxt/app/components/VersionBadge.vue'), 1);
 });
 
@@ -872,70 +872,29 @@ test('isChecked: not the generated files, logos, brand kits, scripts or other fi
 
 // ── Raw colors (carried over from the system-color check) ───────────────────
 
-test('css: the allowed system colors and keywords pass', () => {
+test('css: the keywords that are not colors of their own pass', () => {
   const text = lines(
     ':root { color-scheme: light dark; }',
-    'body { color: CanvasText; background: Canvas; }',
-    'a { color: LinkText; } a:visited { color: VisitedText; }',
-    'button { color: ButtonText; background-color: ButtonFace; border: 1px solid ButtonBorder; }',
-    'input { color: FieldText; background: Field; outline: 2px solid currentColor; }',
+    'input { outline: 2px solid currentColor; }',
     'p { border-color: transparent; color: inherit !important; text-decoration: underline; }',
-    'p { box-shadow: 0 0 0 2px CanvasText, inset 0 0 0 1px Canvas; }',
-    'p { background: url("red.png") no-repeat Canvas; border-top: 1px solid ButtonBorder; }',
+    'p { box-shadow: 0 0 0 2px currentColor; }',
+    'p { background: url("red.png") no-repeat transparent; border-top: 1px solid CURRENTCOLOR; }',
   );
   assert.deepEqual(check(text, 'apps/admin/nuxt/app/assets/main.css'), []);
 });
 
-test('css: system color names may be written in any case', () => {
-  assert.equal(count('p { color: canvastext; background: CANVAS; }'), 0);
-});
-
-test('css: comments, selectors, media queries and properties without color pass', () => {
-  const text = lines(
-    '/* was color: #c00; background: red; */',
-    '@media (prefers-color-scheme: dark) { p { color: CanvasText; } }',
-    'p { font: 1rem system-ui; transition: color 0.2s, background 0.2s; }',
-    'a:visited, button:active { color: VisitedText; }',
-  );
-  assert.equal(count(text), 0);
-});
-
-test('css: hex colors fail in any case, naming the file, the line and the color', () => {
-  const text = lines('p {', '  color: #fff;', '  background: #AbCdEf;', '}');
-  const problems = check(text, 'apps/web/nuxt/app/x.css');
-  assert.equal(problems.length, 2);
-  assert.match(problems[0], /^apps\/web\/nuxt\/app\/x\.css:2: .*"#fff"/);
-  assert.match(problems[1], /^apps\/web\/nuxt\/app\/x\.css:3: .*"#AbCdEf"/);
-});
-
-test('css: color functions and gradients fail, even around allowed colors', () => {
+test('css: no system color passes, in any case, also for forced colors', () => {
   for (const value of [
-    'rgb(0 0 0)',
-    'RGBA(0, 0, 0, 0.5)',
-    'hsl(120 50% 50%)',
-    'hwb(0 0% 0%)',
-    'lab(50% 0 0)',
-    'lch(50% 0 0)',
-    'oklab(0.5 0 0)',
-    'oklch(0.5 0.1 120)',
-    'color(srgb 1 0 0)',
-    'color-mix(in srgb, Canvas, CanvasText)',
-    'light-dark(Canvas, CanvasText)',
-    'linear-gradient(Canvas, CanvasText)',
-  ]) {
-    assert.equal(count(`p { background: ${value}; }`), 1, value);
-  }
-});
-
-test('css: named colors fail, in any case and with !important', () => {
-  for (const value of ['red', 'Red', 'rebeccapurple', 'gray', 'white', 'black', 'red !important']) {
-    assert.equal(count(`p { color: ${value}; }`), 1, value);
-  }
-});
-
-test('css: system colors that are not on the allow-list fail', () => {
-  // GrayText is about 3.9:1 on white; the others vary by browser or are deprecated.
-  for (const value of [
+    'Canvas',
+    'CanvasText',
+    'canvastext',
+    'LinkText',
+    'VisitedText',
+    'ButtonFace',
+    'ButtonText',
+    'ButtonBorder',
+    'Field',
+    'FieldText',
     'GrayText',
     'Mark',
     'Highlight',
@@ -950,6 +909,50 @@ test('css: system colors that are not on the allow-list fail', () => {
     '-webkit-link',
   ]) {
     assert.equal(count(`p { color: ${value}; }`), 1, value);
+    assert.equal(count(`@media (forced-colors: active) { p { color: ${value}; } }`), 1, value);
+  }
+});
+
+test('css: comments, selectors, media queries and properties without color pass', () => {
+  const text = lines(
+    '/* was color: #c00; background: red; */',
+    '@media (prefers-color-scheme: dark) { p { color: var(--theme-text); } }',
+    'p { font: 1rem system-ui; transition: color 0.2s, background 0.2s; }',
+    'a:visited, button:active { color: var(--theme-link); }',
+  );
+  assert.equal(count(text), 0);
+});
+
+test('css: hex colors fail in any case, naming the file, the line and the color', () => {
+  const text = lines('p {', '  color: #fff;', '  background: #AbCdEf;', '}');
+  const problems = check(text, 'apps/web/nuxt/app/x.css');
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /^apps\/web\/nuxt\/app\/x\.css:2: .*"#fff"/);
+  assert.match(problems[1], /^apps\/web\/nuxt\/app\/x\.css:3: .*"#AbCdEf"/);
+});
+
+test('css: color functions and gradients fail, even around allowed keywords', () => {
+  for (const value of [
+    'rgb(0 0 0)',
+    'RGBA(0, 0, 0, 0.5)',
+    'hsl(120 50% 50%)',
+    'hwb(0 0% 0%)',
+    'lab(50% 0 0)',
+    'lch(50% 0 0)',
+    'oklab(0.5 0 0)',
+    'oklch(0.5 0.1 120)',
+    'color(srgb 1 0 0)',
+    'color-mix(in srgb, inherit, transparent)',
+    'light-dark(inherit, transparent)',
+    'linear-gradient(inherit, transparent)',
+  ]) {
+    assert.equal(count(`p { background: ${value}; }`), 1, value);
+  }
+});
+
+test('css: named colors fail, in any case and with !important', () => {
+  for (const value of ['red', 'Red', 'rebeccapurple', 'gray', 'white', 'black', 'red !important']) {
+    assert.equal(count(`p { color: ${value}; }`), 1, value);
   }
 });
 
@@ -957,14 +960,21 @@ test('css: any word that is not an allowed color or a known keyword fails (allow
   assert.equal(count('p { color: brandblue; }'), 1);
 });
 
+test('css: the arithmetic in calc() is not a color, and a color beside it still fails', () => {
+  assert.equal(count('p { border-radius: calc(var(--theme-radius-md) - 1px) 0; }'), 0);
+  assert.equal(count('p { border-width: calc(1px + 2px * 3); }'), 0);
+  assert.equal(count('p { border-color: calc(1px - 1px) red; }'), 1);
+  assert.equal(count('p { border-color: - red; }'), 1);
+});
+
 test('css: a color after a comma, in a later shadow or in a var() fallback fails', () => {
-  assert.equal(count('p { box-shadow: 0 0 1px Canvas, 0 0 2px red; }'), 1);
+  assert.equal(count('p { box-shadow: 0 0 1px currentColor, 0 0 2px red; }'), 1);
   assert.equal(count('p { color: var(--theme-text, red); }'), 1);
   assert.equal(count('p { background: url("a.svg") #fff; }'), 1);
 });
 
 test('css: a declaration over several lines is checked, reporting the line of the color', () => {
-  const text = lines('p {', '  box-shadow:', '    0 0 1px Canvas,', '    0 0 2px red;', '}');
+  const text = lines('p {', '  box-shadow:', '    0 0 1px currentColor,', '    0 0 2px red;', '}');
   const problems = check(text, 'a.css');
   assert.equal(problems.length, 1);
   assert.match(problems[0], /^a\.css:4: .*"red"/);
@@ -978,7 +988,7 @@ test('css: colors in shorthands, longhands, shadows and custom properties fail',
   const text = lines(
     'p { border: 1px solid gray; border-inline-start: 1px solid gray; }',
     ':root { --accent: #0a0; --text: red; }',
-    'p { text-shadow: 0 0 2px black; filter: drop-shadow(0 0 2px CanvasText); }',
+    'p { text-shadow: 0 0 2px black; filter: drop-shadow(0 0 2px currentColor); }',
     'p { -webkit-text-stroke: 1px red; text-emphasis: dot green; outline-color: blue; }',
   );
   // gray twice (two properties), #0a0, red, black, filter outside a disabled rule, red, green, blue
@@ -1023,7 +1033,7 @@ test('vue: style attributes, :style and v-bind:style bindings are checked', () =
     '  <p style="color: navy">a</p>',
     `  <p :style="{ backgroundColor: '#000' }">b</p>`,
     `  <p v-bind:style="{ 'border-color': 'red' }">c</p>`,
-    `  <p :style="{ color: 'CanvasText' }">d</p>`,
+    `  <p :style="{ color: 'inherit' }">d</p>`,
     '</template>',
   );
   const problems = check(sfc, 'x.vue');
@@ -1073,7 +1083,7 @@ test('ts: CSS inside a string and color properties of objects are checked; messa
     "  app: { head: { style: [{ innerHTML: 'body { background: #fafafa }' }] } },",
     '});',
     "const message = 'Gold star: all systems OK (see issue #105)';",
-    "const style = { 'background-color': 'red', color: 'CanvasText' };",
+    "const style = { 'background-color': 'red', color: 'currentColor' };",
   );
   const problems = check(ts, 'apps/web/nuxt/nuxt.config.ts');
   assert.equal(problems.length, 2);
@@ -1084,7 +1094,10 @@ test('ts: CSS inside a string and color properties of objects are checked; messa
 test('a problem says how to fix it', () => {
   const [raw] = check('p { color: red; }', 'a.css');
   assert.match(raw, /theme token/);
-  assert.match(raw, /CanvasText/);
+  assert.match(raw, /currentColor/);
+  assert.doesNotMatch(raw, /system color|Canvas/);
+  const [computed] = check('const style = { color: tone };', 'x.ts');
+  assert.doesNotMatch(computed, /system color/);
   const [role] = check('p { color: var(--theme-accent); }', 'a.css');
   assert.match(role, /--theme-accent/);
   assert.match(role, /decorative/);
@@ -1133,7 +1146,7 @@ test('code that only looks like a color property passes', () => {
     'function pick(items: Item[], filter: Filter): void {}',
     'const flags = { masked: true, outlined: false, borderless: true, outlineOffset: 2 };',
     "const secret = { maskedValue: '••••' };",
-    "const style = { color: 'CanvasText' as const };",
+    "const style = { color: 'inherit' as const };",
   );
   assert.deepEqual(check(ts, 'x.ts'), []);
   assert.equal(

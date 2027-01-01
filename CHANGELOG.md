@@ -12,6 +12,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
+- **Design page** (iteration 2.5): the public site's `/design` shows the palette, every color token, the
+  contrast of every approved pair, the fonts and every component of the library, with the System / Light /
+  Dark switch. A build with `CHAPELCORE_SITE_LOGO=libby` also shows each logo file on a background of its
+  own. The page is `noindex`, and `pnpm deploy:check` requires it in a release that has the site
 - **Version badge** (iteration 2.5): the admin's top bar shows ChapelCore's symbol, name and version (the
   one in `version.json`) in the graphite brand's colors and Atkinson Hyperlegible Next; below 64rem it shows
   the symbol and the number, and screen readers still read the name
@@ -57,6 +61,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   10.14.0 and `vue-eslint-parser` 10.5.1
 
 ### Changed
+- **Color check** (iteration 2.5): the browser's system colors (`Canvas`, `CanvasText`, …) fail like any
+  other color
+- **Featured cards** (iteration 2.5): the header band and the gold top border follow the card's rounded
+  corners
 - **Admin status page** (iteration 2.5): laid out in three cards, with each status word in a colored badge
   (a check that is down uses the badge's new `danger` tone), the component library's buttons and the error
   notice on `danger-bg`. Its words and behavior are the same; "Check again" is now in the status card, above

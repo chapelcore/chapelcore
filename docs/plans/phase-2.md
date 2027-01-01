@@ -215,7 +215,7 @@ kootenai-700 with `text` in dark mode, 8.33). The gate checks these tokens' pair
 
 ```
 libs/shared/theme/                         @chapelcore/theme (CSS and data only, no build tool)
-├── package.json                           exports the CSS, pairs.json and the logo files; no dependencies
+├── package.json                           exports the CSS, tokens.json, pairs.json and the logo files; no dependencies
 ├── README.md                              what a theme is, the token rules, how a church rebrands
 ├── css/
 │   ├── base.css                           element defaults (body, headings, links, focus) from semantic tokens
@@ -294,10 +294,10 @@ install (Node's built-in modules and git). Four steps:
    git tracks in `apps/*/nuxt`, `libs/ts/vue/ui` and `libs/shared/theme`, except each theme's
    generated `tokens.css` and `swatches.css` and its `logo/` folder. Color values live in
    `tokens.json`, the generated files, the brand kits and the logos (exempt from contrast
-   minimums, WCAG 1.4.3); in the checked files no color value may be written except the system
-   colors of E6. A token's role comes from `tokens.json`'s `color` group and its name from the
-   generated `tokens.css`. A token with different roles in two themes stops the check; a name
-   that not every theme declares isn't a token, so using it fails. The rules (a `var()` fallback
+   minimums, WCAG 1.4.3); in the checked files no color value may be written. A token's role
+   comes from `tokens.json`'s `color` group and its name from the generated `tokens.css`. A token
+   with different roles in two themes stops the check; a name that not every theme declares isn't
+   a token, so using it fails. The rules (a `var()` fallback
    is checked too):
    - **Which tokens a property takes** (a shorthand and its color longhands, so
      `text-decoration-thickness` takes none). `color`, `caret-color`, `text-decoration`,
@@ -321,8 +321,8 @@ install (Node's built-in modules and git). Four steps:
      `cc-design-swatch-` classes and `swatches.css` only in `apps/web/nuxt/app/pages/design.vue`.
    - **No raw colors.** Hex, `rgb()` and the other color functions, gradients, named colors and
      colors computed in code fail, and so does `background: currentColor` (a text color behind
-     content has no approved pair). The system colors of E6 stay allowed until 2.5 restyles the
-     apps, then they go.
+     content has no approved pair). The browser's system colors (`Canvas`, `CanvasText`, …) fail
+     too, also inside `@media (forced-colors: active)`.
    - **Opacity, filters and blending** change contrast where no check can see it. `opacity` is
      allowed in `@keyframes` and in disabled rules; `fill-opacity`, `stroke-opacity`,
      `stop-opacity`, `flood-opacity`, `filter`, `backdrop-filter`, `mix-blend-mode` and
@@ -482,7 +482,7 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 
 **Web (`apps/web/nuxt`):**
 - **Structure:** `app.vue` becomes `<NuxtPage/>`; `pages/index.vue` and `pages/design.vue`;
-  `nitro.prerender.routes` lists `/design` (nothing links to it, so the crawler wouldn't find it),
+  `prerender.routes` lists `/design` (nothing links to it),
   and `deploy:check` requires `design/index.html` in a release that has the site.
 - **Coming-soon page:** with `CHAPELCORE_SITE_LOGO=libby`, the church seal; the site name in
   Cinzel, "New website coming soon." in Lora, the version in the footer. Still readable with no
@@ -490,8 +490,9 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
   page, the full seal is never shown smaller than 96 px (below that the Bible and cross can't be
   read; the plain seal is used there), with clear space around the whole seal. The home-screen
   icons are the exception, and §6.6 gives the space inside the seal. The logo files are chosen when
-  the site is built (`#church-logo` in `nuxt.config.ts`), so a build without the setting holds none
-  of them; `web-build.spec.ts` reads both builds to check it. The seal is at most 256 px wide.
+  the site is built (`#church-logo` and `#church-logo-variants` in `nuxt.config.ts`), so a build
+  without the setting holds none of them; `web-build.spec.ts` reads both builds to check it. The
+  seal is at most 256 px wide.
 - **Light and dark logos follow the switch, not only the system:** two `<img>` elements, shown and
   hidden by the same selectors as the tokens (`prefers-color-scheme` and `data-theme`), never a
   `<picture media>`, which can't see `data-theme`. So the white Nazarene logo never shows on a
@@ -519,17 +520,17 @@ Loading: `font-display: swap`; no preloading in Phase 2 (Vite gives the files ha
 
 **Carried over from 2.4, for 2.5** (the head script's rule and the switch's height are under
 "Admin" above):
-- `data-theme` stays on `<html>` after client-side navigation away from `/design`, so the chosen
-  scheme follows to other pages of the site until a full load, although public pages are meant to
-  follow the system only. 2.5 decides whether to keep or clear it.
+- `data-theme` stays on `<html>` after client-side navigation away from `/design`, although public
+  pages are meant to follow the system only. It is kept: every link on the site loads its page
+  afresh, so the choice reaches no other page. Phase 4's navigation has to decide again.
 - The radios of `CcSchemeSwitch` have `autocomplete="off"`, because without it Chromium, after Back,
   put an old choice over the stored one in a built app (the dev server didn't show it). The e2e tests
-  should cover Back in Chromium, and the axe run has to pass with that attribute on a radio (not
-  tried yet).
+  cover Back in Chromium, and axe passes with that attribute on a radio.
 - Not verified: a page restored from the back/forward cache might show an old scheme.
-- Two cosmetic card issues: a featured card has a small notch at its top corners, and when two cards
-  are forced side by side at 320 px, a button with a long word (such as "Registration") sticks out of
-  its card.
+- A featured card's header band and top border follow the card's rounded corners. When two cards
+  are forced side by side at 320 px, a button with a long word (such as "Registration") still sticks
+  out of its card: it is left so, since the fix would split words in buttons, and `/design` stacks
+  its cards at that width.
 
 **Both:** `color-scheme: light dark` in the head; the stored choice applied before the first paint
 in the admin; the prerendered public pages follow the system only, and `/design`'s switch applies

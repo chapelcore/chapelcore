@@ -175,24 +175,21 @@
   overflow-wrap: break-word;
 }
 
-/* A gold rule on top and a deeper shadow. The rule is the top border and a shadow above it, so a
-   featured card is the same size as any other. */
+/* A gold rule on top and a deeper shadow. The rule is the top border itself; what is inside gives
+   up the 3px it adds, so a featured card is the same size as any other. */
 .cc-card--featured {
-  border-top-color: var(--theme-accent);
-  box-shadow:
-    0 -3px 0 0 var(--theme-accent),
-    var(--theme-shadow-soft-md);
+  border-top: 4px solid var(--theme-accent);
+  box-shadow: var(--theme-shadow-soft-md);
 }
 
-/* Nothing focusable goes in the band: the focus ring isn't approved on it. It takes the card's
-   top corners itself, so the card needs no clipping, which would cut off focus rings. The
-   transparent border shows in forced-colors mode, where the band's color is dropped. */
+/* Nothing focusable goes in the band: the focus ring isn't approved on it. It rounds its own top
+   corners to fit inside the card's border, so the card needs no clipping, which would cut off
+   focus rings. The transparent border shows in forced-colors mode, where the band's color is
+   dropped. */
 .cc-card__header {
   padding: var(--theme-space-4) var(--theme-space-6);
   border-block-end: 1px solid transparent;
-  border-radius: inherit;
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
+  border-radius: calc(var(--theme-radius-2xl) - 1px) calc(var(--theme-radius-2xl) - 1px) 0 0;
   background: var(--theme-card-header-bg);
   color: var(--theme-card-header-text);
 }
@@ -208,6 +205,19 @@
 
 .cc-card__body {
   padding: var(--theme-space-6);
+}
+
+/* Under the gold rule: 3px less padding above, and corners that fit inside a 4px top border. The
+   1px shadow closes the seam a scaled display can leave between the rule and the band. */
+.cc-card--featured > .cc-card__header {
+  box-shadow: 0 -1px 0 0 var(--theme-accent);
+  padding-block-start: calc(var(--theme-space-4) - 3px);
+  border-start-start-radius: calc(var(--theme-radius-2xl) - 1px) calc(var(--theme-radius-2xl) - 4px);
+  border-start-end-radius: calc(var(--theme-radius-2xl) - 1px) calc(var(--theme-radius-2xl) - 4px);
+}
+
+.cc-card--featured > .cc-card__body:first-child {
+  padding-block-start: calc(var(--theme-space-6) - 3px);
 }
 
 /* The body's padding is the space around its content. */

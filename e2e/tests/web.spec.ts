@@ -1,4 +1,4 @@
-// web.spec.ts — the public site's placeholder page, with JavaScript off and on.
+// web.spec.ts — the public site's placeholder page and design page, with JavaScript off and on.
 // Why: the site is prerendered to static HTML so its text must show with no JavaScript at
 // all, and the site must not send anything to the API (the site reports only unexpected errors, and the placeholder has none).
 // It wears Libby's theme with fonts from its own server, and a church's logo and icons only when
@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { ORIGINS } from '../stack/settings.mjs';
+import { hydrated } from './support/hydration.js';
 import { readVersion } from './support/version.js';
 
 async function expectPlaceholder(page: import('@playwright/test').Page): Promise<void> {
@@ -161,4 +162,67 @@ test.describe("the site's look", () => {
       ).toBeLessThanOrEqual(0);
     });
   }
+});
+
+test.describe('the design page', () => {
+  test.describe('with JavaScript off', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('is prerendered with its heading and swatches, and is not indexed', async ({ page }) => {
+      await page.goto(`${ORIGINS.web}/design`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'E2E Test Church design system',
+      );
+      await expect(page.locator('[data-swatch="forest-500"]')).toBeVisible();
+      await expect(page.locator('head meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    });
+
+    // Read from the HTML as served: Nuxt keeps these links in a <template>, which no selector
+    // looks into, until its script unpacks them.
+    test('its logo files are not fetched ahead by the coming-soon page', async ({ page }) => {
+      const response = await page.goto(`${ORIGINS.webLogo}/`);
+      const tags = (await response?.text())?.match(/<link [^>]*rel="prefetch"[^>]*>/g) ?? [];
+      const pictures = tags.filter((tag) => tag.includes('as="image"'));
+      // The whole list, so that finding no prefetch links at all doesn't pass.
+      expect(pictures.map((tag) => /libby-naz-[a-z-]+/.exec(tag)?.[0]).sort()).toEqual([
+        'libby-naz-seal-color',
+        'libby-naz-seal-color-dark',
+      ]);
+    });
+  });
+
+  test('asks no other server for anything', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(request.url()));
+    await page.goto(`${ORIGINS.web}/design`);
+    await expect(page.locator('[data-swatch="forest-500"]')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(requests.filter((url) => !url.startsWith(`${ORIGINS.web}/`))).toEqual([]);
+  });
+
+  test('its script takes the prerendered page over without a complaint', async ({ page }) => {
+    const complaints: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        complaints.push(message.text());
+      }
+    });
+    page.on('pageerror', (error) => complaints.push(String(error)));
+    await page.goto(`${ORIGINS.webLogo}/design`);
+    await hydrated(page);
+    expect(complaints).toEqual([]);
+  });
+
+  test('at 320px nothing scrolls sideways: its tables scroll in boxes of their own', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${ORIGINS.webLogo}/design`);
+    await expect(page.locator('[data-swatch="forest-500"]')).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
 });

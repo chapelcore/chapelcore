@@ -58,10 +58,11 @@ const WEB_LICENSES = [
   'licenses/fonts/lora/OFL.txt',
 ];
 
-/** A release with the site: its folder, its RELEASE file and its fonts' licenses. */
+/** A release with the site: its folder, its RELEASE file, the design page and its fonts' licenses. */
 const WEB = [
   ['d', '755', 'web'],
   ['-', '644', 'web/RELEASE'],
+  ['-', '644', 'web/design/index.html'],
   ...WEB_LICENSES.map((path) => ['-', '644', `web/${path}`]),
 ];
 
@@ -362,6 +363,11 @@ test("check: a release with the site must hold each of its fonts' licenses", () 
     const rest = WEB.filter(([, , path]) => path !== `web/${license}`);
     assert.deepEqual(archiveProblems(plus(...rest)), [`missing file: web/${license}`], license);
   }
+});
+
+test('check: a release with the site must hold the design page', () => {
+  const rest = WEB.filter(([, , path]) => path !== 'web/design/index.html');
+  assert.deepEqual(archiveProblems(plus(...rest)), ['missing file: web/design/index.html']);
 });
 
 // ── The whole check on real archives ────────────────────────────────────────

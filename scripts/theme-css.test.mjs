@@ -237,9 +237,17 @@ test('what shows a card or scripture besides its background is there', () => {
   assert.equal(card.get('border'), '1px solid var(--theme-border)');
   assert.equal(card.get('box-shadow'), 'var(--theme-shadow-soft-sm)');
   assert.deepEqual(Object.fromEntries(styleOf(components, '.cc-card--featured')), {
-    'border-top-color': 'var(--theme-accent)',
-    'box-shadow': '0 -3px 0 0 var(--theme-accent),\n    var(--theme-shadow-soft-md)',
+    'border-top': '4px solid var(--theme-accent)',
+    'box-shadow': 'var(--theme-shadow-soft-md)',
   });
+  // What is inside gives up the 3px the rule takes, so a featured card is no taller than others.
+  for (const [part, space] of [
+    ['.cc-card__header', 'var(--theme-space-4)'],
+    ['.cc-card__body:first-child', 'var(--theme-space-6)'],
+  ]) {
+    const style = styleOf(components, `.cc-card--featured > ${part}`);
+    assert.equal(style.get('padding-block-start'), `calc(${space} - 3px)`, part);
+  }
   // The featured rule overrides the card's only if it comes after it.
   const position = (selector) => components.findIndex((rule) => rule.selectors.includes(selector));
   assert.ok(position('.cc-card--featured') > position('.cc-card'));
@@ -253,7 +261,6 @@ test('what shows a card or scripture besides its background is there', () => {
     assert.equal(style.get('overflow-wrap'), 'break-word');
     assert.equal(style.get('min-width'), '0');
   }
-  // The band inherits these corners.
   assert.equal(card.get('border-radius'), 'var(--theme-radius-2xl)');
   assert.equal(styleOf(components, '.cc-scripture').get('background'), 'var(--theme-scripture-bg)');
   // No margins of the browser's own on the title or the quotation, and none around the body.
@@ -269,9 +276,15 @@ test('what shows a card or scripture besides its background is there', () => {
   assert.equal(styleOf(components, '.cc-card__body').get('padding'), 'var(--theme-space-6)');
   // The band follows the card's top corners.
   const header = styleOf(components, '.cc-card__header');
-  assert.equal(header.get('border-radius'), 'inherit');
-  assert.equal(header.get('border-end-start-radius'), '0');
-  assert.equal(header.get('border-end-end-radius'), '0');
+  // Its corners are the inside of the card's border, so no sliver of card shows between them.
+  const inner = 'calc(var(--theme-radius-2xl) - 1px)';
+  assert.equal(header.get('border-radius'), `${inner} ${inner} 0 0`);
+  const featured = styleOf(components, '.cc-card--featured > .cc-card__header');
+  for (const corner of ['border-start-start-radius', 'border-start-end-radius']) {
+    assert.equal(featured.get(corner), `${inner} calc(var(--theme-radius-2xl) - 4px)`, corner);
+  }
+  // A scaled display can leave a seam between the gold rule and the band; this closes it.
+  assert.equal(featured.get('box-shadow'), '0 -1px 0 0 var(--theme-accent)');
   assert.equal(
     styleOf(components, '.cc-scripture__reference').get('color'),
     'var(--theme-accent-text)',
