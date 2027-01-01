@@ -1,7 +1,7 @@
 {
   "name": "@chapelcore/web",
   "private": true,
-  "description": "ChapelCore public site: a Nuxt app prerendered to static HTML. Phase 1 is a coming-soon placeholder, deployed to test only (phase-1.md §6.5).",
+  "description": "ChapelCore public site: a Nuxt app prerendered to static HTML. A coming-soon page and a design page at /design, in Libby's theme, deployed to test only (phase-2.md §6.5).",
   "type": "module",
   "scripts": {
     "postinstall": "nuxt prepare",
