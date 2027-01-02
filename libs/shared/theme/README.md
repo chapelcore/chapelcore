@@ -173,6 +173,9 @@ These also fail:
 
 ## Changing or adding a theme
 
+A change to Libby's theme or to the stylesheets in `css/` that shows on a page also needs new screenshots
+([development.md §9.6](../../../docs/runbooks/development.md#96-changing-the-look-on-purpose)).
+
 To approve a new pair, add the background to the token's `on` list in `tokens.json` and run
 `pnpm theme:build`. To make a theme for another church, copy `libby/` to a new folder without its
 `logo/` folder (that artwork and trademark aren't for reuse), change its `tokens.json` and `fonts.css`,

@@ -606,7 +606,7 @@ fail the release.
 No page shows a time or a release id. The tolerance is `threshold` 0.02 and `maxDiffPixels` 10:
 at Playwright's default threshold, 0.2, a change of one palette step mostly passes unnoticed, and
 an allowance of 50 pixels would let the status marks disappear. Not pictured: hover and focus, the
-open phone menu, the warning and error states, the switch set to Light or Dark, and the public
+open phone menu, the admin's warning and error states, the switch set to Light or Dark, and the public
 pages at phone width.
 Baselines are **made in CI on ubuntu-24.04 only** (G13): font rendering differs between your WSL
 arm64 machine and CI's x64 runners, so local runs skip this file unless `CHAPELCORE_VISUAL=1`.

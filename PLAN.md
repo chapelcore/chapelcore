@@ -338,8 +338,8 @@ this section is the summary. Each iteration gets its own branch
   checked against WCAG AA (4.5:1 text, 3:1 UI: control borders and focus), each token may appear only in
   its kind of property, and no color is written outside the theme. Plus accessibility checks
   (axe, focus visibility) on rendered pages in the e2e suite, in both browsers, light and dark.
-- **Visual drift check:** Playwright screenshots of `/design` and the admin shell (Chromium,
-  baselines made in CI), compared on every PR. An unintended theme change shows up as a failed
+- **Visual drift check:** Playwright screenshots of `/design`, the admin shell and the coming-soon
+  page (Chromium, baselines made in CI), compared on every PR. An unintended theme change shows up as a failed
   comparison to review, not a surprise later.
 - `libs/ts/vue/ui`: Vue components (button, card, badge, form field, scripture callout,
   container, section, color-scheme switch), each tested

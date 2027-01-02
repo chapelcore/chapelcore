@@ -183,7 +183,8 @@ Each item says what to change, what it does, and where to find it.
 ### ☑ P4 — Dependabot version updates — done 2026-10-18 (PR #83)
 - `.github/dependabot.yml`: npm and GitHub Actions (including the local composite
   action), weekly on Monday (America/Denver), one grouped PR per ecosystem, into `dev`,
-  with a 7-day cooldown (releases younger than a week are skipped). Composer entries are
+  with a 7-day cooldown (releases younger than a week are skipped). `@playwright/test` is the
+  exception to the grouping: it comes in a PR of its own (iteration 2.6). Composer entries are
   added in iterations 1.4 and 1.5, when the PHP packages exist.
 - Dependabot security updates are back on (see N7); they target the default branch,
   now `dev`.
