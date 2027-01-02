@@ -31,11 +31,14 @@ the old site at `libbynaz.org/` is unchanged ([docs/runbooks/release.md](docs/ru
 ([docs/plans/phase-2.md](docs/plans/phase-2.md)): iterations 2.2 (Libby's theme in `libs/shared/theme` and the
 contrast gate), 2.3 (self-hosted fonts in `libs/shared/fonts`, the font check, and Libby's logos and
 icons), 2.4 (the Vue component library in `libs/ts/vue/ui` and the shared stylesheets in
-`libs/shared/theme/css`) and 2.5 (the apps in Libby's theme) are done. Since 2.5 the admin has its shell
+`libs/shared/theme/css`), 2.5 (the apps in Libby's theme) and 2.6 (the screenshot comparisons) are
+done. Since 2.5 the admin has its shell
 (a skip link, a top bar with the church's name, the version badge and the scheme switch, and a
 navigation) and its status page is built from the component library; the site's coming-soon page wears
 the theme, with the church's seal and icons when built with the logo setting, and `/design` shows the
-theme's colors, fonts and components; the end-to-end tests include accessibility checks. None of Phase 2 is released
+theme's colors, fonts and components; the end-to-end tests include accessibility checks and, in CI,
+compare screenshots of `/design`, the admin's status page and the coming-soon page with approved ones.
+None of Phase 2 is released
 yet (0.2.0 is iteration 2.7).
 The project was renamed from ChurchOS to ChapelCore on 2026-10-17 (PLAN D19). The project restarted as
 **Nuxt + Laravel** (2026-10-07). The previous FastAPI + Supabase build is preserved at git tag
@@ -88,6 +91,9 @@ change "looks small".
    background tokens in `background`, and so on), and that every font file matches its recorded
    source and every `@font-face` loads one of them
    ([phase-2.md §6.2](docs/plans/phase-2.md), [theme README](libs/shared/theme/README.md)).
+   The `e2e` job also compares screenshots of `/design`, the admin's status page and the
+   coming-soon page with approved ones; a change of look made on purpose gets new pictures on
+   its branch ([runbook §9.6](docs/runbooks/development.md)).
 9. **CI/CD for everything that can be automated.** Lint, static analysis, tests,
    builds, deploys, migrations and post-deploy health checks run in GitHub Actions.
    Manual steps are temporary and written up as a runbook.
@@ -95,7 +101,8 @@ change "looks small".
      ([runbook](docs/runbooks/github-repository.md)); a failing check is fixed, not bypassed.
    - **Pin versions.** Every dependency and tool (linters, formatters, test runners,
      GitHub Actions) is pinned by lockfile or exact version, so a passing build can't
-     start failing by itself. Upgrades arrive as their own reviewed PRs.
+     start failing by itself. Upgrades arrive as their own reviewed PRs. The CI runner image is
+     the exception for the screenshot comparisons ([runbook §9.7](docs/runbooks/development.md)).
 10. **Done means live.** A phase is complete only when it has been verified by the
     owner in the UI on test.libbynaz.org **and** released to libbynaz.org. Every done
     criterion is checked off at release; ✅ is never set with open items.
@@ -151,7 +158,7 @@ labels, and quoted text (for example PHPStan's `analyse` command, which our
 | API | Laravel on **PHP 8.5** (8.4 minimum supported), over `libs/php/native/core` |
 | Database | MariaDB 11.4 (default); PostgreSQL supported via config, tested from Phase 3 (PLAN D20) |
 | Auth | Laravel session auth via Sanctum (cookie-based SPA auth) |
-| Tests | PHPUnit · Vitest · contract suite · end-to-end browser tests (Playwright, with axe accessibility checks) |
+| Tests | PHPUnit · Vitest · contract suite · end-to-end browser tests (Playwright, with axe accessibility checks and screenshot comparisons) |
 | Monorepo | pnpm workspaces + Turborepo; Composer for PHP |
 | CI/CD | GitHub Actions → SSH deploy to Namecheap |
 | Hosting | Namecheap Stellar Business (cPanel, PHP selector, MariaDB, SSH, cron) |
@@ -325,7 +332,7 @@ Do not document a command until it has been run successfully.
 | `pnpm format` · `pnpm format:check` | Format code files with Prettier · check only (Markdown is not formatted) |
 | `pnpm test:scripts` | Tests for `scripts/`, for the theme's hand-written stylesheets and for the test stack's port check (Node's built-in test runner) |
 | `pnpm lint` · `pnpm type-check` · `pnpm test` · `pnpm build` | Run that task in every workspace package through Turborepo (the contract, the TypeScript core, the component library and both apps define `lint`, `type-check` and `test`; the core and the apps also `build`; every one of these builds the core first, and the apps' `build` needs `CHAPELCORE_API_BASE`; the `e2e` package defines `lint` and `type-check` only, so `pnpm test` never needs PHP or MariaDB) |
-| `pnpm e2e` | Build the apps for the test stack, then run the end-to-end tests (Playwright, Chromium and Firefox) against a real API and the `chapelcore_test` database; needs MariaDB and the one-time browser install ([runbook §9](docs/runbooks/development.md)) |
+| `pnpm e2e` | Build the apps for the test stack, then run the end-to-end tests (Playwright, Chromium and Firefox) against a real API and the `chapelcore_test` database; needs MariaDB and the one-time browser install; the screenshot comparisons run only in CI or with `CHAPELCORE_VISUAL=1` ([runbook §9](docs/runbooks/development.md)) |
 | `pnpm contract:suite` | Run the contract suite against the API on both route layouts (starts the APIs itself; uses `chapelcore_test`, so not at the same time as `pnpm e2e` or the Laravel tests) |
 | `pnpm audit` | Known vulnerabilities in npm dependencies |
 | `pnpm deploy:build --env test` (or `production`) | Build the release archive and its checksums in `dist/deploy/` (refuses a working tree with uncommitted changes in the apps, libs, `version.json` or `server.sh`; the apps' build address comes from `CHAPELCORE_API_BASE` and the church's name from `CHAPELCORE_SITE_NAME`, `CHAPELCORE_SITE_LOGO=libby` adds Libby's seal and icons to the site and builds only with Libby's name, and the site is included when `CHAPELCORE_DEPLOY_WEB=true`) |

@@ -3,7 +3,7 @@
 > What you need on your machine to build and test ChapelCore, and how to set it up.
 > Verified by a fresh install on Ubuntu 24.04, under WSL (Windows Subsystem for Linux) or
 > on its own. macOS and other Linux systems aren't written up yet.
-> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8), its end-to-end part again 2027-01-01 (iteration 2.5). §10 (the component library) verified 2026-12-30 (iteration 2.4).
+> **Last verified:** 2026-11-16 (a fresh WSL install, Phase 1 iteration 1.5). §9 (end-to-end tests and contract suite) verified 2026-12-02 (iteration 1.8), its end-to-end part again 2027-01-01 (iteration 2.5), and §9.5–9.7 (the screenshot comparisons) 2027-01-01 (iteration 2.6), except that the situations of a hotfix, a Dependabot pull request and a new runner image haven't been gone through. §10 (the component library) verified 2026-12-30 (iteration 2.4).
 
 Only commands that have been run successfully are listed here. The everyday commands
 (tests, formatting, checks) are in [CLAUDE.md → Commands](../../CLAUDE.md#commands).
@@ -671,7 +671,8 @@ pnpm e2e
 
 It builds the core and both apps for the test stack, empties and migrates `chapelcore_test`
 (it refuses to touch any other database), starts everything, runs every test in Chromium and
-Firefox, and stops everything. It should end with 210 passed.
+Firefox (the screenshot comparisons in Chromium only), and stops everything. It should end with
+8 skipped and 210 passed. The eight are the screenshot comparisons, which run in CI (§9.5).
 
 **What the two commands start** (all on `127.0.0.1`, never your own servers on 8000, 3000 or 3001):
 
@@ -749,10 +750,160 @@ suite: see [the contract README](../../libs/shared/contract/README.md#running-th
 
 ### 9.4 In CI
 
-The `e2e` job runs `pnpm e2e`; when a test fails it uploads the Playwright report, the traces
-and the API's logs as an artifact named `e2e-results` (kept 14 days; open it from the run's
-summary page). The `contract` job runs `pnpm contract:suite` and, when it fails, uploads the
-APIs' logs as `contract-results`.
+The `e2e` job runs `pnpm e2e`, all 218 tests, the screenshot comparisons included. When a test
+fails it uploads the Playwright report, the traces and the API's logs as an artifact named
+`e2e-results` (kept 14 days; open it from the run's summary page). For a failed comparison it
+holds the expected, actual and difference pictures. The `contract` job runs
+`pnpm contract:suite` and, when it fails, uploads the APIs' logs as `contract-results`.
+
+### 9.5 The screenshot comparisons
+
+`e2e/tests/visual.spec.ts` compares eight full-page pictures, taken in Chromium, with the
+approved ones in `e2e/tests/visual.spec.ts-snapshots/`, each in light and dark:
+
+| Pictures | Page | Window |
+|---|---|---|
+| `design-*` | The site's `/design` | 1280 × 800 |
+| `admin-*` | The admin's status page with all systems OK | 1280 × 800 |
+| `admin-phone-*` | The same | 390 × 844 |
+| `coming-soon-*` | The coming-soon page of the site built with the logo | 1280 × 800 |
+
+Before each picture the test writes fixed text over the version and the API's address and removes
+the release codename, so a new release changes none of them. A comparison fails when the picture's size
+changed, or when more than 10 pixels differ by more than the tolerance in `e2e/playwright.config.ts`.
+Not pictured: hover and focus, the open phone menu, the admin's warning and error states, the switch
+set to Light or Dark, and the public pages at phone width.
+
+The pictures are made and compared on CI's runners (`ubuntu-24.04`), because another machine draws
+text slightly differently. So `pnpm e2e` skips these tests outside CI. With `CHAPELCORE_VISUAL=1`
+set they run, and may fail for that reason alone. Never commit pictures made on your own machine:
+they have the same names as CI's.
+
+### 9.6 Changing the look on purpose
+
+A change that shows in a picture fails the `e2e` job until the pictures are made again on the same
+branch. A change to a color token or to the palette changes both `/design` pictures at least,
+because that page prints each token's palette step and each approved pair's contrast ratio.
+
+A pull request doesn't have to be up to date with its target to merge, so two that each pass can
+leave `dev` matching neither set of pictures. When another change of look has landed since yours,
+merge `dev` again and make the pictures again; if `dev` is already failing, fix it with a pull
+request of new pictures.
+
+The manual workflow `visual-baselines.yml` makes the pictures. It changes nothing in the
+repository. These commands use the GitHub CLI (`gh`), signed in; the workflow can also be started
+on the Actions tab (**Visual baselines → Run workflow**).
+
+1. Merge the pull request's target branch into your branch and push, so the pictures match what is
+   tested. Write it in place of `<target>`. It is usually `dev`; for a hotfix it is `main`, and for
+   merging a hotfix back it is `staging` or `dev`. Never merge `dev` into a branch bound for `main`
+   or `staging`: it would carry unreleased work with it.
+
+   ```bash
+   git fetch origin && git merge origin/<target> && git push
+   ```
+
+   If the merge stops on a picture (both branches made it again), take the target branch's file
+   with `git checkout --theirs -- <file>`, `git add` it, commit the merge and push. The workflow
+   takes it again if it doesn't match. A pull request with a conflict gets no CI run.
+2. The workflow takes a picture again only when it no longer matches or is missing; one that is
+   still within the tolerance is kept. To have a picture made from scratch, delete it, commit and
+   push before going on.
+3. Start the workflow on your branch:
+
+   ```bash
+   gh workflow run visual-baselines.yml --ref "$(git branch --show-current)"
+   ```
+
+4. Find the run. Repeat until `conclusion` is `success` and `headSha` is your latest commit
+   (`git rev-parse HEAD`); a new run can take a few seconds to be listed. `databaseId` is the run
+   ID. Every run's artifact has the same name, so download by run ID.
+
+   ```bash
+   gh run list --workflow visual-baselines.yml --branch "$(git branch --show-current)" --limit 1 --json databaseId,status,conclusion,headSha
+   ```
+
+5. Download that run's pictures into a new folder outside the repository. The artifact is kept for
+   14 days.
+
+   ```bash
+   gh run download <run-id> --name visual-baselines --dir ~/visual-baselines-<run-id>
+   ```
+
+6. Copy them over the old ones and see which changed:
+
+   ```bash
+   cp ~/visual-baselines-<run-id>/*.png e2e/tests/visual.spec.ts-snapshots/ && git status --short e2e/tests/visual.spec.ts-snapshots/
+   ```
+
+   Look at each changed or new picture: it must show what you meant to change and nothing else. If
+   nothing is listed, the approved pictures still match and there is nothing to commit.
+
+   A shot, one entry of `SHOTS` in `visual.spec.ts`, makes a light and a dark picture. If you
+   removed or renamed one, delete its old pictures yourself; nothing else removes them. Adding or
+   removing one also changes the counts in §9.2 and §9.4, the table in §9.5 and what Libby's
+   [NOTICE.md](../../libs/shared/theme/libby/logo/NOTICE.md) says about the pictures.
+7. Commit and push. The `e2e` job compares with the new pictures.
+
+   ```bash
+   git add e2e/tests/visual.spec.ts-snapshots && git commit -m "test(e2e): update the screenshots" && git push
+   ```
+
+If the workflow fails, it hands over no pictures. It uploads the report, the traces and the API's
+logs as `visual-baselines-failure`. A failure in the step "A second run on this machine matches
+the pictures" means a page doesn't draw the same way twice.
+
+### 9.7 A Playwright update fails the visual check
+
+A new Playwright brings a new Chromium, and a new CI runner image can change how text is drawn, so
+a pull request that changes no look can fail the comparisons. Dependabot sends `@playwright/test`
+in a pull request of its own.
+
+1. In the `e2e` job's log, check that only tests in `visual.spec.ts` failed. The preflight tests
+   then don't run (§9.2).
+2. Download the run's report into a new folder and open it. The run ID is the number after
+   `/runs/` in the check's link.
+
+   ```bash
+   gh run download <run-id> --name e2e-results --dir ~/e2e-results-<run-id>
+   ```
+
+   ```bash
+   pnpm --filter @chapelcore/e2e exec playwright show-report ~/e2e-results-<run-id>/playwright-report
+   ```
+
+3. Compare the expected, actual and difference pictures of each failed test:
+   - **Rendering noise:** the differences sit on the edges of letters and lines; the layout, the
+     colors and the words are the same.
+   - **A real change:** an area has another color, something moved, appeared or disappeared, or the
+     page's height changed. Don't make new pictures; find out what changed the page.
+4. If it is noise, get onto the pull request's branch. For a Dependabot pull request, first merge
+   any other open npm Dependabot pull request (they share `pnpm-lock.yaml`), then comment
+   `@dependabot rebase` on this one, wait until it shows the rebased commit, and switch to its
+   branch.
+5. For a Playwright update, check there that the lockfile has one `playwright-core` version. This
+   must print one line; if it prints two, run `pnpm install` and then
+   `pnpm why -r playwright-core` to find what brings the second, before making pictures.
+
+   ```bash
+   grep -o '^  playwright-core@[0-9.]*' pnpm-lock.yaml | sort -u
+   ```
+
+6. Make the pictures again (§9.6). On a Dependabot pull request, add the pictures last: once you
+   push a commit, Dependabot stops rebasing the pull request, and `@dependabot recreate` would drop
+   your commit.
+
+A new runner image affects every pull request, and promotion pull requests (`dev` → `staging` →
+`main`) can't carry a commit of their own. Make the pictures once, in a pull request of their own
+into `dev`, then merge `dev` into each open feature branch; `staging` and `main` get the pictures by
+promotion. While an image rolls out, two runs can use different versions (each run's "Set up job"
+log names its own): if new pictures still fail, run the `e2e` job again.
+
+A hotfix takes its pictures on its own branch. Merging it back into `staging` and `dev` can conflict
+on the pictures or leave them wrong for that branch: merge it on a branch cut from the target, and
+make the pictures again there if they fail (§9.6).
+
+After pulling a Playwright update, install the browsers again before `pnpm e2e` (§9.1).
 
 ---
 
@@ -826,6 +977,9 @@ A themed page also loads, from `@chapelcore/theme` (a dependency to add the same
    Write the tests first and see them fail.
 4. Run the commands in §10.1. Then `git add` the new files, because the color check reads only files
    git tracks, and run `pnpm check:colors` and `pnpm format:check`.
+
+A component that `/design` shows changes that page's screenshots when it is added or restyled
+(§9.6).
 
 A composable goes in `src/composables/` and is imported the same way, without the `.ts`. It must not
 touch `window` while a page is prerendered (`useColorScheme.server.test.ts` shows the test).

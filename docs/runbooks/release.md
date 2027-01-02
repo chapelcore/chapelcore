@@ -287,6 +287,9 @@ A release reaches production in three PRs: the release PR into `dev` (CHANGELOG,
 then `dev` → `staging` (test deploys; you check it in the browser), then `staging` → `main` (you
 Approve, production deploys). The `main` merge commit is tagged `vX.Y.Z`.
 
+A promotion PR can fail the screenshot comparison when CI's runner image has changed. New pictures
+go through `dev` ([development.md §9.7](development.md#97-a-playwright-update-fails-the-visual-check)).
+
 It needs: the `production` environment, its SSH key with `restrict` and five secrets
 ([github-repository.md P1](github-repository.md), [hosting.md §2](hosting.md)); `shared/.env`
 (§6, with both site origins in `CHAPELCORE_CORS_ORIGINS`); the admin link

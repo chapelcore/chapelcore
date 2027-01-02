@@ -13,7 +13,8 @@ fonts are licensed under the SIL Open Font License 1.1; each folder's `OFL.txt` 
 
 To update a font: download the new files at a pinned commit or release, replace them here, and
 change their rows (`sha256sum <file>`), in a reviewed PR. Every file added to this folder needs
-a row.
+a row. A font in use changes the screenshots, so make new ones
+([development.md §9.6](../../../docs/runbooks/development.md#96-changing-the-look-on-purpose)).
 
 ## Cinzel 2.000
 

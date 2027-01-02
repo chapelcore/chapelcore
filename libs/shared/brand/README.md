@@ -74,6 +74,9 @@ from this repository alone. To change a file, rebuild the kit and replace its fi
 don't edit them by hand, since the next rebuild would undo it. These files are not formatted by Prettier
 (`.prettierignore`) for the same reason.
 
+The admin's screenshots show the graphite symbol and badge, so a change to them needs new ones
+([development.md §9.6](../../../docs/runbooks/development.md#96-changing-the-look-on-purpose)).
+
 ## Rights
 
 The ChapelCore name and logos are not covered by any code license in this repository. All rights are

@@ -12,9 +12,12 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ## [Unreleased]
 
 ### Added
-- **Visual baselines workflow** (iteration 2.6): a manual workflow, `visual-baselines.yml`, takes
-  new screenshots for the visual test on CI's runners and uploads them, changing nothing in the
-  repository. It is usable once the visual test is added
+- **Visual test** (iteration 2.6): in CI, the end-to-end tests compare eight full-page screenshots, taken
+  in Chromium, with the approved ones in `e2e/tests/visual.spec.ts-snapshots/`: `/design`, the admin's status
+  page (at desktop and phone width) and the coming-soon page with Libby's seal, each light and dark. A local
+  `pnpm e2e` skips them unless `CHAPELCORE_VISUAL=1`. A manual workflow, `visual-baselines.yml`, takes new
+  screenshots on CI's runners and uploads them, changing nothing in the repository. Dependabot updates
+  `@playwright/test` in a pull request of its own
 - **Admin shell** (iteration 2.5): the admin wears Libby's theme and fonts and has a skip link (the first
   Tab stop), a top bar with the church's name and the System / Light / Dark switch, and a navigation named
   "Admin" with one entry, Status, which on narrow screens is behind a "Menu" button. A stored Light or Dark
@@ -86,12 +89,10 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 
 ### Changed
 - **Color check** (iteration 2.5): the browser's system colors (`Canvas`, `CanvasText`, …) fail like any
-  other color
+  other color, and `calc()`'s `+`, `-` and `*` operators pass in a property that takes a color
 - **Build cache** (iteration 2.5): the apps' `build` task also depends on `libs/shared/fonts/`, the graphite
   brand kit and `CHAPELCORE_SITE_LOGO`, and the site's build is never restored from Turborepo's cache
 - **Theme package** (iteration 2.5): `@chapelcore/theme` also exports `libby/tokens.json`
-- **Color check** (iteration 2.5): `calc()`'s `+`, `-` and `*` operators pass in a property that takes a
-  color
 - **Featured cards** (iteration 2.5): the header band and the gold top border follow the card's rounded
   corners
 - **Admin status page** (iteration 2.5): laid out in three cards, with each status word in a colored badge

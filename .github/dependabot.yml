@@ -17,8 +17,13 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # A new Playwright brings a new Chromium, which can draw the screenshots differently
+      # (e2e/tests/visual.spec.ts), so it arrives in a PR of its own.
+      playwright:
+        patterns: ['@playwright/test']
       npm:
         patterns: ['*']
+        exclude-patterns: ['@playwright/test']
     ignore:
       # Node types follow the Node line in .nvmrc (24); move both together.
       - dependency-name: '@types/node'
