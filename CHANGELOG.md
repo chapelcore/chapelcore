@@ -147,6 +147,9 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
     needs. The exact versions in the `pnpm-workspace.yaml` overrides moved with them
 - `pnpm contract:suite` keeps the logs of both route layouts in `e2e/.stack/`; preparing the second
   layout no longer removes the first one's
+- `pnpm e2e` and `pnpm contract:suite` stop with a message, leaving `chapelcore_test` and
+  `e2e/.stack/` as they are, while a test API port (8100 to 8102) is in use. Before, a second run
+  emptied the first one's database and only then failed on the port
 
 ## [0.1.0] — 2026-12-23
 
