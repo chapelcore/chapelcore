@@ -687,7 +687,15 @@ Firefox, and stops everything. It should end with 210 passed.
 
 The two admins are built with Libby's name.
 
-If a port is "already used", an earlier run or a `--ui` window is still open: close it.
+While something answers on 8100, 8101 or 8102, neither command touches `chapelcore_test` or
+`e2e/.stack/`: both stop with a message, because another run (possibly in another worktree) or a
+`--ui` window is still open. Let it finish, or close it. The same applies to any port that is
+"already used". If nothing of yours is open, `ss -ltnp` shows what holds it.
+
+Start one run at a time: this is a check, not a lock. A run started while another is still preparing
+the database or starting its APIs (which `pnpm contract:suite` does once for each layout) gets
+through. `pnpm e2e` also builds before it checks, so a second one in the same folder has already
+rebuilt `e2e/.sites/`, which the first one serves.
 
 **Where things go.** Nothing is written into `apps/api/laravel/storage`. The API's logs and
 storage, and one access-log line per request (`api-8100.log`), are in `e2e/.stack/`; the

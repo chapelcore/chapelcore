@@ -4,12 +4,14 @@
 // because Playwright starts its servers before its own globalSetup (R28).
 // How it connects: `pnpm e2e` and `pnpm contract:suite` call it; it uses the same settings as
 // the servers (settings.mjs), so artisan sees exactly the database the API will. The contract
-// suite passes `--keep-logs` for its second route layout, so the first layout's logs stay.
+// suite passes `--keep-logs` for its second route layout, so the first layout's logs stay. While a
+// test API port is taken it does nothing: another run is using that database and that folder.
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
 import { mkdirSync, rmSync } from 'node:fs';
 import process from 'node:process';
-import { APIS, LARAVEL_DIR, STACK_DIR, TEST_DATABASE } from './settings.mjs';
+import { isListening } from './ports.mjs';
+import { APIS, LARAVEL_DIR, PORTS, STACK_DIR, TEST_DATABASE } from './settings.mjs';
 
 /**
  * Run artisan against the test database, with the test settings and nothing from .env.
@@ -24,6 +26,20 @@ function artisan(args) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
   });
+}
+
+// Both steps below would pull the ground from under a running stack: the folder is emptied, and so
+// is the database, which every worktree shares. A taken API port is the sign of one.
+const apiPorts = [PORTS.api, PORTS.apiDbDown, PORTS.apiPrefixed];
+const listening = await Promise.all(apiPorts.map(isListening));
+const taken = apiPorts.filter((_, index) => listening[index]);
+if (taken.length > 0) {
+  console.error(
+    `Refusing to go on, test API ports already in use: ${taken.join(', ')}.\n` +
+      'Stop the other `pnpm e2e` or `pnpm contract:suite` run (it may be in another worktree), ' +
+      `or whatever else holds the port. Neither ${STACK_DIR} nor the database was touched.`,
+  );
+  process.exit(1);
 }
 
 // Everything the stack writes is in one folder, so a run starts clean and CI uploads it whole.

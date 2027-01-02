@@ -6,13 +6,14 @@
 // How it connects: `pnpm contract:suite` and the `contract` CI job run it. Each layout gets a
 // clean database and storage (prepare-api.mjs), so the rate limiter starts at zero; the "down"
 // API (database port closed) is shared by both layouts, since that case is about the database.
+// A layout's ports are free again before the next one is prepared.
 // A run starts with no logs, and both layouts' logs are left in e2e/.stack/ when it ends.
 import { spawn, spawnSync } from 'node:child_process';
 import console from 'node:console';
-import { connect } from 'node:net';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { URL, fileURLToPath } from 'node:url';
+import { isListening } from './ports.mjs';
 import { APIS, LARAVEL_PUBLIC_DIR, ORIGINS, apiCommand } from './settings.mjs';
 
 const PREPARE = fileURLToPath(new URL('./prepare-api.mjs', import.meta.url));
@@ -22,18 +23,6 @@ const LAYOUTS = [
   { name: 'no prefix', api: APIS.ok, base: ORIGINS.api },
   { name: 'prefix "api"', api: APIS.prefixed, base: `${ORIGINS.apiPrefixed}/api` },
 ];
-
-/** @param {number} port @returns {Promise<boolean>} whether something accepts connections there */
-function isListening(port) {
-  return new Promise((resolve) => {
-    const socket = connect({ port, host: '127.0.0.1' });
-    socket.once('connect', () => {
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once('error', () => resolve(false));
-  });
-}
 
 /**
  * @param {number} port
@@ -54,6 +43,21 @@ async function waitForPort(port, problem, timeoutMs = 30_000) {
     await sleep(200);
   }
   throw new Error(`Nothing is listening on port ${String(port)} after ${String(timeoutMs)} ms.`);
+}
+
+/**
+ * Waits for a stopped server's port to close: PHP's workers can still hold it for a few
+ * milliseconds after the process has exited, and prepare-api.mjs refuses a taken port. A port
+ * that stays taken is left for prepare-api.mjs to report.
+ *
+ * @param {number} port
+ * @param {number} timeoutMs
+ */
+async function waitForFreePort(port, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline && (await isListening(port))) {
+    await sleep(50);
+  }
 }
 
 /** @param {import('node:child_process').ChildProcess} child */
@@ -144,6 +148,7 @@ for (const [index, { name, api, base }] of LAYOUTS.entries()) {
     failed = true;
   } finally {
     await Promise.all(servers.map(stop));
+    await Promise.all([api.port, APIS.dbDown.port].map((port) => waitForFreePort(port)));
   }
 }
 
