@@ -14,7 +14,7 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
 ### Added
 - **Visual baselines workflow** (iteration 2.6): a manual workflow, `visual-baselines.yml`, takes
   new screenshots for the visual test on CI's runners and uploads them, changing nothing in the
-  repository. It is usable once the visual test is added
+  repository
 - **Admin shell** (iteration 2.5): the admin wears Libby's theme and fonts and has a skip link (the first
   Tab stop), a top bar with the church's name and the System / Light / Dark switch, and a navigation named
   "Admin" with one entry, Status, which on narrow screens is behind a "Menu" button. A stored Light or Dark
