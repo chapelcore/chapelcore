@@ -730,7 +730,13 @@ pnpm contract:suite
 ```
 
 It should report 8 passing tests twice. Like `pnpm e2e` it uses `chapelcore_test`, so the
-same "one at a time" rule applies. Any backend that claims the contract can run the same
+same "one at a time" rule applies.
+
+Both layouts' logs are left in `e2e/.stack/`: the access logs (`api-8100.log` for no prefix,
+`api-8102.log` for prefix `api`, `api-8101.log` for both) and, in `storage/logs/`, the API's own
+daily log, which holds both layouts' lines. The next run removes them.
+
+Any backend that claims the contract can run the same
 suite: see [the contract README](../../libs/shared/contract/README.md#running-the-contract-suite).
 
 ### 9.4 In CI
