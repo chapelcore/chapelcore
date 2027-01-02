@@ -6,6 +6,7 @@
 // How it connects: `pnpm contract:suite` and the `contract` CI job run it. Each layout gets a
 // clean database and storage (prepare-api.mjs), so the rate limiter starts at zero; the "down"
 // API (database port closed) is shared by both layouts, since that case is about the database.
+// A run starts with no logs, and both layouts' logs are left in e2e/.stack/ when it ends.
 import { spawn, spawnSync } from 'node:child_process';
 import console from 'node:console';
 import { connect } from 'node:net';
@@ -115,9 +116,11 @@ function stop(child) {
 
 let failed = false;
 
-for (const { name, api, base } of LAYOUTS) {
+for (const [index, { name, api, base }] of LAYOUTS.entries()) {
   console.log(`\nContract suite, layout: ${name} (${base})`);
-  const prepared = spawnSync('node', [PREPARE], { stdio: 'inherit' });
+  // The first layout starts the run clean; the next one keeps the logs written so far.
+  const args = index === 0 ? [PREPARE] : [PREPARE, '--keep-logs'];
+  const prepared = spawnSync('node', args, { stdio: 'inherit' });
   if (prepared.status !== 0) {
     process.exit(1);
   }

@@ -1,9 +1,10 @@
 // prepare-api.mjs — give the test APIs an empty database and a fresh storage folder.
-// Why: every end-to-end run starts from the same state: no old log lines, no rate-limit counts
-// from an earlier run, no tables left over (phase-1.md §6.6, R31). It runs before Playwright
-// starts any server, because Playwright starts its servers before its own globalSetup (R28).
+// Why: every run starts from the same state: no log lines or rate-limit counts from an earlier
+// run, no tables left over (phase-1.md §6.6, R31). It runs before Playwright starts any server,
+// because Playwright starts its servers before its own globalSetup (R28).
 // How it connects: `pnpm e2e` and `pnpm contract:suite` call it; it uses the same settings as
-// the servers (settings.mjs), so artisan sees exactly the database the API will.
+// the servers (settings.mjs), so artisan sees exactly the database the API will. The contract
+// suite passes `--keep-logs` for its second route layout, so the first layout's logs stay.
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -26,7 +27,14 @@ function artisan(args) {
 }
 
 // Everything the stack writes is in one folder, so a run starts clean and CI uploads it whole.
-rmSync(STACK_DIR, { recursive: true, force: true });
+// With `--keep-logs`, only Laravel's app and framework storage (the heartbeat file included) are
+// removed: the access logs and storage/logs stay, and new lines are added to them.
+const stale = process.argv.includes('--keep-logs')
+  ? [`${STACK_DIR}storage/app`, `${STACK_DIR}storage/framework`]
+  : [STACK_DIR];
+for (const path of stale) {
+  rmSync(path, { recursive: true, force: true });
+}
 for (const folder of ['app', 'framework/cache', 'framework/sessions', 'framework/views', 'logs']) {
   mkdirSync(`${STACK_DIR}storage/${folder}`, { recursive: true });
 }

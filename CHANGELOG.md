@@ -145,6 +145,8 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
     GHSA-q375-c72j-q2hj, GHSA-q6pp-gp3x-fc7h, GHSA-qxp6-2fh7-hvwj) and `minimatch` 11.0.25
     (GHSA-p9q2-3w37-w9wr), with `brace-expansion` 5.1.6 and `@isaacs/nonrecursive-glob-match` 1.1.14, which it
     needs. The exact versions in the `pnpm-workspace.yaml` overrides moved with them
+- `pnpm contract:suite` keeps the logs of both route layouts in `e2e/.stack/`; preparing the second
+  layout no longer removes the first one's
 
 ## [0.1.0] — 2026-12-23
 
