@@ -1,0 +1,73 @@
+# visual-baselines.yml — takes new pictures of the pages for the visual test and hands them over.
+# Why: phase-2.md §6.7: the visual test (e2e/tests/visual.spec.ts) compares with pictures made on
+# CI's own machines, since another machine draws text slightly differently. This is how new ones
+# are made, when the look is meant to change or a new browser draws it differently.
+# How it connects: started by hand only, on the branch picked under "Use workflow from" (or
+# `gh workflow run visual-baselines.yml --ref <branch>`); GitHub offers it because the file is on
+# the default branch. It sets up as ci.yml's e2e job does, so both draw alike. It changes nothing
+# in the repository: download the `visual-baselines` artifact, look at the pictures and commit
+# them to e2e/tests/visual.spec.ts-snapshots/ on that branch. First merge the branch's pull
+# request target into it, so the pictures match what is tested. Only missing or non-matching
+# pictures are taken again; one for a shot that no longer exists stays and is deleted by hand.
+name: Visual baselines
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-baselines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-baselines:
+    name: visual-baselines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      # The same pinned database as ci.yml's e2e job; chapelcore_test is emptied at the start.
+      mariadb:
+        image: mariadb:11.4.13@sha256:d1891ede5a559f1086f55053bb8cc1569b0298338c4d72d71725a7f74f6ba620
+        env:
+          MARIADB_DATABASE: chapelcore_test
+          MARIADB_USER: chapelcore_test
+          MARIADB_PASSWORD: chapelcore_test
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-js
+      - uses: ./.github/actions/setup-php
+      - name: Browsers and their system libraries, as ci.yml's e2e job installs them
+        run: pnpm --filter @chapelcore/e2e exec playwright install --with-deps chromium firefox
+      - name: Build the sites and take again each picture that no longer matches
+        run: pnpm e2e visual.spec.ts --project=chromium --update-snapshots=changed
+      - name: A second run on this machine matches the pictures
+        run: pnpm --filter @chapelcore/e2e exec playwright test visual.spec.ts --project=chromium
+      - name: Hand over the pictures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-baselines
+          path: e2e/tests/visual.spec.ts-snapshots/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Keep the report, traces and the APIs' logs when a step fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-baselines-failure
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            e2e/.stack/
+          # .stack/ starts with a dot, which the action leaves out otherwise. It holds only the
+          # test APIs' logs and storage.
+          include-hidden-files: true
+          retention-days: 14
