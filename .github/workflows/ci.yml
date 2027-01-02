@@ -162,6 +162,8 @@ jobs:
         with:
           name: contract-results
           path: e2e/.stack/
+          # .stack is a hidden folder, which the action leaves out unless this is set.
+          include-hidden-files: true
           retention-days: 14
 
   e2e:
@@ -198,6 +200,8 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
             e2e/.stack/
+          # .stack is a hidden folder, which the action leaves out unless this is set.
+          include-hidden-files: true
           retention-days: 14
 
   contrast:

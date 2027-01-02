@@ -118,6 +118,8 @@ its entry to `## [Unreleased]` under one of Added / Changed / Fixed / Removed.
   `libs/shared/theme/libby/logo/`
 
 ### Fixed
+- CI: the failure artifacts of the `contract` and `e2e` jobs include `e2e/.stack/`, where the test APIs
+  write their logs. It is a hidden folder, which the upload step leaves out unless it includes hidden files
 - Security updates for nine npm advisories in build, test and development tools:
   - `ws` 8.23.4, used by the Nuxt DevTools development server (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
     GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525)
