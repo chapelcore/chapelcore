@@ -597,22 +597,33 @@ axe doesn't test focus indicators or obscured focus, so explicit assertions do:
 
 **Visual drift (`visual.spec.ts`):** Playwright's own `toHaveScreenshot()` (no new package):
 `/design` (light, dark), the admin shell with the OK status (light, dark; desktop 1280 × 800 and
-phone 390 × 844), the coming-soon page (light, dark). **Chromium only** (the file is excluded from
-the Firefox project), `animations: 'disabled'`, after `document.fonts.ready`, with the version,
-release id, API address and times masked, and a small tolerance (`threshold` 0.2, `maxDiffPixels`
-of a few dozen) so anti-aliasing noise doesn't fail a run while a changed color or font does.
+phone 390 × 844), the coming-soon page of the site built with the logo (light, dark): eight
+full-page pictures. **Chromium only** (the file is excluded from the Firefox project),
+`animations: 'disabled'`, after `document.fonts.ready`. The version and the API's address are
+written over with fixed text and the release codename is removed, rather than masked: a mask has
+the size of the text under it, so a longer version number would still move what is beside it and
+fail the release.
+No page shows a time or a release id. The tolerance is `threshold` 0.02 and `maxDiffPixels` 10:
+at Playwright's default threshold, 0.2, a change of one palette step mostly passes unnoticed, and
+an allowance of 50 pixels would let the status marks disappear. Not pictured: hover and focus, the
+open phone menu, the warning and error states, the switch set to Light or Dark, and the public
+pages at phone width.
 Baselines are **made in CI on ubuntu-24.04 only** (G13): font rendering differs between your WSL
-arm64 machine and CI's x64 runners, so local runs skip this file unless asked.
+arm64 machine and CI's x64 runners, so local runs skip this file unless `CHAPELCORE_VISUAL=1`.
 
 **Changing the look on purpose:** a separate manual workflow, `visual-baselines.yml`
-(`workflow_dispatch`, on a branch you name), runs only the visual file with `--update-snapshots`
-and uploads the new pictures with its own upload step; you look at them and they are committed to
-that branch. (`ci.yml` has no manual trigger, and adding one would rerun all of CI.) A failed
-comparison in a normal run uploads expected, actual and diff images with the Playwright report.
+(`workflow_dispatch`, on the branch picked in GitHub; it has no inputs), runs only the visual file
+with `--update-snapshots`, compares once more to catch a flaky picture, and uploads the pictures
+with its own upload step; you look at them and they are committed to that branch. GitHub offers a
+manual workflow only once its file is on the default branch, so it reaches `dev` in a pull request
+of its own, before the visual test. Merge the pull request's target branch into the branch first
+(`dev`, or `main` for a hotfix), so the pictures match what is tested. (`ci.yml` has no manual trigger, and adding one would rerun
+all of CI.) A failed comparison in a normal run uploads expected, actual and diff images with the
+Playwright report.
 
 **When nobody changed the look:** a Playwright update brings a new Chromium, and a runner image
-update can change fallback fonts (the ✓ / ! / ✕ glyphs), so a dependency PR can turn the visual
-check red (S14). `@playwright/test` gets its own Dependabot group, so it arrives alone; if its PR
+update can change how text is drawn, so a PR that changed no look can turn the visual check red
+(S14). `@playwright/test` gets its own Dependabot group, so it arrives alone; if its PR
 fails only the visual check and the diff images show rendering noise, the baselines are remade on
 that PR with the manual workflow. The ✓ / ! / ✕ glyphs come from DM Sans or are drawn in CSS, not
 from a system fallback.
@@ -624,8 +635,7 @@ from a system fallback.
   through Turborepo; the theme package has no tasks of its own (its checks are root scripts in
   `test:scripts` and `contrast`).
 - `e2e`: the new spec files; the visual file in Chromium only; one site built with the logo setting.
-- New `visual-baselines.yml` (manual only; its inputs are passed through `env`, never written into
-  a `run:` line; no secrets; read-only token).
+- New `visual-baselines.yml` (manual only; no inputs; no secrets; read-only token).
 - `check:pins` covers the new packages and workflow as before. No new GitHub Action.
 - **Deploy:** `deploy.yml` sets the site name and logo for both environments; `build-release.mjs`
   passes the name and logo to the admin build too; `deploy:check` requires the admin's linked
@@ -668,7 +678,8 @@ CSS and templates are shown in full for review, like plumbing.
 
 ## 9. Iterations
 
-Each iteration is its own branch from `dev` (`feature/phase-2-N-description`) and its own PR.
+Each iteration is its own branch from `dev` (`feature/phase-2-N-description`) and its own PR
+(2.6 has two, §9.5).
 Each checkpoint is one commit: its tests are shown, written and seen failing, then the code is
 shown and written (or typed by you).
 
@@ -728,9 +739,12 @@ shown and written (or typed by you).
 
 | # | Checkpoint | You type | See it yourself |
 |---|---|---|---|
-| 1 | `visual.spec.ts`, Playwright's screenshot settings, `visual-baselines.yml`, the Dependabot group for Playwright | — | The manual run's artifact: the first pictures |
-| 2 | The baselines committed; a deliberate one-token change on a scratch branch fails with a diff image, then is dropped | — | The diff image in the Playwright report |
+| 1 | `visual-baselines.yml`, in a pull request of its own into `dev`; then `visual.spec.ts`, Playwright's screenshot settings and the Dependabot group for Playwright | — | The manual run's artifact: the first pictures |
+| 2 | A second, separate workflow run gives the same pictures; the baselines committed; a deliberate one-token change on a scratch branch, in a draft pull request (CI runs for pull requests), fails with a diff image; both are then dropped | — | The diff image in the Playwright report |
 | 3 | Docs: runbook "changing the look on purpose" and "a Playwright update fails the visual check", CHANGELOG; PR ready | — | Full CI run green |
+
+The iteration's pull request is opened once the baselines are committed, so no required check is
+red on it.
 
 ### 9.6 Iteration 2.7 checkpoints (release 0.2.0)
 
@@ -786,7 +800,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | # | Risk | Mitigation |
 |---|---|---|
 | S1 | Screenshots differ between your WSL arm64 machine and CI's x64 runners | Baselines are made in CI only; the visual file is skipped locally unless asked |
-| S2 | Flaky screenshots (fonts loading, animations, times, the API's state) | `document.fonts.ready`, animations disabled, dynamic text masked, fixed viewports, Chromium only, a small tolerance; any flake is fixed before the baselines are committed |
+| S2 | Flaky screenshots (fonts loading, animations, times, the API's state) | `document.fonts.ready`, animations disabled, changing text written over, fixed viewports, Chromium only, a small tolerance; any flake is fixed before the baselines are committed |
 | S3 | A component uses a token in a combination nobody approved | The role-aware lint, axe on the rendered pages in both modes and both override directions, `incomplete` contrast results failing; `/design` renders every variant so axe sees each |
 | S4 | axe reports something we can't fix in Phase 2 | An exception needs a written reason in the test and your approval; there is one (§6.7) |
 | S5 | Reserved Font Names (Lora, Source, maybe Atkinson) misused | Upstream files unmodified, no subsetting, renaming or converting; Source Serif waits until a screen needs it |
@@ -798,7 +812,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | S11 | Light and dark disagree between the theme, the brand badge, native controls and the logos | One rule for all: `prefers-color-scheme` + `data-theme` on `<html>`, with `color-scheme` set in each override; logos switched by the same selectors; the e2e checks cover each combination |
 | S12 | The 0.1.0 tag slips (certificate renewals, R54), and with it the docs PR | Nothing in Phase 2 merges before the tag; work continues on local branches meanwhile, rebased onto `dev` after the tag |
 | S13 | Moving the site name into the admin and both environments changes what 1.8's tests and the deploy checks expect | The tests and `deploy.yml` change in the same checkpoint (2.5 cp2), shown first; the test UI check repeats it |
-| S14 | A Playwright or runner-image update fails the visual check on a PR that changed no look ("never merge on red") | Playwright in its own Dependabot group; baselines remade on that PR with the manual workflow after looking at the diffs; no system-font glyphs in the screenshots |
+| S14 | A Playwright or runner-image update fails the visual check on a PR that changed no look ("never merge on red") | Playwright in its own Dependabot group; baselines remade on that PR with the manual workflow after looking at the diffs; no system-font glyphs in the screenshots. A runner image change can turn a promotion PR red too; it can't carry a commit, so new baselines go through `dev` (a hotfix PR takes them on its own branch) |
 
 ---
 
@@ -810,7 +824,7 @@ Storybook (D6: `/design`, component tests and screenshots cover it) · pa11y, Li
 | `lint`, `static-analysis`, `test-js` | Include `@chapelcore/vue-ui` (its lint, type check and tests) through Turborepo; the jobs themselves are unchanged |
 | `e2e` | Accessibility and visual specs; one site built with the logo setting |
 | `contract` | Its test release archive is built with Libby's name and logo, as a deploy is |
-| `visual-baselines.yml` (new, manual only) | Remakes the baselines on a named branch and uploads them |
+| `visual-baselines.yml` (new, manual only) | Remakes the baselines on the branch picked in GitHub and uploads them |
 | Deploy | Site name and logo for both environments; `deploy:check` requires the admin's icons, the font licenses and `/design` |
 
 Required checks: unchanged names, so no ruleset edit. The new manual workflow isn't a required
